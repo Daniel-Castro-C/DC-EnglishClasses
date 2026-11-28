@@ -32,3 +32,34 @@ test('annual snapshot publishing and precise resource notification categories us
  assert.match(sql,/after insert or update of file_path,type/);
  assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/confirm\(\(publish\?'Publicar':'Retirar'\)/);
 });
+test('retrospective uses a separate celebratory card and keeps real dashboard unchanged',()=>{
+ const example=J.previewRetrospective(false,2026);
+ assert.equal(example.stats.completed,46);assert.equal(J.duration(example.stats.completed),'38h20m');
+ const card=J.retrospectiveCard(example.stats,'pt',example.year,true);
+ assert.match(card,/annual-review-card/);assert.match(card,/Sua jornada de inglês 2026/);
+ assert.match(card,/38h20m/);assert.match(card,/Exemplo fictício/);
+ assert.doesNotMatch(card,/student-journey-card|Grammar Guides/);
+ assert.match(J.retrospectiveCard({...example.stats,grammarUnlocked:true},'en',2027),/Your English Journey 2027[\s\S]*Grammar Guides studied/);
+ assert.doesNotMatch(J.retrospectiveCard(example.stats,'pt',2026),/Exemplo fictício/);
+ assert.equal(J.retrospectiveCard(example.stats,'pt','<img>'),'');
+ assert.match(J.render(example.stats),/student-journey-card/);
+});
+test('publication mounts only a launcher; opening and closing the dialogue does not write data',()=>{
+ let markup='',focuses=0,open=false; const listeners={};
+ const button={isConnected:true,addEventListener(type,fn){listeners[type]=fn},focus(){focuses++}};
+ const dialog={get open(){return open},addEventListener(type,fn){listeners[type]=fn},showModal(){open=true},close(){open=false;listeners.close?.()}};
+ const holder={querySelector(sel){if(sel==='dialog[open]')return open?dialog:null;return sel==='dialog'?dialog:button},replaceChildren(){markup=''},set innerHTML(value){markup=value}};
+ J.mountRetrospective(holder,null,'pt');assert.equal(markup,'');
+ J.mountRetrospective(holder,J.previewRetrospective(false,2026),'pt',true);
+ assert.match(markup,/Acessar sua retrospectiva 2026/);assert.match(markup,/<dialog class="annual-review-dialog"/);assert.equal(open,false);
+ listeners.click();assert.equal(open,true);dialog.close();assert.equal(open,false);assert.equal(focuses,1);
+ listeners.click();J.mountRetrospective(holder,null,'pt');assert.equal(open,false);assert.equal(markup,'');
+});
+test('simulated publication is confined to teacher test mode and production reads published snapshots',()=>{
+ const home=fs.readFileSync('home.html','utf8');
+ assert.match(home,/if\(isTestStudentProfile\(profile\)\)\{[\s\S]*?if\(window\.__dcTeacherTestMode&&button\)/);
+ assert.match(home,/StudentJourney\.previewRetrospective\(grammarUnlocked\):null,getLang\(\),true/);
+ assert.match(home,/\}else\{\s*StudentJourney\.yearly\(sb,profile\.id,grammarUnlocked\)/);
+ assert.match(home,/StudentJourney\.mountRetrospective\(retrospectiveHolder,result,getLang\(\)\)/);
+ assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/StudentJourney\.retrospectiveCard\(preview\.data,'pt',year\)/);
+});
