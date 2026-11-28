@@ -32,3 +32,47 @@ test('annual snapshot publishing and precise resource notification categories us
  assert.match(sql,/after insert or update of file_path,type/);
  assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/confirm\(\(publish\?'Publicar':'Retirar'\)/);
 });
+test('retrospective uses a separate celebratory card and keeps real dashboard unchanged',()=>{
+ const example=J.previewRetrospective(false,2026);
+ assert.equal(example.stats.completed,46);assert.equal(J.duration(example.stats.completed),'38h20m');
+ const card=J.retrospectiveCard(example.stats,'pt',example.year);
+ assert.match(card,/annual-review-card/);assert.match(card,/Sua jornada de inglês 2026/);
+ assert.match(card,/38h20m/);assert.match(card,/Cada conversa leva você um passo adiante\.[\s\S]*Parabéns pela sua evolução![\s\S]*annual-review-signature-image/);assert.doesNotMatch(card,/Exemplo fictício/);
+ assert.doesNotMatch(card,/student-journey-card|Grammar Guides/);
+ assert.match(J.retrospectiveCard({...example.stats,grammarUnlocked:true},'en',2027),/Your English Journey 2027[\s\S]*Grammar Guides studied/);
+ assert.doesNotMatch(J.retrospectiveCard(example.stats,'pt',2026),/Exemplo fictício/);
+ assert.equal(J.retrospectiveCard(example.stats,'pt','<img>'),'');
+ assert.match(J.render(example.stats),/student-journey-card/);
+});
+test('publication mounts only a launcher; opening and closing the dialogue does not write data',()=>{
+ let markup='',focuses=0,open=false; const listeners={};
+ const button={isConnected:true,addEventListener(type,fn){listeners[type]=fn},focus(){focuses++}};
+ const dialog={querySelector(){return null},get open(){return open},addEventListener(type,fn){listeners[type]=fn},showModal(){open=true},close(){open=false;listeners.close?.()}};
+ const holder={querySelector(sel){if(sel==='dialog[open]')return open?dialog:null;return sel==='dialog'?dialog:button},replaceChildren(){markup=''},set innerHTML(value){markup=value}};
+ J.mountRetrospective(holder,null,'pt');assert.equal(markup,'');
+ J.mountRetrospective(holder,J.previewRetrospective(false,2026),'pt');
+ assert.match(markup,/Acessar sua retrospectiva 2026/);assert.match(markup,/<dialog class="annual-review-dialog"/);assert.equal(open,false);
+ listeners.click();assert.equal(open,true);dialog.close();assert.equal(open,false);assert.equal(focuses,1);
+ listeners.click();J.mountRetrospective(holder,null,'pt');assert.equal(open,false);assert.equal(markup,'');
+});
+test('simulated publication is confined to teacher test mode and production reads published snapshots',()=>{
+ const home=fs.readFileSync('home.html','utf8');
+ assert.match(home,/if\(isTestStudentProfile\(profile\)\)\{[\s\S]*?if\(window\.__dcTeacherTestMode&&button\)/);
+ assert.match(home,/StudentJourney\.previewRetrospective\(grammarUnlocked\):null,getLang\(\),sb/);
+ assert.match(home,/\}else\{\s*StudentJourney\.yearly\(sb,profile\.id,grammarUnlocked\)/);
+ assert.match(home,/StudentJourney\.mountRetrospective\(retrospectiveHolder,result,getLang\(\),sb\)/);
+ assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/StudentJourney\.retrospectiveCard\(preview\.data,'pt',year\)/);
+});
+
+test('the authenticated private welcome signature is reused for the annual card, with no public file',async()=>{
+ const requests=[];const image={isConnected:true,hidden:true,getAttribute(){return this.src||null},removeAttribute(){delete this.src}};
+ const fallback={hidden:false};const ctx={window:{},URL:{createObjectURL:()=> 'blob:author-signature'}};
+ vm.runInNewContext(fs.readFileSync('js/student-journey.js','utf8'),ctx);
+ const J=ctx.window.StudentJourney;
+ const holder={querySelector:sel=>sel==='.annual-review-signature-image'?image:fallback};
+ const db={storage:{from(bucket){requests.push(bucket);return{async download(path){requests.push(path);return {data:{}}}}}}};
+ await J.loadRetrospectiveSignature(holder,db);
+ assert.deepEqual(requests,['welcome-assets','signature.png']);
+ assert.equal(image.src,'blob:author-signature');image.onload();assert.equal(image.hidden,false);assert.equal(fallback.hidden,true);
+ image.onerror();assert.equal(image.hidden,true);assert.equal(fallback.hidden,false);
+});

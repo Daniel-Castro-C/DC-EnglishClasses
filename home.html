@@ -346,10 +346,10 @@ function previewBadgeCelebration(){
       </header>
 
       <div id="home-lesson-call-container">${lessonCallHtml}</div>
+      <div id="student-retrospective" aria-live="polite"></div>
       ${achievementsHtml}
       <div id="student-journey" aria-live="polite"></div>
-      <div id="student-retrospective"></div>
-      ${isTestStudentProfile(profile) ? `<div class="badge-preview-tools"><button type="button" onclick="previewBadgeCelebration()">✦ ${t('badge_celebration_preview')}</button><button type="button" onclick="toggleHomeLessonDayPreview()">${isEnglish ? 'Preview lesson day' : 'Simular dia de aula'}</button></div>` : ''}
+      ${isTestStudentProfile(profile) ? `<div class="badge-preview-tools"><button type="button" onclick="previewBadgeCelebration()">✦ ${t('badge_celebration_preview')}</button><button type="button" onclick="toggleHomeLessonDayPreview()">${isEnglish ? 'Preview lesson day' : 'Simular dia de aula'}</button><button id="test-retrospective-preview" type="button" aria-pressed="false">${isEnglish ? 'Preview year in review' : 'Simular retrospectiva anual'}</button></div>` : ''}
 
       <section class="dashboard-hero" aria-label="${t('dashboard_continue')}">
         <div class="dashboard-hero-copy">
@@ -422,10 +422,21 @@ function previewBadgeCelebration(){
   };
   refreshJourney();
   window.addEventListener('word-answer-changed',refreshJourney);
-  StudentJourney.yearly(sb,profile.id,grammarUnlocked).then(result=>{
-    const holder=document.getElementById('student-retrospective');
-    if(result&&holder?.isConnected)holder.innerHTML=StudentJourney.render(result.stats,getLang(),result.year);
-  });
+  const retrospectiveHolder=document.getElementById('student-retrospective');
+  if(isTestStudentProfile(profile)){
+    // This only simulates publication in memory. Never query or publish a real annual snapshot.
+    const button=document.getElementById('test-retrospective-preview');
+    if(window.__dcTeacherTestMode&&button)button.addEventListener('click',()=>{
+      const active=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(active));
+      button.textContent=active?(isEnglish?'Hide year in review preview':'Ocultar simulação da retrospectiva'):(isEnglish?'Preview year in review':'Simular retrospectiva anual');
+      StudentJourney.mountRetrospective(retrospectiveHolder,active?StudentJourney.previewRetrospective(grammarUnlocked):null,getLang(),sb);
+    });
+  }else{
+    StudentJourney.yearly(sb,profile.id,grammarUnlocked).then(result=>{
+      if(retrospectiveHolder?.isConnected)StudentJourney.mountRetrospective(retrospectiveHolder,result,getLang(),sb);
+    });
+  }
   // Os materiais são buscados apenas entre aulas pertencentes ao aluno logado.
   renderRecentDashboardMaterials(profile.id);
 
