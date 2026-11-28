@@ -430,11 +430,11 @@ function previewBadgeCelebration(){
       const active=button.getAttribute('aria-pressed')!=='true';
       button.setAttribute('aria-pressed',String(active));
       button.textContent=active?(isEnglish?'Hide year in review preview':'Ocultar simulação da retrospectiva'):(isEnglish?'Preview year in review':'Simular retrospectiva anual');
-      StudentJourney.mountRetrospective(retrospectiveHolder,active?StudentJourney.previewRetrospective(grammarUnlocked):null,getLang(),true);
+      StudentJourney.mountRetrospective(retrospectiveHolder,active?StudentJourney.previewRetrospective(grammarUnlocked):null,getLang(),sb);
     });
   }else{
     StudentJourney.yearly(sb,profile.id,grammarUnlocked).then(result=>{
-      if(retrospectiveHolder?.isConnected)StudentJourney.mountRetrospective(retrospectiveHolder,result,getLang());
+      if(retrospectiveHolder?.isConnected)StudentJourney.mountRetrospective(retrospectiveHolder,result,getLang(),sb);
     });
   }
   // Os materiais são buscados apenas entre aulas pertencentes ao aluno logado.

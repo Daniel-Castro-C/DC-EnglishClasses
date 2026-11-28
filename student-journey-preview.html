@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal DC · Retrospectiva anual — prévia</title><link rel="stylesheet" href="style.css"><meta name="robots" content="noindex"></head><body>
 <main class="main">
   <div class="home-dashboard">
-    <section class="box"><h3>Prévia interativa — perfil de teste</h3><p class="small-note">Dados fictícios. Nenhum registro será gravado. Clique no botão verde na home para abrir a retrospectiva, ou simule a retirada da publicação.</p>
+    <section class="box"><h3>Prévia interativa — perfil de teste</h3><p class="small-note">Demonstração. Nenhum registro será gravado. A assinatura original é carregada apenas no portal autenticado. Clique no botão azul na home para abrir a retrospectiva, ou simule a retirada da publicação.</p>
       <div class="row" style="flex-wrap:wrap">
         <button id="publication-toggle" class="btn-ghost" onclick="published=!published;draw()">Retirar publicação (simulação)</button>
         <button class="btn-ghost" onclick="unlocked=!unlocked;draw()">Desbloquear/bloquear Grammar Guides</button>
@@ -26,7 +26,7 @@ let unlocked=false,published=true,notifications=1,lang='pt';
 function draw(){
   const demo=StudentJourney.previewRetrospective(unlocked,2026);
   document.getElementById('journey').innerHTML=StudentJourney.render(demo.stats,lang);
-  StudentJourney.mountRetrospective(document.getElementById('retrospective'),published?demo:null,lang,true);
+  StudentJourney.mountRetrospective(document.getElementById('retrospective'),published?demo:null,lang);
   document.getElementById('publication-toggle').textContent=published?'Retirar publicação (simulação)':'Publicar retrospectiva (simulação)';
   document.getElementById('greeting').textContent=lang==='en'?'Hello, student!':'Olá, aluno!';
   document.getElementById('intro').textContent=lang==='en'?'Follow your progress and keep learning.':'Acompanhe sua evolução e continue aprendendo.';
