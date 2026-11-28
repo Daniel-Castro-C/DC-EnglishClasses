@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Portal DC — Prévia de encerramento anual</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-crm.css"><link rel="stylesheet" href="ui-quality.css"><link rel="stylesheet" href="year-end-preview.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap"></head>
+<body class="admin-crm year-end-demo" data-identity="2026">
+<div class="app-shell">
+ <aside class="sidebar">
+  <div class="side-brand"><img id="demo-logo" class="logo" src="logo.png" alt="DC English Classes"><div><span>D.C English Classes</span><small id="demo-role">Painel do professor</small></div></div>
+  <div id="demo-teacher-nav"><div class="nav-label">Gestão</div>
+  <button class="nav-item" data-view="overview">Visão geral</button>
+  <div class="nav-label">Ferramentas</div>
+  <button class="nav-item active" data-view="storage">Gerenciamento de armazenamento</button>
+  <button class="nav-item" data-view="history">Encerramento do ano letivo</button>
+  <button class="nav-item" data-view="brand">Identidade visual</button>
+  <button class="nav-item" data-view="student">Modo aluno de teste</button></div><div id="demo-student-nav" hidden><div class="nav-label">Portal do aluno</div><div class="nav-item active">Início</div><div class="nav-item">Minhas aulas</div><div class="nav-item">Pergunte ao Daniel</div><div class="nav-item">Enviar material</div><div class="nav-item">Recursos</div><div class="nav-item">Meu perfil</div><div class="nav-label">Modo de teste</div><button class="nav-item" data-view="brand">Voltar ao professor</button></div>
+  <div class="sidebar-foot"><button id="demo-theme" class="theme-toggle-btn" type="button">Alternar modo claro/escuro</button><button class="nav-item" id="demo-reset">Restaurar dados de teste</button></div>
+ </aside>
+ <main class="main" id="main-content">
+  <nav class="demo-mobile-nav" aria-label="Navegação da prévia"><button class="btn-ghost" data-view="storage">Armazenamento</button><button class="btn-ghost" data-view="history">Encerramento</button><button class="btn-ghost" data-view="brand">Identidade visual</button><button class="btn-ghost" data-view="student">Aluno</button><button class="btn-ghost" id="mobile-theme">Tema</button></nav>
+  <div class="demo-banner"><strong>Prévia isolada — nenhum dado real será alterado.</strong> Os totais iniciais reproduzem a consulta de armazenamento de 28/11/2026; os arquivos e alunos abaixo são demonstrativos. Não há conexão com o Supabase.</div>
+  <div id="demo-content"></div>
+  <p id="demo-status" role="status" aria-live="polite" class="demo-muted"></p>
+ </main>
+</div>
+<script src="js/year-end-preview-model.js"></script><script src="js/student-journey.js"></script><script src="js/year-end-preview-ui.js"></script>
+</body></html>
