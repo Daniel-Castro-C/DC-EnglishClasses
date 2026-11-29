@@ -42,7 +42,7 @@ script.onload=()=>{
    if(guiasCurrentLevel!=='basico'||guiasDraft().busy)return alert('Selecione o nível Básico antes de carregar o exemplo.');
    const draft=guiasDraft();draft.sublevel='A1';
    const file=name=>new File([samplePDF()],name,{type:'application/pdf'});
-   GrammarBatch.addFiles(draft,[file('V1-CH1-U1.1 - EN - STD.pdf'),file('V1-CH1-U1.1 - PT - STD.pdf'),file('V1-CH1-U1.1 - EN - TCH.pdf')]);
+   GrammarBatch.addFiles(draft,[file('V1-CH1-U1.1 - EN - STD.pdf'),file('V1-CH1-U1.1 - PT - STD.pdf'),file('V1-CH2-U2.1 - PT - STD.pdf'),file('V1-CH2-U2.1 - EN - STD.pdf'),file('V1-CH2-U2.4 - EN - STD.pdf'),file('V1-CH2-U2.4 - PT - STD.pdf'),file('V1-CH1-U1.1 - EN - TCH.pdf')]);
    renderGrammarBatch();
   };
  }

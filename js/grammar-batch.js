@@ -3,19 +3,220 @@
  'use strict';
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const fileKey=f=>JSON.stringify([f.name,f.size,f.lastModified]);
- // Unit number ranges from the grammar guide curriculum (C1+ is displayed as C1).
- const verifiedTitles=Object.freeze({'V1-CH1-U1.1':'Parts of Speech'});
+ // Official curriculum supplied by Daniel. Unit numbers are globally unique.
+ // C1+ uses the existing C1 database sublevel.
+ const curriculum=`A1
+1.1 Parts of Speech
+2.1 Subject Pronouns
+2.2 Present Simple of Be
+2.3 Questions with Be
+2.4 Possessive Adjectives
+3.1 Object Pronouns
+3.2 This, That, These, Those
+3.3 Demonstrative Adjectives
+3.4 Possessive Case: 's
+4.1 Adjectives after Be
+4.2 Adjectives before Nouns
+4.3 Very, Really, Too
+4.4 Coordinating Conjunctions
+5.1 Indefinite Article: A / An
+5.2 Definite Article: The
+5.3 There Is / There Are
+5.4 Prepositions of Place
+5.5 Irregular Plural Nouns
+6.1 Present Simple: Do / Don't
+6.2 Third Person Singular
+6.3 Adverbs of Frequency
+6.4 Prepositions of Time
+7.1 Like / Hate / Love + -ing
+7.2 Would Like
+7.3 Ability: Can / Can't
+7.4 Ability: Could / Couldn't
+7.5 Because Clauses
+8.1 Closed Questions: Yes / No
+8.2 Open Questions: What, Where, Who…
+8.3 Which, Whose and How…?
+8.4 How Much / How Many
+9.1 Present Continuous: Affirmative and Negative
+9.2 Present Continuous: Questions
+9.3 Adverbs of Time
+10.1 Past Simple of Be
+10.2 Regular Verbs: -ed
+10.3 Irregular Verbs: Past Simple
+10.4 Past Simple: Did / Didn't
+A2
+11.1 Imperative
+11.2 Advice: Should
+11.3 Must / Have To / Mustn't / Don't Have To
+11.4 Suggestions: Let's, Shall, Could
+12.1 Requests: Can, Could, Will, Would
+12.2 Permission: Can, Could
+12.3 Want / Need + To + Verb
+12.4 Imagined Situations: Would
+13.1 Countable & Uncountable Nouns
+13.2 Some, Any and A Lot Of
+13.3 Much, Many, (A) Few, (A) Little
+13.4 Each, Every and All
+13.5 Zero Article: No Article
+14.1 Someone, Anyone, No One, Everyone
+14.2 Something, Anything, Nothing, Everything
+14.3 Same, Like, Alike
+15.1 Comparatives
+15.2 Superlatives
+15.3 Equality: As … As
+15.4 Irregular Adjectives
+15.5 Comparative Adverbs
+16.1 Adjective Order
+16.2 Adverb Placement
+16.3 Adverbs of Degree & Intensity
+16.4 Degree Adverbs with Verbs
+16.5 Adverbs of Manner
+17.1 Past Continuous
+17.2 Adverb Clauses of Time: When / While
+17.3 Subject Questions
+18.1 Present Perfect: Form & Past Participles
+18.2 Present Perfect: Ever, Never, Already, Yet, Just
+18.3 Present Perfect: For vs. Since
+18.4 Stative Verbs
+19.1 Future: Will
+19.2 Future: Going To
+19.3 Future: Present Tenses
+19.4 Possibility: Might, May, Could
+19.5 Ability: Be Able To
+20.1 Zero Conditional
+20.2 First Conditional
+20.3 General Truths & Facts
+B1
+21.1 Past Habits
+21.2 Used To
+21.3 Be Used To / Get Used To
+21.4 Present Perfect Continuous
+21.5 Adverbs of Time: Perfect Tenses
+22.1 Past Perfect
+22.2 Past Perfect Continuous
+22.3 Adverb Clauses of Time
+22.4 Conjunctive Adverbs
+23.1 Reported Speech: Say vs. Tell
+23.2 Reported Speech: Backshift
+23.3 Noun Clauses: That vs. WH
+23.4 Tag Questions
+23.5 Indirect Questions
+24.1 Second Conditional
+24.2 Third Conditional
+24.3 Possibility & Deduction in the Present
+24.4 Suggestion Expressions
+25.1 Defining Relative Clauses
+25.2 Non-defining Relative Clauses
+25.3 Adjectives: -ing and -ed
+25.4 Adverb Clauses: Reason & Purpose
+25.5 Adverb Clauses: Contrast
+26.1 Passive Voice: Present & Past Simple
+26.2 Passive Voice: Future & By-agent
+26.3 Permission & Requests: Might / May
+27.1 Gerunds & Infinitives as Subjects
+27.2 Gerunds & Infinitives as Objects
+27.3 Gerunds & Infinitives: Different Meanings
+27.4 Gerunds & Infinitives for Purpose
+28.1 Phrasal Verbs: Meaning & Types
+28.2 Phrasal Verbs: Separable & Inseparable
+28.3 Three-part Phrasal Verbs
+29.1 Reflexive Pronouns
+29.2 Reciprocal Pronouns
+29.3 Dependent Prepositions: Adjectives + Prepositions
+29.4 Dependent Prepositions: Verbs & Nouns
+29.5 Subject-Verb Agreement
+B2
+30.1 Future Time Expressions with Be
+30.2 Future Continuous
+30.3 Future Perfect
+30.4 Future Perfect Continuous
+30.5 Future in the Past
+31.1 Passive Voice: Perfect & Continuous
+31.2 Passive Voice: Modals
+31.3 Passive Voice: Gerunds & Infinitives
+32.1 Causative: Have / Get Something Done
+32.2 Causative: Make / Let / Help / Get
+32.3 Verbs of Perception + Object + Verb / -ing
+32.4 Linking Verbs of the Senses
+33.1 Relative Clauses: Whose
+33.2 Relative Clauses: Relative Adverbs
+33.3 Relative Clauses: Prepositions
+33.4 Sentential Relative Clauses
+34.1 Conditionals: If Alternatives
+34.2 Conditionals: Would Alternatives
+34.3 Mixed Conditionals
+34.4 Wishes & Regrets: Wish / If Only
+34.5 Unreal Situations: Would Rather / As If
+35.1 Reported Questions
+35.2 Reported Requests & Commands
+35.3 Questions: Past for Politeness
+35.4 Negative Questions (Including Uncontracted)
+35.5 Emphasis: Do / Did
+36.1 Certainty Expressions
+36.2 Obligation Expressions
+36.3 Possibility & Deduction in the Past
+36.4 Expectations: Should / Might / May + Be + -ing
+36.5 Ideal Situations
+37.1 Participle Clauses: Present Participle
+37.2 Participle Clauses: Past & Perfect Participle
+37.3 To-infinitives as Adverbs & Adjectives
+37.4 Reduced Relative Clauses
+C1
+38.1 Cleft Sentences: It-clefts
+38.2 Wh-clefts / Pseudo-clefts
+38.3 Emphasis Expressions
+38.4 Fronting for Emphasis
+38.5 Passive Voice for Focus
+39.1 Inversion: Structure
+39.2 Inversion: Negative Adverbials
+39.3 Inversion: Restrictive Adverbials
+39.4 Reduced & Inverted Conditionals
+40.1 Mandative Subjunctive
+40.2 Were-Subjunctive & Fixed Expressions
+40.3 Imperative: Let / Don't You
+40.4 Conditionals: Imperatives
+40.5 Dare
+41.1 Negative Participle Clauses
+41.2 Conditional Participle Clauses
+41.3 Absolute Constructions
+41.4 Reduced Concessive Clauses
+41.5 Relative Clauses: Some of Which
+42.1 Expressions to Give Opinions
+42.2 Criticism & Disapproval
+42.3 Reporting Verbs: Academic Use
+42.4 Distancing
+42.5 Hedging
+43.1 Discourse Markers: Organising Ideas
+43.2 Discourse Markers: Contrast & Addition
+43.3 Conjunctions: And Yet / In That
+43.4 Either…or / Neither…nor
+43.5 Whatever / Wherever / However
+44.1 Ellipsis
+44.2 Substitution
+44.3 Adverbs with Prepositional Phrases
+45.1 Comparatives & Superlatives with Intensifiers
+45.2 Superlatives with Postmodifiers
+45.3 Compound Adjectives
+45.4 Adjectives after Nouns
+45.5 Extreme Adverbs: Non-gradable Adjectives`;
+ const unitCatalog=new Map();
+ let currentSublevel;
+ for(const line of curriculum.split('\n')){
+  if(/^[ABC][12]$/.test(line)){currentSublevel=line;continue;}
+  const space=line.indexOf(' ');
+  unitCatalog.set(line.slice(0,space),{sublevel:currentSublevel,topic:line.slice(space+1)});
+ }
  function codedFile(name){
   const stem=String(name||'').replace(/\.pdf$/i,'').trim();
   if(!/^V\d+\s*-\s*CH/i.test(stem))return null;
   const m=stem.match(/^V(\d+)\s*-\s*CH(\d+)\s*-\s*U(\d+\.\d+)\s*[-–—]\s*(EN|PT(?:-BR)?)\s*[-–—]\s*([A-Z]+)$/i);
   if(!m||!/\.pdf$/i.test(name))return {error:'Formato de código inválido'};
   if(m[5].toUpperCase()!=='STD')return {error:'Versão diferente de STD (aluno)'};
-  const unit=m[3].split('.').map(Number).join('.'),[chapter,part]=unit.split('.').map(Number);
-  if(chapter<1||chapter>45||part<1||+m[1]<1||+m[2]<1||chapter===10&&part>4||chapter===20&&part>3||chapter===29&&part>5||chapter===37&&part>4||chapter===45&&part>5)return {error:'Unidade fora da numeração prevista'};
+  const unit=m[3].split('.').map(Number).join('.');
+  const entry=unitCatalog.get(unit);
+  if(!entry||+m[1]<1||+m[2]<1)return {error:'Unidade fora do catálogo oficial'};
   const code='V'+Number(m[1])+'-CH'+Number(m[2])+'-U'+unit;
-  const sublevel=chapter<=10?'A1':chapter<=20?'A2':chapter<=29?'B1':chapter<=37?'B2':'C1';
-  return {code,unit,sublevel,language:m[4].toUpperCase().startsWith('PT')?'PT':'EN',topic:verifiedTitles[code]||''};
+  return {code,unit,sublevel:entry.sublevel,language:m[4].toUpperCase().startsWith('PT')?'PT':'EN',topic:entry.topic};
  }
  function rowTitle(meta){return 'Unit '+meta.unit+' - '+meta.topic;}
  function validCodedTitle(row){return !row.meta||row.title.trim().startsWith('Unit '+row.meta.unit+' - ')&&row.title.trim().slice(('Unit '+row.meta.unit+' - ').length).trim().length>0;}

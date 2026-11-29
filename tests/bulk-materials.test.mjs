@@ -92,12 +92,13 @@ test('shared storage object is fetched once even when it appears in several stud
 
 test('coded grammar recognizes verified title, language and level; mixed bilingual drag pairs by full code',()=>{
  const d=G.newDraft('basico');
- G.addFiles(d,[f('V1-CH1-U1.2 - EN - STD.pdf'),f('V1-CH1-U1.1 - EN - STD.pdf'),f('V1-CH1-U1.2 - PT - STD.pdf'),f('V1-CH1-U1.1 - PT - STD.pdf'),f('V1-CH1-U1.1 - EN - TCH.pdf')]);
+ G.addFiles(d,[f('V1-CH2-U2.1 - EN - STD.pdf'),f('V1-CH1-U1.1 - EN - STD.pdf'),f('V1-CH2-U2.1 - PT - STD.pdf'),f('V1-CH1-U1.1 - PT - STD.pdf'),f('V1-CH1-U1.1 - EN - TCH.pdf')]);
  assert.equal(d.rows.length,2);assert.equal(d.english.length,2);
  assert.equal(d.rows[0].title,'Unit 1.1 - Parts of Speech');assert.equal(d.rows[0].english,G.fileKey(d.english[1]));
- assert.equal(d.rows[1].title,'Unit 1.2 - ');assert.match(d.message,/Versão diferente de STD/);
- assert.match(G.validation(d),/Complete o título da unidade 1.2/);
- d.rows[1].title='Unit 1.2 - Título revisado';assert.equal(G.validation(d),'');
+ assert.equal(d.rows[1].title,'Unit 2.1 - Subject Pronouns');assert.match(d.message,/Versão diferente de STD/);
+ assert.equal(G.validation(d),'');
+ d.rows[1].title='Unit 2.1 - ';assert.match(G.validation(d),/Complete o título da unidade 2.1/);
+ d.rows[1].title='Unit 2.1 - Título revisado';assert.equal(G.validation(d),'');
  d.rows[0].english=G.fileKey(d.english[0]);d.rows[1].english=G.fileKey(d.english[1]);assert.match(G.validation(d),/mesmo código/);
 });
 test('coded files fail closed for malformed names, teacher versions, wrong level and duplicate units',()=>{
@@ -112,4 +113,54 @@ test('coded bilingual mismatched full codes cannot pair, even with same unit num
  const d=G.newDraft('basico');G.addFiles(d,[f('V1-CH1-U1.1 - PT - STD.pdf'),f('V2-CH1-U1.1 - EN - STD.pdf')]);
  assert.equal(d.rows[0].english,null);
  d.rows[0].english=G.fileKey(d.english[0]);assert.match(G.validation(d),/mesmo código/);
+});
+
+
+test('every official unit is recognized with correct level and full title; invalid gaps are rejected',()=>{
+ const chapters=[
+ ['A1',1,[1,4,4,4,5,4,5,4,3,4],38],
+ ['A2',11,[4,4,5,3,5,5,3,4,5,3],41],
+ ['B1',21,[5,4,5,4,5,3,4,3,5],38],
+ ['B2',30,[5,3,4,4,5,5,5,4],35],
+ ['C1',38,[5,4,5,5,5,5,3,5],37],
+ ];
+ const ids=new Set();
+ for(const [level,start,counts,total] of chapters){
+  let count=0;
+  const draft=G.newDraft(level.startsWith('A')?'basico':level.startsWith('B')?'intermediario':'avancado');
+  draft.sublevel=level;
+  const files=[];
+  for(let i=0;i<counts.length;i++){
+   const ch=start+i;
+   for(let n=1;n<=counts[i];n++){
+    const unit=ch+'.'+n;
+    const name='V1-CH'+ch+'-U'+unit+' - EN - STD.pdf';
+    const m=G.codedFile(name);
+    assert.equal(m.unit,unit);assert.equal(m.sublevel,level);assert.ok(m.topic,unit);
+    assert.equal(m.language,'EN');assert.equal(G.titleFromFile(name),'Unit '+unit+' - '+m.topic);
+    assert.ok(!ids.has(unit));ids.add(unit);count++;
+    files.push(f(name));
+    if(level.startsWith('A'))files.push(f(name.replace(' - EN - ',' - PT - ')));
+   }
+   assert.match(G.codedFile('V1-CH'+ch+'-U'+ch+'.'+(counts[i]+1)+' - EN - STD.pdf').error,/fora do catálogo/);
+  }
+  assert.equal(count,total);G.addFiles(draft,files.reverse());assert.equal(draft.rows.length,total);assert.equal(G.validation(draft),'');
+  assert.equal(draft.rows[0].meta.unit,start+'.1');
+  assert.equal(draft.rows.at(-1).meta.unit,(start+counts.length-1)+'.'+counts.at(-1));
+ }
+ assert.equal(ids.size,189);
+});
+test('official title punctuation and spelling are preserved across all levels',()=>{
+ for(const [unit,topic] of [
+  ['1.1','Parts of Speech'],['3.4',"Possessive Case: 's"],['5.1','Indefinite Article: A / An'],
+  ['8.2','Open Questions: What, Where, Who…'],['10.4',"Past Simple: Did / Didn't"],
+  ['11.3',"Must / Have To / Mustn't / Don't Have To"],['15.3','Equality: As … As'],
+  ['18.2','Present Perfect: Ever, Never, Already, Yet, Just'],['20.3','General Truths & Facts'],
+  ['21.1','Past Habits'],['26.2','Passive Voice: Future & By-agent'],['29.5','Subject-Verb Agreement'],
+  ['30.1','Future Time Expressions with Be'],['32.3','Verbs of Perception + Object + Verb / -ing'],['37.4','Reduced Relative Clauses'],
+  ['38.1','Cleft Sentences: It-clefts'],['43.4','Either…or / Neither…nor'],['45.5','Extreme Adverbs: Non-gradable Adjectives']
+ ]){
+  const name='V1-CH'+unit.split('.')[0]+'-U'+unit+' - EN - STD.pdf';
+  assert.equal(G.titleFromFile(name),'Unit '+unit+' - '+topic);
+ }
 });
