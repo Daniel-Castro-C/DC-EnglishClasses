@@ -325,6 +325,7 @@ async function renderGuiasView(){
       </div>
     </div>
 
+    <section class="box" id="grammar-book-admin"><div class="small-note">Carregando livro didático...</div></section>
     <div class="role-switch" style="max-width:460px;margin-bottom:20px;">
       <button class="${guiasCurrentLevel === 'basico' ? 'active' : ''}" onclick="switchGuiasLevel('basico')">Básico (A1/A2)</button>
       <button class="${guiasCurrentLevel === 'intermediario' ? 'active' : ''}" onclick="switchGuiasLevel('intermediario')">Intermediário (B1/B2)</button>
@@ -334,7 +335,32 @@ async function renderGuiasView(){
     <div id="guias-level-content"></div>
   `;
 
-  await renderGuiasLevelContent();
+  await Promise.all([renderGuiasLevelContent(),renderGrammarBookAdmin()]);
+}
+
+async function renderGrammarBookAdmin(message=''){
+ const root=document.getElementById('grammar-book-admin');if(!root)return;
+ let book;
+ try{book=await GrammarBook.read(sb);}catch{if(root.isConnected)root.innerHTML='<h3>Livro didático</h3><p role="alert">Não foi possível carregar o livro.</p><button class="btn-ghost" onclick="renderGrammarBookAdmin()">Tentar novamente</button>';return;}
+ if(!root.isConnected)return;
+ root.innerHTML=`<h3>Livro didático — PDF completo</h3>
+ <p class="small-note">Cadastre o livro completo, com capa e todas as unidades. Ele será a única opção de download integral para os alunos.</p>
+ <div class="resource-row"><div class="resource-icon ic-pdf">PDF</div><div class="resource-info"><div class="name">${book?escapeHtml(book.name):'Nenhum livro cadastrado'}</div><div class="small-note">${book?'Livro cadastrado · disponível quando os guias estiverem liberados':'Os alunos continuarão baixando apenas as unidades individuais.'}</div></div></div>
+ <label for="grammar-book-file">${book?'Substituir PDF':'Selecionar PDF do livro'}</label><input id="grammar-book-file" type="file" accept=".pdf,application/pdf">
+ <div class="row" style="margin-top:12px;"><button type="button" class="btn-dark-sm" id="grammar-book-save">${book?'Substituir livro':'Cadastrar livro'}</button>${book?'<button type="button" class="btn-ghost" id="grammar-book-get">Baixar livro</button><button type="button" class="btn-ghost" id="grammar-book-remove">Remover livro</button>':''}</div>
+ <p class="small-note" role="status" aria-live="polite" id="grammar-book-feedback">${escapeHtml(message)}</p>`;
+ const storage=sb.storage.from(STORAGE_BUCKET),feedback=root.querySelector('#grammar-book-feedback'),file=root.querySelector('#grammar-book-file');
+ const run=async action=>{
+  root.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+  feedback.textContent='Aguarde…';
+  try{const result=await action();if(root.isConnected)await renderGrammarBookAdmin(result);}
+  catch(error){if(root.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';root.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
+ };
+ root.querySelector('#grammar-book-save').onclick=()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!confirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);return r.cleanup?'Livro cadastrado com sucesso.':'Livro publicado. Não foi possível remover a versão anterior do armazenamento.';});};
+ if(book){
+  root.querySelector('#grammar-book-get').onclick=async()=>{try{const url=await GrammarBook.signedDownload(storage,book);GrammarBook.downloadFile(url,book.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
+  root.querySelector('#grammar-book-remove').onclick=()=>{if(confirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);return r.cleanup?'Livro removido.':'Livro removido do portal. Não foi possível excluir o arquivo do armazenamento.';});};
+ }
 }
 
 async function setGuiasLock(locked){
