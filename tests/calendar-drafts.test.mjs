@@ -841,3 +841,56 @@ test('grammar drafts persist for the same recipients as lesson materials',async(
  assert.equal(ctx.calls[0].args.p_grammar,'Present Perfect');
  assert.deepEqual(Array.from(ctx.calls[0].args.p_members),['s2']);
 });
+
+for(const group of [false,true])test((group?'group':'individual')+': select original absence for an existing completed lesson and save directly without recreating materials',async()=>{
+ const {run,ctx}=setupUnified(group);
+ const source='2026-11-16',date='2026-11-23';
+ if(group)run("ccStageGroupDate(ctx,draft,'2026-11-16','owed',{},'18:00','','')");
+ else run("draft.payloads.s1.events['2026-11-16']={status:'owed'}");
+ run("ctx.lessons.push(...ctx.members.map(s=>({id:'lesson-'+s.id,student_id:s.id,group_id:ctx.group?.id||null,lesson_date:'2026-11-23',title:'Class #4',calendar_status:'done',resources:[{id:'resource-'+s.id}]})));if(!ctx.group)currentLessons=ctx.lessons;ccSelected='2026-11-23';ccEditor=()=>{};ccRefreshGrid=()=>{};ccRender=()=>{};loadLessonsFor=async()=>{};ccLoadCloud=async()=>{};tgLoad=async()=>{}");
+ const fields={'cc-registered-status':{value:'replacement_done',dataset:{}},'cc-registered-source':{},'cc-registered-move':{},'cc-registered-original':{value:''},'cc-save-all':{disabled:true},'cc-discard':{disabled:true}};
+ ctx.document.getElementById=id=>fields[id]||null;
+ ctx.alert=message=>{throw Error(message)};
+ ctx.calls=[];ctx.sb={from:()=>({select(){return this},in(){return this},async limit(){return {data:[]}}}),async rpc(name,args){ctx.calls.push({name,args});return {data:3}}};
+ run("ccRegisteredStatusFields()");
+ assert.equal(fields['cc-save-all'].disabled,false);
+ assert.equal(run("draft.dirty"),false);
+ // Saving without choosing an original is blocked, while the UI remains editable.
+ const alerts=[];ctx.alert=m=>alerts.push(m);
+ await run("ccSaveAll()");
+ assert.match(alerts[0],/Selecione a falta original/);
+ assert.equal(ctx.calls.length,0);assert.equal(run("ccRegisteredInputPending()"),true);
+ fields['cc-registered-original'].value=source;
+ if(group)run("ccRegisteredSourceChanged()"); // automatic staging on ordinary selection
+ // The individual case exercises saving directly, even if change was not dispatched.
+ await run("ccSaveAll()");
+ assert.equal(ctx.calls.length,1,JSON.stringify(alerts));
+ assert.equal(ctx.calls[0].name,'portal_calendar_save_registered_statuses');
+ for(const change of ctx.calls[0].args.p_changes){
+  assert.equal(change.payload.events[date].original,source);
+  assert.equal(change.payload.events[date].status,'done');
+ }
+ assert.equal(ctx.calls[0].args.p_metadata[0].ids[0],'lesson-s1');
+ assert.equal(run("ctx.lessons[0].resources[0].id"),'resource-s1');
+ assert.equal(alerts.length,1);
+});
+test('registered lesson reschedule stays pending until the full valid date is supplied',()=>{
+ const {run,ctx}=setupUnified();
+ run("ctx.lessons.push({id:'registered',student_id:'s1',lesson_date:'2026-11-23',calendar_status:'done'});currentLessons=ctx.lessons;ccSelected='2026-11-23';ccEditor=()=>{};ccRefreshGrid=()=>{}");
+ const fields={'cc-registered-status':{value:'rescheduled',dataset:{}},'cc-registered-source':{},'cc-registered-move':{},'cc-registered-to':{value:'0002-11-24',validity:{valid:false}},'cc-save-all':{},'cc-discard':{}};
+ ctx.document.getElementById=id=>fields[id]||null;
+ const alerts=[];ctx.alert=m=>alerts.push(m);
+ run("ccRegisteredStatusFields()");
+ assert.equal(run("ccFinishInput()"),false);assert.equal(run("draft.dirty"),false);
+ fields['cc-registered-to'].value='2026-11-24';fields['cc-registered-to'].validity.valid=true;
+ assert.equal(run("ccFinishInput()"),true,JSON.stringify(alerts));
+ assert.equal(run("draft.payloads.s1.events['2026-11-23'].rescheduled_to"),'2026-11-24');
+ assert.equal(run("draft.payloads.s1.events['2026-11-24'].rescheduled_from"),'2026-11-23');
+ assert.equal(alerts.length,1);
+});
+test('registered makeup cannot simultaneously be the destination of a reschedule',()=>{
+ const {run}=setupUnified();
+ run("ctx.lessons.push({id:'registered',student_id:'s1',lesson_date:'2026-11-23',calendar_status:'done'});draft.payloads.s1.events={'2026-11-16':{status:'owed'},'2026-11-23':{status:'done',rescheduled_from:'2026-11-20'}}");
+ assert.throws(()=>run("ccStageRegisteredStatus(ctx,draft,'2026-11-23','done','2026-11-16')"),/reagendada/);
+ assert.equal(run("draft.payloads.s1.events['2026-11-23'].rescheduled_from"),'2026-11-20');
+});
