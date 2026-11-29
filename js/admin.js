@@ -38,7 +38,7 @@ let quickLessonFiles = [];
   await syncThemeFromProfile(profile);
   document.getElementById('theme-toggle-container').innerHTML = buildThemeToggle(profile.id);
 
-  await Promise.all([loadStudents(),refreshPendingCounts(),ccLoadCloud().catch(error=>{console.error(error);alert('Não foi possível carregar o calendário do Supabase. As alterações do calendário estão bloqueadas até recarregar a página.');})]);
+  await Promise.all([PortalYearEnd.load(),loadStudents(),refreshPendingCounts(),ccLoadCloud().catch(error=>{console.error(error);alert('Não foi possível carregar o calendário do Supabase. As alterações do calendário estão bloqueadas até recarregar a página.');})]);
   renderNav();
   const requestedStudent = new URLSearchParams(location.search).get('student');
   if (requestedStudent && students.some(s => s.id === requestedStudent)) await openStudent(requestedStudent);
@@ -98,7 +98,7 @@ async function crmRefreshIndicators(){
   if(nav)nav.innerHTML=crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas');
 }
 function renderNav(){
- const groups=[['GESTÃO',[['home','Visão geral','dashboard','renderHome()'],['alunos','Alunos','users','ccRoster()'],['turmas','Turmas','users','tgOpen()'],['agenda','Agenda','calendar','ccGlobalView()'],['atividades','Atividades recentes','activity','openRecentAdminActivity()']]],['PEDAGÓGICO',[['guias','Guias de Gramática','book','openGuias()'],['materiais-busca','Banco de aulas e materiais','file','crmMaterialSearch()'],['daniel','Pergunte ao Daniel','message','openDanielModule()'],['comunicados','Comunicados','megaphone','openComunicados()']]],['FERRAMENTAS',[['diagnostics','Diagnóstico técnico','activity','crmDiagnostics()'],['test','Modo aluno de teste','graduation','enterStudentTestMode()'],['testprofile','Perfil de teste','users','openStudent(teacherTestProfile.id)'],['landing','Landing page','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],['leads','Administração da landing page','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]]]];
+ const groups=[['GESTÃO',[['home','Visão geral','dashboard','renderHome()'],['alunos','Alunos','users','ccRoster()'],['turmas','Turmas','users','tgOpen()'],['agenda','Agenda','calendar','ccGlobalView()'],['atividades','Atividades recentes','activity','openRecentAdminActivity()']]],['PEDAGÓGICO',[['guias','Guias de Gramática','book','openGuias()'],['materiais-busca','Banco de aulas e materiais','file','crmMaterialSearch()'],['daniel','Pergunte ao Daniel','message','openDanielModule()'],['comunicados','Comunicados','megaphone','openComunicados()']]],['FERRAMENTAS',[['storage','Gerenciamento de armazenamento','file','PortalYearEnd.storage()'],['history','Encerramento do ano letivo','calendar','PortalYearEnd.history()'],['brand','Identidade visual','settings','PortalYearEnd.brand()'],['diagnostics','Diagnóstico técnico','activity','crmDiagnostics()'],['test','Modo aluno de teste','graduation','enterStudentTestMode()'],['testprofile','Perfil de teste','users','openStudent(teacherTestProfile.id)'],['landing','Landing page','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],['leads','Administração da landing page','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]]]];
  document.getElementById('nav-container').innerHTML=groups.map(([label,items])=>'<div class="nav-label">'+label+'</div>'+items.map(([key,name,icon,action])=>{const active=currentView===key||(key==='alunos'&&currentView==='student');return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'">'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+'</button>'}).join('')).join('');
 }
 function filterAdminStudentNav(query){
@@ -143,7 +143,7 @@ async function loadReportPendencies(){
   }
   for(const student of studentById.values()){
     for(const date of ccManualDoneDates(ccData(student))){
-      if(registered.has(student.id+'|'+date)||crmDismissed(student.id,'missing:'+date))continue;
+      if(PortalYearEnd.isClosed(student.id,date)||registered.has(student.id+'|'+date)||crmDismissed(student.id,'missing:'+date))continue;
       pending.push({lesson:{student_id:student.id,lesson_date:date,title:'Aula realizada',group_id:ccData(student).events[date]?.group_id||null},studentName:student.full_name||student.email||'Aluno',missingLesson:true});
     }
   }
@@ -738,9 +738,9 @@ function renderStudentDetail(){
           <div class="meta">${escapeHtml(l.topic || '')}${l.lesson_date ? ' · ' + formatDate(l.lesson_date) : ''}</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button class="btn-ghost" onclick="crmEditLesson('${l.id}')">Editar aula</button>
+          ${l.archived_year!=null?'<span class="small-note">Histórico consolidado</span>':`<button class="btn-ghost" onclick="crmEditLesson('${l.id}')">Editar aula</button>
           <button class="btn-ghost" onclick="openAddMaterialToLesson('${l.id}')">+ Adicionar material</button>
-          <button class="resource-action" onclick="deleteLesson('${l.id}')">Excluir aula</button>
+          <button class="resource-action" onclick="deleteLesson('${l.id}')">Excluir aula</button>`}
         </div>
       </div>
       ${rows}
@@ -796,7 +796,7 @@ function renderPerfilTab(){
         <p class="small-note">Os comunicados selecionados para este perfil chegam a ${escapeHtml(TEACHER_TEST_EMAIL)}. Outros testes não disparam e-mails.</p>
       </div>
       <div class="box"><h3>Mural de conquistas — teste</h3>
-        ${buildAchievementsSection(crmCompletedLocalCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
+        ${buildAchievementsSection(crmAchievementCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
       </div>
       <div class="box"><h3>Status de estudo — teste</h3><div id="grammar-status-box">Carregando...</div></div>
     `;
@@ -1764,7 +1764,7 @@ function renderMaterialExternalLink(raw){
 
 function crmStudyTab(){
  const s=currentStudent;
- document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (buildAchievementsSection(crmCompletedLocalCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
+ document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (buildAchievementsSection(crmAchievementCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
  renderGrammarStatusBox(s.id);
 }
 async function crmStudentInboxTab(tab){
@@ -1797,7 +1797,7 @@ function crmMaterialSearch(studentId=''){
 }
 
 function crmEditLesson(id){
- const lesson=currentLessons.find(l=>l.id===id&&l.student_id===currentStudent?.id);if(!lesson)return;
+ const lesson=currentLessons.find(l=>l.id===id&&l.student_id===currentStudent?.id);if(!lesson||lesson.archived_year!=null)return;
  const card=document.getElementById('crm-lesson-'+id);if(!card)return;
  if(card.querySelector('.crm-lesson-edit'))return;
  const form=document.createElement('form');form.className='box crm-lesson-edit';form.style.margin='12px 0';
@@ -1822,9 +1822,12 @@ function crmEditLesson(id){
 }
 
 function crmCompletedLocalCount(){
- const dates=new Set(currentLessons.map(l=>l.lesson_date).filter(Boolean));
- return currentLessons.filter(l=>!l.calendar_status||l.calendar_status==='done').length+ccManualDoneDates(ccData(currentStudent)).filter(d=>!dates.has(d)).length;
+ const checkpoint=PortalYearEnd.checkpointFor({members:[currentStudent]});
+ const rows=currentLessons.filter(l=>!checkpoint||(l.lesson_date||l.created_at?.slice(0,10))>=checkpoint.cutoff);
+ const dates=new Set(rows.map(l=>l.lesson_date).filter(Boolean));
+ return (checkpoint?.completed||0)+rows.filter(l=>!l.calendar_status||l.calendar_status==='done').length+ccManualDoneDates(ccData(currentStudent)).filter(d=>!dates.has(d)&&(!checkpoint||d>=checkpoint.cutoff)).length;
 }
+function crmAchievementCount(){return Math.max(crmCompletedLocalCount(),PortalYearEnd.checkpointFor({members:[currentStudent]})?.award_floor||0);}
 
 async function crmDiagnostics(){
  currentStudent=null;currentView='diagnostics';renderNav();

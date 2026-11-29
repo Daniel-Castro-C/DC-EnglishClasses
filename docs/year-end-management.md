@@ -1,0 +1,9 @@
+# Encerramento do ano letivo: operação do professor
+
+A instalação adiciona tabelas e RPCs protegidas por RLS. Não executa encerramentos, não remove arquivos e mantém a identidade 2026 ativa até confirmação do professor.
+
+- **Gerenciamento de armazenamento**: inventário de todos os buckets, baseado nos tamanhos de metadados do Storage. O bucket materiais contém objetos elegíveis de aula. Filtre, confira os vínculos compartilhados, confirme o backup local e digite EXCLUIR. O servidor verifica o ID físico e a lista exata de vínculos; prepara a fila transacionalmente. O navegador utiliza exclusivamente a API de Storage para remover os objetos. Se o processo for interrompido, retome os itens pendentes. O total não é a cota contratual do plano.
+- **Encerramento do ano letivo**: escolha aluno e ano, revise o último número e o total acumulado de aulas realizadas (podem ser diferentes), verifique o backup e confirme. O histórico fica somente para consulta. A próxima aula é numerada a partir do último número revisado; os dias manuais são contados somente uma vez. As conquistas já obtidas têm um piso preservado e a retrospectiva do ano fica congelada. O encerramento não publica a retrospectiva ou remove os materiais. Para turmas, consolide todos os integrantes antes da numeração coletiva.
+- **Identidade visual**: prévia local na sessão do professor, inclusive em modo aluno de teste. A ativação/restauração é global após confirmação, incluindo login, e aplica-se ao abrir ou voltar à página. A landing page pública e o portal de visitante continuam independentes. Ao sair da conta, a prévia é descartada. Os arquivos CSS de 2027 são gerados por `node scripts/build-portal-brand.mjs`; regenere ao modificar os estilos originais.
+
+A limpeza física não tem lixeira: faça backup local antes. A confirmação da remoção de materiais é separada do fechamento pedagógico; não use o encerramento antes da última aula do período.

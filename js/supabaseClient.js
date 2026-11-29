@@ -52,6 +52,7 @@ async function getMyProfile(userId) {
 }
 
 async function signOutAndRedirect() {
+  try { sessionStorage.removeItem('dc-portal-brand-preview'); } catch (_) {}
   if (typeof clearTeacherTestSession === 'function') clearTeacherTestSession();
   await sb.auth.signOut();
   window.location.href = "index.html";

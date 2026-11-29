@@ -55,12 +55,12 @@
  function previewRetrospective(grammarUnlocked=false,year=new Date().getFullYear()){
   return {year,stats:{completed:46,saved:186,guides:7,badges:2,grammarUnlocked:!!grammarUnlocked}};
  }
- async function load(db,id,completed,grammarUnlocked,milestones){
+ async function load(db,id,completed,grammarUnlocked,milestones,awardCount=completed){
   async function count(table,key,value){try{const r=await db.from(table).select('id',{head:true,count:'exact'}).eq('student_id',id).eq(key,value);return r.error||r.count==null?null:r.count;}catch(_){return null;}}
   // The word table uses a compound key rather than a separate ID.
   async function saved(){try{const r=await db.from('word_of_day_answers').select('day_index',{head:true,count:'exact'}).eq('student_id',id).eq('answer','nao_uso');return r.error||r.count==null?null:r.count;}catch(_){return null;}}
   const [savedCount,guides]=await Promise.all([saved(),grammarUnlocked?count('grammar_material_status','status','estudado'):null]);
-  return {completed,saved:savedCount,guides,grammarUnlocked,badges:completed==null?null:milestones.filter(m=>completed>=m.threshold).length};
+  return {completed,saved:savedCount,guides,grammarUnlocked,badges:completed==null?null:milestones.filter(m=>awardCount>=m.threshold).length};
  }
  async function yearly(db,id,grammarUnlocked){
   try{const {data,error}=await db.from('student_retrospectives').select('year,stats').eq('student_id',id).eq('published',true).order('year',{ascending:false}).limit(1);if(error||!data?.length)return null;return {year:data[0].year,stats:{...data[0].stats,grammarUnlocked:grammarUnlocked&&data[0].stats.grammarUnlocked}};}catch(_){return null;}

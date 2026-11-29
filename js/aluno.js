@@ -51,7 +51,7 @@ async function loadLessons(){
   // na listagem, sem precisar selecionar a aula previamente.
   const { data, error } = await sb.from('lessons')
     .select('*, resources(*)')
-    .eq('student_id', myProfile.id);
+    .eq('student_id', myProfile.id).is('archived_year',null);
 
   if (error) {
     console.error('Erro ao carregar aulas e materiais:', error);

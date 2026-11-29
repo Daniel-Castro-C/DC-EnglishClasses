@@ -23,21 +23,24 @@ function ccCollectiveRows(ctx){
 }
 function ccLessonNumber(ctx,date){
  const map=ccLessonMap(ctx),rows=ccCollectiveRows(ctx).filter(l=>!map.get(l.lesson_date)?.deleteIds),dates=ctx.group?[...new Set(rows.map(l=>map.get(l.lesson_date)?.newDate||l.lesson_date).filter(Boolean))]:rows.map(l=>map.get(l.lesson_date)?.newDate||l.lesson_date||l.created_at?.slice(0,10)).filter(Boolean);
- const staged=[...map.keys()].filter(v=>v<date&&!dates.includes(v)&&!map.get(v)?.deleteIds&&!map.get(v)?.newDate);
- return 'Class #'+(dates.filter(v=>v<date).length+staged.length+1);
+ const checkpoint=window.PortalYearEnd?.checkpointFor(ctx),cutoff=checkpoint?.cutoff||'';
+ const staged=[...map.keys()].filter(v=>v>=cutoff&&v<date&&!dates.includes(v)&&!map.get(v)?.deleteIds&&!map.get(v)?.newDate);
+ return 'Class #'+((checkpoint?.last_number||0)+dates.filter(v=>v>=cutoff&&v<date).length+staged.length+1);
 }
 function ccNextLessonDate(ctx,d,today=adminToday().date){
+ const cutoff=window.PortalYearEnd?.checkpointFor(ctx)?.cutoff||'';
  const model=ccModel(ctx,d),rows=ccCollectiveRows(ctx),registered=new Set(rows.map(l=>l.lesson_date));
- const pending=Object.keys(ctx.group?d.schedule.events:model.events).filter(date=>date<=today&&!registered.has(date)&&ccDateState(ctx,d,date).status==='done').sort();
+ const pending=Object.keys(ctx.group?d.schedule.events:model.events).filter(date=>date>=cutoff&&date<=today&&!registered.has(date)&&ccDateState(ctx,d,date).status==='done').sort();
  if(pending.length)return pending[0];
  const last=rows.map(l=>l.lesson_date).filter(Boolean).sort().at(-1);
  let date=last?ccNextDate(last):model.start||today;
  if(model.start&&date<model.start)date=model.start;
+ if(date<cutoff)date=cutoff;
  for(let i=0;i<730&&(!model.end||date<=model.end);i++,date=ccNextDate(date)){
   const state=ccDateState(ctx,d,date);
   if(!registered.has(date)&&['planned','done'].includes(state.status)&& (ctx.group||!ccGroupForDate(ctx.members[0].id,date)))return date;
  }
- return today;
+ return today<cutoff?cutoff:today;
 }
 function ccSelectLessonDate(input){const value=input.value;if(/^\d{4}-\d{2}-\d{2}$/.test(value))ccJump(value);}
 function ccOpenSuggested(){
@@ -55,7 +58,7 @@ function ccLessonRows(ctx,date){
 }
 function ccLessonCanManage(ctx,date){
  const rows=ccLessonRows(ctx,date);
- return rows.length>0&&new Set(rows.map(l=>l.student_id)).size===rows.length&&rows.every(l=>l.id);
+ return rows.length>0&&!rows.some(l=>l.archived_year!=null)&&new Set(rows.map(l=>l.student_id)).size===rows.length&&rows.every(l=>l.id);
 }
 function ccEditRegisteredLesson(){
  const d=ccDraft();if(!d)return;

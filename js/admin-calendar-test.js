@@ -276,6 +276,7 @@ function ccReplacementAvailable(x,original,date,lessons,collective=false){
  return !ccReplacementLinks(x,original,date).some(([rd,r])=>['done','planned','absent'].includes(r.status)||lessons.some(l=>l.lesson_date===rd&&['done','planned','absent'].includes(l.calendar_status||'done')));
 }
 function ccCanEditDate(ctx,d,date){
+ if(window.PortalYearEnd?.closedContext(ctx,date))throw Error('Data pertencente ao histórico consolidado.');
  if(ctx.members.some(s=>ccRegistered(ctx,s.id,date)))throw Error('Esta data tem aula cadastrada com materiais. Use Aulas e materiais para editar o cadastro; o calendário não exclui esse conteúdo.');
  if(!ctx.group&&(d.payloads[ctx.members[0].id].events[date]?.group_id||ccGroupForDate(ctx.members[0].id,date)))throw Error('Esta aula pertence à turma. Gerencie-a pelo calendário da turma.');
  if(ctx.group&&ctx.members.some(s=>{const e=d.payloads[s.id].events[date],other=ccGroupForDate(s.id,date);return (e&&e.group_id!==ctx.group.id&&!ccLegacyGroupRow(ctx,d,s.id,date))||(other&&other.id!==ctx.group.id);}))throw Error('Há um registro individual nesta data. Resolva o conflito no calendário individual antes de editar a turma.');
@@ -403,6 +404,7 @@ function ccEditor(){
  const date=ccSelected,state=ccDateState(ctx,d,date),x=ccModel(ctx,d),e=state.event||{};
  const group=!ctx.group&&ccGroupForDate(ctx.members[0].id,date);
  const header=ccDayHeading(date,state,e.time||ccSchedule(x,date).time);
+ if(window.PortalYearEnd?.closedContext(ctx,date)){el.innerHTML=header+(typeof ccLessonConsultation==='function'?ccLessonConsultation(ctx,date,ctx.lessons.filter(l=>l.lesson_date===date),false):'')+'<p class="small-note">Histórico consolidado. Esta data está protegida.</p>';return;}
  if(typeof ccPendingLessonDeletion==='function'&&ccPendingLessonDeletion(ctx,date)){el.innerHTML=header+ccLessonForm(ctx,d,date,state);return;}
  if(group){
   const base=group.calendar_events?.[date],own=d.payloads[ctx.members[0].id].events[date]||{};
