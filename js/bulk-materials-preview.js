@@ -13,7 +13,7 @@ function samplePDF(){
  return new Blob([pdf],{type:'application/pdf'});
 }
 for(const path of ['preview/slides.pdf','preview/exercise.pdf','preview/report.pdf','preview/grammar-pt.pdf','preview/grammar-en.pdf'])previewFiles.set(path,samplePDF());
-previewRows.push({id:'sample-grammar',level:'basico',sublevel:'A1',title:'Unit 1.1 - Parts of Speech',file_path:'preview/grammar-pt.pdf',file_path_en:'preview/grammar-en.pdf',created_at:'2026-11-29'});
+previewRows.push({id:'sample-grammar',level:'basico',sublevel:'A1',title:'Material de demonstração',file_path:'preview/grammar-pt.pdf',file_path_en:'preview/grammar-en.pdf',created_at:'2026-11-29'});
 const sb={
  storage:{from(){return {async upload(path,file){previewFiles.set(path,file);return {}},async download(path){return previewFiles.has(path)?{data:previewFiles.get(path)}:{error:Error('Arquivo indisponível')};},async remove(paths){paths.forEach(p=>previewFiles.delete(p));return {}},async createSignedUrl(path){return {data:{signedUrl:URL.createObjectURL(previewFiles.get(path))}}}}}},
  from(table){
@@ -42,8 +42,7 @@ script.onload=()=>{
    if(guiasCurrentLevel!=='basico'||guiasDraft().busy)return alert('Selecione o nível Básico antes de carregar o exemplo.');
    const draft=guiasDraft();draft.sublevel='A1';
    const file=name=>new File([samplePDF()],name,{type:'application/pdf'});
-   GrammarBatch.addFiles(draft,[file('Unit 1.2 - Nouns - PT.pdf'),file('Unit 1.3 - Pronouns - PT.pdf')]);
-   GrammarBatch.addFiles(draft,[file('Unit 1.3 - Pronouns - EN.pdf'),file('Unit 1.2 - Nouns - EN.pdf')],true);
+   GrammarBatch.addFiles(draft,[file('V1-CH1-U1.1 - EN - STD.pdf'),file('V1-CH1-U1.1 - PT - STD.pdf'),file('V1-CH1-U1.1 - EN - TCH.pdf')]);
    renderGrammarBatch();
   };
  }

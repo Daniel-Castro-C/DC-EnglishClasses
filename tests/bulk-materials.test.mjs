@@ -89,3 +89,27 @@ test('real admin, lessons and unlocked grammar pages load the shared ZIP compone
 test('shared storage object is fetched once even when it appears in several student folders',async()=>{
  let requests=0;await B.buildZip([{path:'same.pdf',title:'Shared slides',folders:['Ana']},{path:'same.pdf',title:'Shared slides',folders:['Bia']}],async()=>{requests++;return new Blob(['shared']);});assert.equal(requests,1);
 });
+
+test('coded grammar recognizes verified title, language and level; mixed bilingual drag pairs by full code',()=>{
+ const d=G.newDraft('basico');
+ G.addFiles(d,[f('V1-CH1-U1.2 - EN - STD.pdf'),f('V1-CH1-U1.1 - EN - STD.pdf'),f('V1-CH1-U1.2 - PT - STD.pdf'),f('V1-CH1-U1.1 - PT - STD.pdf'),f('V1-CH1-U1.1 - EN - TCH.pdf')]);
+ assert.equal(d.rows.length,2);assert.equal(d.english.length,2);
+ assert.equal(d.rows[0].title,'Unit 1.1 - Parts of Speech');assert.equal(d.rows[0].english,G.fileKey(d.english[1]));
+ assert.equal(d.rows[1].title,'Unit 1.2 - ');assert.match(d.message,/Versão diferente de STD/);
+ assert.match(G.validation(d),/Complete o título da unidade 1.2/);
+ d.rows[1].title='Unit 1.2 - Título revisado';assert.equal(G.validation(d),'');
+ d.rows[0].english=G.fileKey(d.english[0]);d.rows[1].english=G.fileKey(d.english[1]);assert.match(G.validation(d),/mesmo código/);
+});
+test('coded files fail closed for malformed names, teacher versions, wrong level and duplicate units',()=>{
+ const d=G.newDraft('intermediario');d.sublevel='B2';
+ G.addFiles(d,[f('V3-CH30-U30.1 - EN - STD.pdf'),f('V3-CH30-U30.1 - PT - STD.pdf'),f('V3-CH21-U21.1 - EN - STD.pdf'),f('V3-CH30-U30.1 - EN - TEACHER.pdf'),f('V3-CH30-U30.2 - EN - STD.docx')]);
+ assert.equal(d.rows.length,1);assert.match(d.message,/versão EN/);assert.match(d.message,/B1/);assert.match(d.message,/Formato de código inválido/);
+ d.rows[0].title='Unit 30.1 - Título revisado';assert.equal(G.validation(d),'');
+ assert.match(G.validation(d,[{title:'Unit 30.1 - Other',level:'intermediario',sublevel:'B2'}]),/Unidade já cadastrada/);
+ d.sublevel='B1';assert.match(G.validation(d),/pertence ao nível B2/);
+});
+test('coded bilingual mismatched full codes cannot pair, even with same unit number',()=>{
+ const d=G.newDraft('basico');G.addFiles(d,[f('V1-CH1-U1.1 - PT - STD.pdf'),f('V2-CH1-U1.1 - EN - STD.pdf')]);
+ assert.equal(d.rows[0].english,null);
+ d.rows[0].english=G.fileKey(d.english[0]);assert.match(G.validation(d),/mesmo código/);
+});
