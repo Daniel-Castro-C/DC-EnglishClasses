@@ -184,7 +184,7 @@ let currentMaterials = [];
 function materialItemHtml(m, showLevelTag){
   const levelTag = showLevelTag ? `<span class="pill" style="margin-right:8px;">${levelLabel(m.level)}</span>` : '';
   const previewBtns = [
-    isPdfPath(m.file_path) ? `<button class="resource-action" onclick="previewFile('${m.file_path}')">${t('preview_file')}</button>` : '',
+    isPdfPath(m.file_path) ? `<button class="resource-action" onclick="previewFile('${m.file_path}')">${t('preview_file')}${m.file_path_en ? ' (PT)' : ''}</button>` : '',
     m.file_path_en && isPdfPath(m.file_path_en) ? `<button class="resource-action" onclick="previewFile('${m.file_path_en}')">${t('preview_file')} (EN)</button>` : '',
   ].join('');
   const status = myStatusMap[m.id];
