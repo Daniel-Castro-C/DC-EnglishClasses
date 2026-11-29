@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D.C English Classes — Portal do aluno</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css" data-portal-styles="style.css">
 <style>
   .home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:8px;}
   .home-card{
@@ -58,7 +58,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="ui-quality.css"></head>
+<link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"></head>
 <body>
 <script>(function(){try{if(localStorage.getItem('portal_theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}})();</script>
 
@@ -153,7 +153,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabaseClient.js"></script><script src="js/diagnostics.js"></script>
+<script src="js/supabaseClient.js"></script><script src="js/portal-brand-colors.js"></script><script src="js/portal-brand.js"></script><script src="js/diagnostics.js"></script>
 <script src="js/common.js"></script>
 <script src="js/home-lesson-call.js"></script>
 <script src="js/student-journey.js"></script>
@@ -165,7 +165,7 @@ async function renderRecentDashboardMaterials(studentId){
   try {
     const { data: lessons, error: lessonError } = await sb.from('lessons')
       .select('id, title, lesson_date')
-      .eq('student_id', studentId)
+      .eq('student_id', studentId).is('archived_year',null)
       .order('created_at', { ascending: false })
       .limit(12);
     if (lessonError) throw lessonError;
@@ -315,7 +315,7 @@ function previewBadgeCelebration(){
     ? `<img class="welcome-avatar" src="${profile.avatar_url}" alt="Foto">`
     : `<div class="welcome-avatar"></div>`;
 
-  const { count: lessonCount, error: lessonCountError } = await sb.from('lessons').select('id', { count: 'exact', head: true }).eq('student_id', profile.id);
+  const { count: lessonCount, error: lessonCountError } = await sb.from('lessons').select('id', { count: 'exact', head: true }).eq('student_id', profile.id).is('archived_year',null);
   let completedCount = lessonCount || 0, completedError = lessonCountError;
   if (!isTestStudentProfile(profile)) {
     try {
@@ -324,9 +324,11 @@ function previewBadgeCelebration(){
       completedCount = Number(result.data) || 0; completedError = null;
     } catch(err) { console.warn('Completion count unavailable; preserving legacy count',err); completedError = err; }
   }
+  let awardCount=completedCount;
+  if(!isTestStudentProfile(profile)){try{const progress=await sb.rpc('portal_history_progress',{p_student:profile.id});if(!progress.error&&progress.data){completedCount=Number(progress.data.completed)||0;awardCount=Math.max(completedCount,Number(progress.data.award_floor)||0);completedError=null;}}catch(_){} }
   pendingBadgeStudentId = profile.id;
-  pendingBadgeCelebration = completedError ? null : getBadgeToCelebrate(profile.id, completedCount);
-  const achievementsHtml = buildAchievementsSection(completedCount);
+  pendingBadgeCelebration = completedError ? null : getBadgeToCelebrate(profile.id, awardCount);
+  const achievementsHtml = buildAchievementsSection(awardCount);
   const isEnglish = getLang() === 'en';
   let lessonDays = await homeNextLessonDays(profile);
   const lessonCallHtml = renderHomeLessonCall({url:profile.permanent_lesson_link,demo:isTestStudentProfile(profile),days:lessonDays,lang:getLang()});
@@ -417,7 +419,7 @@ function previewBadgeCelebration(){
   // Jornada: counts from existing records, never inferred from scheduled classes.
   const refreshJourney=async()=>{
     const holder=document.getElementById('student-journey');
-    const stats=await StudentJourney.load(sb,profile.id,completedError?null:completedCount,grammarUnlocked,BADGE_MILESTONES);
+    const stats=await StudentJourney.load(sb,profile.id,completedError?null:completedCount,grammarUnlocked,BADGE_MILESTONES,awardCount);
     if(holder?.isConnected)holder.innerHTML=StudentJourney.render(stats,getLang());
   };
   refreshJourney();

@@ -1,0 +1,281 @@
+body.admin-crm .main{max-width:none;width:100%;min-width:0;padding:24px 32px}body.admin-crm .main h1,body.admin-crm .main h3{font-family:'Manrope',sans-serif}body.admin-crm .main h1{font-size:26px}body.admin-crm .main h3{font-size:16px}body.admin-crm .box{border-radius:9px;padding:16px;margin-bottom:14px}body.admin-crm .admin-overview-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}body.admin-crm .admin-stat{padding:14px;border-radius:9px;min-width:0}body.admin-crm .crm-dashboard-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}body.admin-crm .crm-table-wrap{overflow-x:auto}body.admin-crm .crm-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}body.admin-crm .crm-table th{font-size:11px;text-transform:uppercase;color:var(--text-soft);background:var(--sky-soft)}body.admin-crm .crm-table td,body.admin-crm .crm-table th{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}body.admin-crm .crm-table button{white-space:nowrap;margin:2px}body.admin-crm .crm-student-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}body.admin-crm .crm-tabs{max-width:none;flex-wrap:wrap}body.admin-crm .crm-tabs button{flex:1 1 auto}body.admin-crm .sidebar{flex-shrink:0}body.admin-crm .sidebar .nav-label{letter-spacing:.05em;font-size:10px}body.admin-crm textarea{width:100%;min-height:80px;border:1px solid var(--line);background:var(--paper-card);color:var(--text);border-radius:7px;padding:10px;font:inherit}@media(max-width:1100px){body.admin-crm .crm-dashboard-grid{grid-template-columns:1fr}body.admin-crm .admin-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:860px){body.admin-crm .main{padding:70px 14px 20px}}
+body.admin-crm{--crm-bg:#F5F7FA;--crm-blue:#3F6B4E;background:var(--crm-bg)}
+body.admin-crm.dark-mode{--crm-bg:var(--paper);--crm-blue:#A6C1AF}
+body.admin-crm .main{background:var(--crm-bg);padding:28px 36px;flex:1;max-width:none}
+body.admin-crm .sidebar{width:240px;padding:22px 16px}
+body.admin-crm .sidebar .side-brand{margin-bottom:18px}
+body.admin-crm .sidebar .teacher-test-launch{display:none}
+body.admin-crm .crm-nav{justify-content:flex-start;gap:10px;min-height:40px;text-align:left}
+body.admin-crm .crm-nav .pill{margin-left:auto}
+body.admin-crm .crm-icon{width:19px;height:19px;flex:none;vertical-align:middle}
+body.admin-crm .crm-nav .crm-icon{color:#B3CABB}
+body.admin-crm .crm-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+body.admin-crm .crm-heading h1,.crm-profile-head h1{margin:0;font-size:28px;line-height:1.2}
+body.admin-crm .crm-heading p,.crm-profile-head p{margin:5px 0;color:var(--text-soft);font-size:13px}
+body.admin-crm .crm-heading-tools,.crm-row-actions{display:flex;gap:12px;align-items:center}
+body.admin-crm .crm-avatar{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--sky-soft);color:var(--crm-blue);font-weight:600;font-size:24px;flex:none}
+body.admin-crm .crm-avatar-small{width:34px;height:34px;font-size:12px;background:var(--ink);color:white}
+body.admin-crm .crm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+body.admin-crm .crm-kpis-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.admin-crm .crm-kpi,.admin-crm .crm-panel{background:var(--paper-card);border:1px solid var(--line);border-radius:9px;box-shadow:none}
+body.admin-crm .crm-kpi{padding:16px 18px}
+body.admin-crm .crm-kpi>div{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text-soft);font-size:12px}
+body.admin-crm .crm-kpi .crm-icon{color:var(--crm-blue)}
+body.admin-crm .crm-kpi strong{display:block;margin-top:9px;font-size:30px;line-height:1.15;font-weight:600;color:var(--text)}
+body.admin-crm .crm-panel{padding:18px 20px;margin-bottom:16px;min-width:0}
+body.admin-crm .crm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+body.admin-crm .crm-panel-head h3{margin:0;font-size:16px;font-weight:600}
+body.admin-crm .crm-link,.admin-crm .crm-icon-btn{background:none;border:0;color:var(--crm-blue);font:inherit;cursor:pointer}
+body.admin-crm .crm-link{font-size:12px;font-weight:600;padding:4px 0}
+body.admin-crm .crm-icon-btn{padding:6px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+body.admin-crm .crm-icon-btn:hover,.admin-crm .crm-quick button:hover{background:var(--sky-soft)}
+body.admin-crm .crm-table th{background:transparent;text-transform:none;font-size:12px;font-weight:500}
+body.admin-crm .crm-table td{padding:13px 10px}
+body.admin-crm .crm-time{font-weight:600;font-variant-numeric:tabular-nums}
+body.admin-crm .crm-kind{color:var(--crm-blue);font-size:12px}
+body.admin-crm .crm-kind.is-replacement{color:var(--amber)}
+body.admin-crm .crm-pending-row,.admin-crm .crm-history{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+body.admin-crm .crm-pending-row>.crm-icon{color:var(--crm-blue)}
+body.admin-crm .crm-pending-text{flex:1;min-width:0}
+body.admin-crm .crm-pending-text strong,.admin-crm .crm-history strong{font-size:13px;font-weight:600}
+body.admin-crm .crm-pending-text small,.admin-crm .crm-history small{display:block;color:var(--text-soft);font-size:12px}
+body.admin-crm .crm-muted,.admin-crm .crm-empty{color:var(--text-soft);font-size:12px}
+body.admin-crm .crm-profile-head{display:flex;align-items:center;gap:15px;margin:12px 0 22px}
+body.admin-crm .crm-profile-edit{margin-left:auto}
+body.admin-crm .crm-tabs-v3{display:flex;gap:22px;overflow:auto;border-bottom:1px solid var(--line);margin-bottom:20px}
+body.admin-crm .crm-tabs-v3 button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 0;color:var(--text-soft);font:500 13px 'Manrope',sans-serif;white-space:nowrap;cursor:pointer}
+body.admin-crm .crm-tabs-v3 button.active{color:var(--crm-blue);border-bottom-color:var(--crm-blue);font-weight:600}
+body.admin-crm .crm-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body.admin-crm .crm-quick button{display:flex;align-items:center;gap:8px;justify-content:center;background:var(--paper-card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:12px 8px;font:500 12px 'Manrope',sans-serif;cursor:pointer}
+body.admin-crm .crm-quick .crm-icon{color:var(--crm-blue)}
+body.admin-crm .crm-history time{font-size:12px;color:var(--text-soft);min-width:80px}
+body.admin-crm .crm-history i{height:8px;width:8px;border-radius:50%;background:var(--amber);flex:none}
+body.admin-crm .crm-history i.is-done{background:var(--sage)}
+@media(max-width:1100px){body.admin-crm .crm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}body.admin-crm .crm-kpis-three{grid-template-columns:repeat(3,minmax(0,1fr))}body.admin-crm .crm-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){body.admin-crm .main{padding:70px 14px 20px}body.admin-crm .crm-panel{padding:14px}body.admin-crm .crm-kpi{padding:12px}body.admin-crm .crm-kpi strong{font-size:24px}}
+
+body.admin-crm .crm-quick-status{width:auto;min-width:145px;max-width:210px;margin:0;padding:6px 24px 6px 9px;font-size:12px;font-weight:500;border-radius:6px;background:var(--paper-card);color:var(--text-soft)}body.admin-crm .crm-quick-status[data-status="done"]{color:var(--sage);border-color:var(--sage)}body.admin-crm .crm-quick-status[data-status="owed"],body.admin-crm .crm-quick-status[data-status="teacher"]{color:var(--amber);border-color:var(--amber)}body.admin-crm .crm-quick-status[data-status="absent"]{color:var(--danger);border-color:var(--danger)}body.admin-crm .crm-quick-status:disabled{opacity:.8}body.admin-crm .crm-agenda-feedback{margin:12px 0 0}
+
+/* Dossier-only layout; home styles unchanged. */
+.admin-crm .crm-dossier-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-crm .crm-dossier-head{border:1px solid var(--line);border-radius:10px;background:var(--paper-card);padding:20px;margin:12px 0 16px;flex-wrap:wrap}
+.admin-crm .crm-dossier-identity{flex:1;min-width:180px}.admin-crm .crm-dossier-photo{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.admin-crm .crm-dossier-layout{display:grid;grid-template-columns:218px minmax(0,1fr);gap:18px;align-items:start}
+.admin-crm .crm-dossier-nav{border:1px solid var(--line);background:var(--paper-card);border-radius:9px;padding:10px;position:sticky;top:16px}
+.admin-crm .crm-dossier-label{color:var(--text-soft);font-size:10px;font-weight:600;letter-spacing:.06em;padding:13px 8px 6px}
+.admin-crm .crm-dossier-nav button{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--text);font:500 13px 'Manrope',sans-serif;padding:10px 8px;text-align:left;width:100%;border-radius:6px;cursor:pointer}
+.admin-crm .crm-dossier-nav button>span:nth-child(2){flex:1}.admin-crm .crm-dossier-nav button.active{background:var(--sky-soft);color:var(--crm-blue);font-weight:600}.admin-crm .crm-dossier-nav button:hover{background:var(--sky-soft)}
+.admin-crm .crm-dossier-content{min-width:0}.admin-crm .crm-dossier-content .lesson-card{margin-bottom:12px;border-radius:9px}.admin-crm .crm-inbox-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:10px;padding:0 5px;background:#A83F37;color:#fff;font-size:10px;font-weight:700;line-height:1}
+.admin-crm .crm-inbox-quick{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-crm .crm-inbox-quick button{justify-content:flex-start;text-align:left}
+.admin-crm .crm-dossier .btn-dark-sm .crm-icon,.admin-crm .crm-dossier .btn-ghost .crm-icon{width:15px;height:15px;margin-right:4px}
+@media(max-width:1150px){.admin-crm .crm-dossier-layout{grid-template-columns:185px minmax(0,1fr)}.admin-crm .crm-inbox-quick{grid-template-columns:1fr}}
+@media(max-width:760px){.admin-crm .crm-dossier-layout{display:block}.admin-crm .crm-dossier-nav{position:static;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:4px}.admin-crm .crm-dossier-label{width:100%}.admin-crm .crm-dossier-nav button{width:auto;flex:1 1 145px}}
+
+.admin-crm .cc-weekday-group{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}.admin-crm .cc-weekday-group .cc-weekday-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:auto;min-width:64px;padding:8px 10px;margin:0;border:1px solid var(--line);border-radius:7px;white-space:nowrap;word-break:normal;color:var(--text);cursor:pointer;font-size:13px}.admin-crm .cc-weekday-chip input[type=checkbox]{width:15px;height:15px;min-width:15px;flex:none;margin:0;accent-color:var(--crm-blue)}.admin-crm .cc-weekday-chip:has(input:checked){background:var(--sky-soft);border-color:var(--crm-blue);font-weight:600}.admin-crm .crm-material-search .crm-search-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}.admin-crm .crm-material-search .crm-search-fields label{display:block;min-width:0}.admin-crm .crm-material-search .crm-search-fields input,.admin-crm .crm-material-search .crm-search-fields select{width:100%;margin-top:6px}.admin-crm .crm-material-search .crm-search-fields button{height:36px;white-space:nowrap}.admin-crm .crm-material-search .crm-search-result-summary{margin:14px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.admin-crm .crm-material-search tr.crm-repeat-match td{background:var(--sky-soft)}@media(max-width:760px){.admin-crm .crm-material-search .crm-search-fields{grid-template-columns:1fr}}
+/* Shared month calendar for individual and group scheduling. */
+.admin-crm .cc-calendar-toolbar{position:sticky;top:0;z-index:4;background:var(--paper-card);border:1px solid var(--line);box-shadow:0 3px 14px #1B382B0d}
+.admin-crm .cc-month-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px}
+.admin-crm .cc-month-navigation h3{margin:0;text-align:center;min-width:0}
+.admin-crm .cc-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto repeat(6,minmax(83px,1fr));gap:5px;margin:10px 0;overflow-anchor:none}
+.admin-crm .cc-calendar-workspace,.admin-crm #cc-annual{overflow-anchor:none}
+.admin-crm .cc-month-grid>small{text-align:center;color:var(--text-soft)}
+.admin-crm .cc-month-grid .cc-day{display:flex;flex-direction:column;align-items:flex-start;min-height:83px;min-width:0;white-space:normal;padding:7px;text-align:left;overflow-wrap:anywhere}
+.admin-crm .cc-day small{font-size:11px;line-height:1.25}
+.admin-crm .cc-day.cc-selected{outline:2px solid var(--crm-blue);background:var(--sky-soft)}
+.admin-crm #cc-reschedule[hidden]{display:none}
+@media(max-width:600px){.admin-crm .cc-month-navigation{gap:6px}.admin-crm .cc-month-navigation h3{font-size:13px}.admin-crm .cc-month-grid{gap:2px;grid-template-rows:auto repeat(6,minmax(75px,1fr))}.admin-crm .cc-month-grid .cc-day{min-height:75px;padding:4px}.admin-crm .cc-day small{font-size:9px}}
+
+/* Unified calendar material intake */
+.admin-crm .cc-material-drop{border:2px dashed var(--line);border-radius:10px;padding:22px 12px;text-align:center;margin:12px 0;background:var(--paper-card);transition:background .15s,border-color .15s}
+.admin-crm .cc-material-drop.is-dragging{background:var(--sky-soft);border-color:var(--crm-blue)}
+.admin-crm .cc-material-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0}
+.admin-crm .cc-material-row label{margin:0;flex:1;min-width:160px}
+.admin-crm .cc-material-name{flex:2;min-width:120px;overflow-wrap:anywhere;font-size:13px}
+.admin-crm .cc-material-row select{margin:3px 0 0}
+.admin-crm .cc-material-drop input[hidden]{display:none}
+
+/* Compact, accessible numbering option below the lesson title. */
+.admin-crm .cc-lesson-form .cc-lesson-number-toggle{display:flex;align-items:center;gap:8px;width:fit-content;margin:4px 0 14px;cursor:pointer;line-height:1.4}
+.admin-crm .cc-lesson-form .cc-lesson-number-toggle input[type="checkbox"]{appearance:auto;flex:0 0 15px;width:15px;height:15px;min-width:15px;min-height:15px;max-width:15px;margin:0;padding:0;accent-color:var(--crm-blue);cursor:pointer}
+
+/* Use the available calendar width, not the viewport width (the admin has a sidebar). */
+.admin-crm .cc-schedule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;align-items:stretch;margin:8px 0 14px}
+.admin-crm .cc-schedule-grid>.cc-schedule-card{min-width:0;margin:0;container-type:inline-size}
+.admin-crm .cc-schedule-card .cc-schedule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.admin-crm .cc-schedule-card .cc-schedule-fields>label{min-width:0;margin-bottom:0}
+.admin-crm .cc-schedule-card .cc-schedule-fields input,.admin-crm .cc-schedule-card .cc-schedule-fields select{width:100%;min-width:0;max-width:100%}
+.admin-crm .cc-schedule-card .cc-weekday-group{gap:6px;margin-bottom:12px}
+.admin-crm .cc-schedule-card .cc-weekday-chip{min-width:50px;padding:7px 8px;gap:5px}
+@container (min-width:600px){.admin-crm .cc-schedule-base .cc-schedule-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:300px){.admin-crm .cc-schedule-card .cc-schedule-fields{grid-template-columns:minmax(0,1fr)}}
+.admin-crm .cc-lesson-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+
+/* Calendar-first experience: quick contextual actions and progressive disclosure. */
+.admin-crm .cc-schedule-settings{margin:8px 0 14px;border:1px solid var(--line);border-radius:9px;background:var(--paper-card);padding:0 14px}
+.admin-crm .cc-schedule-settings>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:12px 2px}
+.admin-crm .cc-schedule-settings>summary::-webkit-details-marker,.admin-crm .cc-day-options>summary::-webkit-details-marker,.admin-crm .cc-absence-menu>summary::-webkit-details-marker{display:none}
+.admin-crm .cc-schedule-settings>summary>span:first-child{flex:1;min-width:0}
+.admin-crm .cc-schedule-settings summary small{display:block;color:var(--text-soft);font-size:12px;margin-top:3px}
+.admin-crm .cc-settings-count{font-size:12px;color:var(--text-soft)}
+.admin-crm .cc-schedule-settings>summary::after,.admin-crm .cc-day-options>summary::after{content:'▾';color:var(--crm-blue);font-size:14px;flex:none}
+.admin-crm .cc-schedule-settings[open]>summary::after,.admin-crm .cc-day-options[open]>summary::after{transform:rotate(180deg)}
+.admin-crm .cc-calendar-workspace{container-type:inline-size;min-width:0}
+.admin-crm .cc-calendar-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.admin-crm .cc-calendar-columns>.box{min-width:0;margin:0}
+.admin-crm .cc-day-panel{min-height:120px;overflow-wrap:anywhere}
+.admin-crm .cc-day-panel-label{margin:0 0 12px}
+.admin-crm .cc-day-panel:has(#cc-edit:not(:empty)) .cc-day-placeholder{display:none}
+.admin-crm .cc-day-panel #cc-edit{overflow-anchor:none}
+@container (min-width:850px){
+ .admin-crm .cc-calendar-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-crm .cc-calendar-columns .cc-month-grid{gap:3px;grid-template-rows:auto repeat(6,minmax(72px,1fr))}
+ .admin-crm .cc-calendar-columns .cc-day{padding:4px;min-height:72px}
+ .admin-crm .cc-calendar-columns .cc-day small{font-size:10px}
+}
+.admin-crm .cc-day-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.admin-crm .cc-day-heading h3{margin:0}
+.admin-crm .cc-day-status{font-size:12px;font-weight:600;border-radius:20px;padding:5px 10px;background:var(--sky-soft);color:var(--text)}
+.admin-crm .cc-day-status[data-status="done"]{background:var(--sage-soft,var(--sky-soft));color:var(--sage,var(--text))}
+.admin-crm .cc-day-status[data-status="empty"]{background:var(--paper);color:var(--text-soft)}
+.admin-crm .cc-day-actions{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.admin-crm .cc-day-actions button,.admin-crm .cc-day-actions summary{min-height:36px}
+.admin-crm .cc-absence-menu>summary{list-style:none;display:flex;align-items:center;cursor:pointer}
+.admin-crm .cc-absence-menu>summary::after{content:' ▾';margin-left:8px}
+.admin-crm .cc-absence-menu[open]{max-width:100%}
+.admin-crm .cc-absence-options{display:flex;gap:6px;flex-direction:column;margin-top:5px}
+.admin-crm .cc-danger-action{color:#B53B43;font-weight:600}
+.admin-crm.dark-mode .cc-danger-action{color:#FF9C9C}
+.admin-crm .cc-day-options{border:1px solid var(--line);border-radius:7px;padding:0 12px;margin:10px 0}
+.admin-crm .cc-day-options>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;color:var(--crm-blue);font-weight:600;font-size:13px;padding:11px 0}
+.admin-crm .cc-day-options[open]{padding-bottom:12px}
+.admin-crm .cc-lesson-consultation h4{font-size:13px;margin:12px 0 8px}
+.admin-crm .cc-lesson-summary h3{font-size:21px!important;line-height:1.25;margin:0 0 3px}
+.admin-crm .cc-lesson-summary p{color:var(--text-soft);margin:0}
+.admin-crm .cc-pending-label{color:var(--text-soft);display:block;margin:5px 0}
+.admin-crm .cc-material-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px}
+.admin-crm .cc-material-card{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+.admin-crm .cc-material-info{min-width:0;overflow-wrap:anywhere;flex:1}
+.admin-crm .cc-material-info small{display:block;color:var(--text-soft);font-size:11px;margin-bottom:3px}
+.admin-crm .cc-material-info strong{font-size:13px}
+.admin-crm .cc-material-actions{display:flex;gap:5px;flex-wrap:wrap}
+.admin-crm .cc-lesson-edit-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-crm .cc-lesson-edit-heading h3{margin:0}
+.admin-crm #cc-lesson-edit-fields[hidden]{display:none}
+@media(max-width:600px){.admin-crm .cc-settings-count{display:none}.admin-crm .cc-material-card{align-items:flex-start;flex-wrap:wrap}.admin-crm .cc-day-actions>*{flex:1 1 auto}}
+
+/* Unavailable days remain selectable, including days with exceptional lessons. */
+.admin-crm .cc-month-grid .cc-day.cc-unavailable{background:#E5E7EB;border-color:#92B19C;color:#234534}
+.admin-crm .cc-month-grid .cc-day.cc-unavailable.cc-selected{outline:2px solid var(--crm-blue);background:#D6D9DE}
+.admin-crm .cc-unavailable-label{font-weight:600}
+.admin-crm .cc-unavailable-note{background:#E5E7EB;color:#234534;padding:8px 12px;border-radius:6px}
+
+/* Home: independent stacks avoid empty space below the shorter top card. */
+.admin-crm .crm-home-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:start}
+.admin-crm .crm-home-column{display:flex;flex-direction:column;gap:16px;min-width:0}
+.admin-crm .crm-home-column>.crm-panel{margin-bottom:0;min-width:0}
+.admin-crm .crm-home-column>.crm-today-panel,.admin-crm .crm-home-column>.crm-month-panel{padding:14px}
+.admin-crm .crm-today-panel .crm-panel-head{flex-wrap:wrap}
+.admin-crm .crm-today-panel .crm-table td,.admin-crm .crm-today-panel .crm-table th{padding:8px 5px}
+.admin-crm .crm-today-panel .crm-row-actions{gap:2px}
+.admin-crm .crm-today-panel .crm-table button{margin:0;padding:4px}
+.admin-crm .crm-today-panel .crm-quick-status{min-width:0;width:118px;max-width:100%;padding:5px 18px 5px 5px;font-size:11px}
+.admin-crm .crm-month-header{flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.admin-crm .crm-month-nav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.admin-crm .crm-month-title{font-size:12px;font-weight:600;text-align:center;min-width:118px;text-transform:capitalize;color:var(--text)}
+.admin-crm .crm-month-nav button{width:27px;height:27px;border:1px solid var(--line);font-size:14px;font-weight:600}
+.admin-crm .crm-month-scroll{overflow-x:auto;max-width:100%;border-radius:5px}
+.admin-crm .crm-month-grid{display:grid;grid-template-columns:repeat(7,minmax(51px,1fr));gap:2px;min-width:369px}
+.admin-crm .crm-month-weekday{text-align:center;font-size:10px;color:var(--text-soft);font-weight:500;padding:2px}
+.admin-crm .crm-month-day{min-height:45px;min-width:0;border:1px solid var(--line);border-radius:4px;padding:3px;background:var(--paper-card)}
+.admin-crm .crm-month-day.is-outside{background:var(--crm-bg);border-color:transparent}
+.admin-crm .crm-month-day.is-today{border-color:var(--crm-blue);background:var(--sky-soft)}
+.admin-crm .crm-month-day-number{font-size:10px;font-weight:600;color:var(--text);margin:0 0 2px 1px;line-height:1.15}
+.admin-crm .crm-month-class{display:flex;flex-direction:column;gap:0;background:var(--sky-soft);border-left:2px solid var(--crm-blue);border-radius:3px;padding:2px 3px;margin-top:2px;font-size:10px;line-height:1.25;color:var(--text)}
+.admin-crm .crm-month-class time{font-weight:600;color:var(--crm-blue);white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.admin-crm .crm-month-class span{min-width:0;overflow-wrap:anywhere}
+.admin-crm .crm-month-feedback{margin:5px 0 0}
+@media(min-width:1180px){.admin-crm .crm-home-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+@media(max-width:860px){.admin-crm .crm-month-nav{margin-left:0}}
+
+/* Today's date is unmistakable, without changing any lesson status colors. */
+.admin-crm .crm-month-day.is-today{border:2px solid var(--crm-blue);background:var(--sky-soft);box-shadow:inset 0 0 0 1px var(--crm-blue)}
+.admin-crm .crm-month-day.is-today .crm-month-day-number{display:grid;place-items:center;width:20px;height:20px;margin:0 0 3px;background:#3F6B4E;color:#fff;border-radius:50%;font-weight:700;font-size:11px}
+
+/* Inline profile links, lesson header actions and vocabulary filters. */
+.admin-crm .crm-student-link{color:var(--crm-blue);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.admin-crm .crm-student-link:hover{color:var(--text)}
+.admin-crm .cc-lesson-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.admin-crm .cc-lesson-header .cc-lesson-summary{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.admin-crm .cc-lesson-header .cc-lesson-actions{margin:0;flex-shrink:0}
+.admin-crm .crm-vocab-switch{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.admin-crm .crm-vocab-switch button{border:1px solid var(--line);border-radius:7px;background:var(--paper-card);color:var(--text);padding:8px 12px;font:inherit;cursor:pointer}
+.admin-crm .crm-vocab-switch button.active{background:var(--sky-soft);border-color:var(--crm-blue);color:var(--crm-blue);font-weight:600}
+
+/* Private teacher planning: compact weekly list with an editor on demand. */
+.admin-crm .crm-plan-panel{padding:14px}
+.admin-crm .crm-plan-private{font-size:11px;background:var(--sky-soft);color:var(--crm-blue);padding:4px 9px;border-radius:20px;white-space:nowrap}
+.admin-crm .crm-plan-description{margin:0 0 12px}
+.admin-crm .crm-plan-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.admin-crm .crm-plan-nav .crm-icon-btn{border:1px solid var(--line);width:28px;height:28px}
+.admin-crm .crm-plan-range{font-size:12px;font-variant-numeric:tabular-nums;text-align:center}
+.admin-crm .crm-plan-progress{font-size:12px;font-weight:600;color:var(--crm-blue);margin:4px 0}
+.admin-crm .crm-plan-feedback:not(:empty){padding:8px 0;overflow-wrap:anywhere}
+.admin-crm .crm-plan-list{margin-top:8px}
+.admin-crm .crm-plan-day{font-size:11px;text-transform:capitalize;color:var(--text-soft);font-weight:600;padding:8px 0 4px;border-bottom:1px solid var(--line)}
+.admin-crm .crm-plan-row{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.admin-crm .crm-plan-info{flex:1 1 125px;min-width:0}
+.admin-crm .crm-plan-info strong,.admin-crm .crm-plan-info small{display:block;font-size:12px;overflow-wrap:anywhere}
+.admin-crm .crm-plan-info small{color:var(--text-soft);margin-top:2px}
+.admin-crm .crm-plan-info .crm-plan-warning{color:var(--amber)}
+.admin-crm .crm-plan-state{font-size:10px;color:var(--text-soft);padding:3px 6px;border:1px solid var(--line);border-radius:12px;white-space:nowrap}
+.admin-crm .crm-plan-state.is-ready{color:var(--sage);border-color:var(--sage)}
+.admin-crm .crm-plan-form{border:1px solid var(--line);border-radius:7px;margin-top:12px;padding:12px;background:var(--paper-card)}
+.admin-crm .crm-plan-form h4{font-size:14px;margin:0;overflow-wrap:anywhere}
+.admin-crm .crm-plan-file{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.admin-crm .crm-plan-file>div{flex:1 1 110px;min-width:0}
+.admin-crm .crm-plan-file strong,.admin-crm .crm-plan-file small{display:block;font-size:11px;overflow-wrap:anywhere}
+.admin-crm .crm-plan-file small{color:var(--text-soft)}
+.admin-crm .crm-plan-file select{width:auto;max-width:100%;margin:0;min-height:30px;font-size:11px}
+.admin-crm .crm-plan-actions,.admin-crm .cc-plan-import{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* Overview: gentle blue emphasis and consistent action columns. */
+body.admin-crm .crm-today-panel{background:color-mix(in srgb,var(--paper-card) 62%,var(--sky-soft));border-color:color-mix(in srgb,var(--line) 65%,var(--crm-blue));border-top:3px solid var(--crm-blue)}
+body.admin-crm.dark-mode .crm-today-panel{background:color-mix(in srgb,var(--paper-card) 91%,var(--crm-blue))}
+.admin-crm #crm-pendencias{container-type:inline-size}
+body.admin-crm #crm-pendencias .crm-pending-row{align-items:flex-start;gap:10px}
+.admin-crm #crm-pendencias .crm-pending-row>.crm-icon{margin-top:3px}
+.admin-crm .crm-pending-label{min-width:0;overflow-wrap:anywhere}
+.admin-crm .crm-pending-header,.admin-crm .crm-pending-member{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.admin-crm .crm-pending-member{margin-top:8px;font-size:13px}
+.admin-crm .crm-pending-member-name{min-width:0;overflow-wrap:anywhere}
+.admin-crm .crm-pending-actions{display:grid;grid-template-columns:126px 142px;gap:6px;align-items:stretch;justify-content:end}
+.admin-crm .crm-pending-actions button,.admin-crm .crm-pending-group-action button{font-size:12px;line-height:1.3;padding:6px 8px;margin:0;min-height:32px;white-space:normal;background:var(--paper-card)}
+.admin-crm .crm-pending-group-action{display:flex;justify-content:flex-end;margin-top:8px}
+.admin-crm .crm-pending-group-action button{width:274px;max-width:100%}
+@container (max-width:430px){
+ .admin-crm .crm-pending-header,.admin-crm .crm-pending-member{grid-template-columns:minmax(0,1fr)}
+ .admin-crm .crm-pending-actions{grid-template-columns:minmax(0,126px) minmax(0,142px)}
+}
+.admin-crm .crm-activity-panel{max-width:960px}
+.admin-crm .crm-activity-panel>.crm-muted{margin:0 0 16px}
+
+
+/* Dark calendar dates, lesson chips and state controls remain legible across all views. */
+body.admin-crm.dark-mode .crm-month-class{background:var(--sky-soft);color:var(--text)}
+body.admin-crm.dark-mode .crm-month-class time{color:var(--sky)}
+body.admin-crm.dark-mode .crm-month-day.is-today{background:#224433;border-color:var(--crm-blue)}
+body.admin-crm.dark-mode .crm-month-day.is-today .crm-month-day-number{background:var(--sky);color:var(--ink)}
+body.admin-crm.dark-mode .cc-month-grid .cc-day.cc-unavailable,body.admin-crm.dark-mode .cc-unavailable-note{background:var(--neutral-soft);border-color:var(--control-line);color:var(--text)}
+body.admin-crm.dark-mode .cc-month-grid .cc-day.cc-unavailable.cc-selected{background:#2F5840;outline-color:var(--sky)}
+body.admin-crm.dark-mode .cc-day.cc-selected,body.admin-crm.dark-mode .cc-weekday-chip:has(input:checked){background:var(--sky-soft);color:var(--text)}
+body.admin-crm.dark-mode .cc-weekday-chip,body.admin-crm.dark-mode .crm-month-nav button,body.admin-crm.dark-mode .crm-vocab-switch button,body.admin-crm.dark-mode .crm-quick button{border-color:var(--control-line)}
+body.admin-crm.dark-mode .cc-day-status[data-status="done"]{background:var(--sage-soft);color:var(--sage)}
+body.admin-crm.dark-mode .cc-day-status[data-status="owed"],body.admin-crm.dark-mode .cc-day-status[data-status="teacher"]{background:var(--amber-soft);color:var(--amber)}
+body.admin-crm.dark-mode .cc-day-status[data-status="absent"]{background:var(--error-message-bg);color:var(--danger)}
+body.admin-crm.dark-mode .crm-quick-status[data-status="done"]{color:var(--sage);border-color:var(--sage)}
+body.admin-crm.dark-mode .crm-quick-status[data-status="owed"],body.admin-crm.dark-mode .crm-quick-status[data-status="teacher"]{color:var(--amber);border-color:var(--amber)}
+body.admin-crm.dark-mode .crm-quick-status[data-status="absent"]{color:var(--danger);border-color:var(--danger)}
+body.admin-crm.dark-mode .crm-avatar-small{background:var(--sky-soft);color:var(--sky)}
+
+.cc-library-results{max-height:380px;overflow:auto}.cc-library-results .row{justify-content:space-between;align-items:center;flex-wrap:wrap}.cc-library-results .box{overflow-wrap:anywhere}
+

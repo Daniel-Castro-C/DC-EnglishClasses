@@ -101,6 +101,7 @@ for(const name of pages){
  const file=path.join(root,name);if(!fs.existsSync(file))continue;
  let html=fs.readFileSync(file,'utf8');
  html=brandStyles(html);
+ html=html.replace(/<script src="js\/portal-brand(?:-colors)?\.js"><\/script>/g,"");
  html=html.replace(/<html lang="([^"]+)">/,'<html lang="$1" data-brand-surface="visitor">');
  html=html.replace(/(<img class="logo" src=")logo.png(")/g,'$1logo-reversa.svg$2');
  html=html.replace(/src="logo.png"/g,'src="signature-mark.svg"');
