@@ -436,7 +436,7 @@ function previewBadgeCelebration(){
     });
   }else{
     StudentJourney.yearly(sb,profile.id,grammarUnlocked).then(result=>{
-      if(retrospectiveHolder?.isConnected)StudentJourney.mountRetrospective(retrospectiveHolder,result,getLang(),sb);
+      if(retrospectiveHolder?.isConnected)StudentJourney.mountRetrospective(retrospectiveHolder,result,getLang(),sb,profile.full_name);
     });
   }
   // Os materiais são buscados apenas entre aulas pertencentes ao aluno logado.

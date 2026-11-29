@@ -13,7 +13,7 @@ async function crmLoadRetrospective(){
   if(!el.isConnected||currentStudent?.id!==student.id||request!==crmReviewRequest)return;
   if(preview.error||existing.error||!preview.data)throw preview.error||existing.error||new Error('Prévia indisponível');
   const published=existing.data?.published===true;
-  el.innerHTML='<p class="small-note">'+(published?'Publicada para este aluno.':'Não publicada.')+'</p>'+StudentJourney.retrospectiveCard(preview.data,'pt',year)+'<div class="row"><button type="button" class="btn-dark-sm" data-review-year="'+year+'" onclick="crmPublishRetrospective(this,true)">'+(published?'Atualizar publicação':'Publicar para o aluno')+'</button>'+(published?'<button type="button" class="btn-ghost" data-review-year="'+year+'" onclick="crmPublishRetrospective(this,false)">Retirar publicação</button>':'')+'</div><p id="crm-review-message" role="status"></p>';
+  el.innerHTML='<p class="small-note">'+(published?'Publicada para este aluno.':'Não publicada.')+'</p>'+StudentJourney.retrospectiveCard(preview.data,'pt',year,student.full_name)+'<div class="row"><button type="button" class="btn-dark-sm" data-review-year="'+year+'" onclick="crmPublishRetrospective(this,true)">'+(published?'Atualizar publicação':'Publicar para o aluno')+'</button>'+(published?'<button type="button" class="btn-ghost" data-review-year="'+year+'" onclick="crmPublishRetrospective(this,false)">Retirar publicação</button>':'')+'</div><p id="crm-review-message" role="status"></p>';
   StudentJourney.loadRetrospectiveSignature(el,sb);
  }catch(_){if(el.isConnected&&request===crmReviewRequest)el.textContent='Não foi possível consultar a retrospectiva.';}
 }

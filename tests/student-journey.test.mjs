@@ -60,8 +60,8 @@ test('simulated publication is confined to teacher test mode and production read
  assert.match(home,/if\(isTestStudentProfile\(profile\)\)\{[\s\S]*?if\(window\.__dcTeacherTestMode&&button\)/);
  assert.match(home,/StudentJourney\.previewRetrospective\(grammarUnlocked\):null,getLang\(\),sb/);
  assert.match(home,/\}else\{\s*StudentJourney\.yearly\(sb,profile\.id,grammarUnlocked\)/);
- assert.match(home,/StudentJourney\.mountRetrospective\(retrospectiveHolder,result,getLang\(\),sb\)/);
- assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/StudentJourney\.retrospectiveCard\(preview\.data,'pt',year\)/);
+ assert.match(home,/StudentJourney\.mountRetrospective\(retrospectiveHolder,result,getLang\(\),sb,profile\.full_name\)/);
+ assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/StudentJourney\.retrospectiveCard\(preview\.data,'pt',year,student\.full_name\)/);
 });
 
 test('the authenticated private welcome signature is reused for the annual card, with no public file',async()=>{
