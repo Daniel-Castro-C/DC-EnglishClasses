@@ -18,7 +18,7 @@ function tgSelect(id){tgSelected=tgGroups.find(g=>g.id===id);tgTab='calendar';cc
 function tgSwitch(tab){tgTab='calendar';tgDetail();if(tab==='lesson')ccOpenSuggested();if(tab==='history')ccLessonHistory();}
 function tgDetail(){
  const g=tgSelected;if(!g)return;
- document.getElementById('tg-detail').innerHTML='<section class="crm-panel"><div class="crm-panel-head"><div><h3>'+tgEsc(g.name)+'</h3><p class="small-note">'+tgMembers().map(s=>tgEsc(s.full_name||s.email)).join(' · ')+'</p></div></div><div class="row"><button class="btn-ghost" onclick="tgSwitch(&quot;calendar&quot;)">Calendário e aulas</button></div><div id="tg-body"></div></section>';
+ document.getElementById('tg-detail').innerHTML='<section class="crm-panel"><div class="crm-panel-head"><div><h3>'+tgEsc(g.name)+'</h3><p class="small-note">'+tgMembers().map(s=>tgEsc(s.full_name||s.email)).join(' · ')+'</p></div>'+ (typeof BulkMaterials!=='undefined'?'<button type="button" class="btn-ghost" onclick="tgDownloadMaterials(this)">Baixar todos os materiais</button>':'')+'</div><div class="row"><button class="btn-ghost" onclick="tgSwitch(&quot;calendar&quot;)">Calendário e aulas</button></div><div id="tg-body"></div></section>';
  if(tgTab==='calendar')tgCalendar();else if(tgTab==='lesson')tgLesson();else tgHistory();
 }
 function tgCalendar(){ccRender();}
@@ -83,4 +83,11 @@ function tgStageReplacement(original,done){
   for(const s of ctx.members)d.payloads[s.id].events[date]={...d.schedule.events[date],group_id:ctx.group.id,group_status:d.schedule.events[date].status};
   ccMarkDirty(ctx,d);ccJump(date);
  }catch(e){alert(e.message);}
+}
+
+function tgDownloadMaterials(button){
+ const g=tgSelected;if(!g)return;
+ const names=Object.fromEntries(tgMembers().map(s=>[s.id,s.full_name||s.email]));
+ const entries=BulkMaterials.lessonEntries((g.calendarLessons||[]).filter(l=>g.members.includes(l.student_id)),{groupId:g.id,studentNames:names});
+ return BulkMaterials.download(button,entries,'Materiais - '+g.name,{storage:sb.storage.from(STORAGE_BUCKET)});
 }

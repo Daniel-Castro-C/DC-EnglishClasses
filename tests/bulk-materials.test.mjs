@@ -1,0 +1,91 @@
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import vm from 'node:vm';
+const context=vm.createContext({window:{},Blob,TextEncoder,Uint32Array,Uint8Array,DataView,Set,Map,URL,console,crypto:globalThis.crypto});
+for(const file of ['bulk-materials','grammar-batch'])vm.runInContext(readFileSync('js/'+file+'.js','utf8'),context);
+const {BulkMaterials:B,GrammarBatch:G}=context.window;
+const plain=v=>JSON.parse(JSON.stringify(v));
+const f=(name,size=5)=>({name,size,lastModified:10});
+
+test('lesson archive ignores filters/pagination, enforces recipient and excludes archived history',()=>{
+ const lessons=[{student_id:'a',lesson_date:'2026-11-16',title:'Class #1',topic:'Food',resources:[{name:'Slides',file_path:'a/one.pdf'},{name:'Report',file_path:'a/report.pdf'}]},
+ {student_id:'b',group_id:'group',lesson_date:'2026-11-16',title:'Class #1',resources:[{name:'Private report',file_path:'b/report.pdf'}]},
+ {student_id:'a',archived_year:2025,resources:[{name:'Archived',file_path:'a/archive.pdf'}]}];
+ assert.deepEqual(plain(B.lessonEntries(lessons,{studentId:'a'}).map(r=>r.path)),['a/one.pdf','a/report.pdf']);
+ assert.deepEqual(plain(B.lessonEntries(lessons,{groupId:'group',studentNames:{b:'Barbara'}}).map(r=>r.folders[0])),['Barbara']);
+ assert.deepEqual(plain(B.lessonEntries(lessons,{studentNames:{a:'Ana',b:'Barbara'}}).map(r=>r.folders[0])),['Ana','Ana','Barbara']);
+});
+test('ZIP has readable UTF-8 names, collision handling, CRC and no traversal',async()=>{
+ const entries=[{path:'a/x.pdf',title:'Relatório de desempenho',folders:['../Class #1']},{path:'b/x.pdf',title:'Relatório de desempenho',folders:['../Class #1']},{path:'c/x.pdf',title:'../CON',folders:['../../']},{path:'a/x.pdf',title:'Relatório de desempenho',folders:['../Class #1']}];
+ const zip=await B.buildZip(entries,path=>Promise.resolve(new Blob([path])));
+ const dir=mkdtempSync(join(tmpdir(),'portal-zip-')),file=join(dir,'materials.zip');
+ try{
+  writeFileSync(file,Buffer.from(await zip.arrayBuffer()));
+  const result=JSON.parse(execFileSync('python3',['-c','import zipfile,json,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.dumps([(x,z.read(x).decode()) for x in z.namelist()]))',file],{encoding:'utf8'}));
+  assert.equal(result.length,3);assert.match(result[0][0],/Relatório de desempenho\.pdf$/);assert.match(result[1][0],/Relatório de desempenho \(2\)\.pdf$/);
+  assert.equal(result[2][1],'c/x.pdf');assert.ok(result.every(([name])=>!name.split('/').includes('..')&&!name.startsWith('/')));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test('ZIP is not produced if one download is unauthorized or missing',async()=>{
+ await assert.rejects(B.buildZip([{path:'allowed',title:'A'},{path:'forbidden',title:'B'}],async path=>{if(path==='forbidden')throw Error('denied');return new Blob(['a']);}),e=>e.message==='failed-files'&&e.files.length===1);
+ await assert.rejects(B.buildZip([],()=>{}),/empty/);
+});
+test('grammar archive includes both PT and EN versions and sublevel folders',()=>{
+ assert.deepEqual(plain(B.distinct(B.grammarEntries([{title:'Unit 1.1 - Parts of Speech',file_path:'grammar/pt.pdf',file_path_en:'grammar/en.pdf',sublevel:'A1'}])).map(e=>e.name)),['A1/Unit 1.1 - Parts of Speech - PT.pdf','A1/Unit 1.1 - Parts of Speech - EN.pdf']);
+});
+test('grammar retrieval exhausts all pages and scopes to a selected level',async()=>{
+ const pages=[];const client={from(table){assert.equal(table,'grammar_materials');return {select(){return this},eq(col,value){assert.equal(value,'basico');return this},order(){return this},range(a,b){pages.push([a,b]);return {data:a? [{id:'tail'}]:Array.from({length:500},(_,i)=>({id:i}))}}}}};
+ assert.equal((await B.loadGrammar(client,'basico')).length,501);assert.deepEqual(pages,[[0,499],[500,999]]);
+});
+test('batch predicts titles, preserves unit numbering, matches bilingual files out of order',()=>{
+ const d=G.newDraft('basico');d.sublevel='A2';
+ G.addFiles(d,[f('Unit 1.1 - Parts of Speech (PT).pdf'),f('Unit 1.2 - Nouns - PT.pdf')]);
+ G.addFiles(d,[f('Unit 1.2 - Nouns (EN).pdf'),f('Unidade 1.1 - Classes de palavras.pdf')],true);
+ assert.equal(d.rows[0].title,'Unit 1.1 - Parts of Speech');
+ assert.equal(d.rows[0].english,G.fileKey(d.english[1]));assert.equal(d.rows[1].english,G.fileKey(d.english[0]));
+ assert.equal(G.validation(d),'');
+ d.rows[0].title='Edited title';assert.equal(d.rows[0].title,'Edited title');
+});
+test('basic upload blocks missing or unmatched bilingual versions, duplicate titles and ambiguous matches',()=>{
+ const d=G.newDraft('basico');G.addFiles(d,[f('Unit 1.1 - One.pdf'),f('Unit 1.1 - Another.pdf')]);
+ G.addFiles(d,[f('Unit 1.1 - English.pdf')],true);
+ assert.equal(d.rows[0].english,null);assert.match(G.validation(d),/versão em inglês/);
+ d.rows[0].english=G.fileKey(d.english[0]);d.rows[1].english=d.rows[0].english;
+ assert.match(G.validation(d),/dois guias/);
+ const m=G.newDraft('intermediario');m.sublevel='B2';G.addFiles(m,[f('Unit 2.1 - Present Perfect.pdf'),f('Other.pdf')]);m.rows[1].title='Unit 2.1 - Present Perfect';assert.match(G.validation(m),/Título repetido/);
+ m.rows[1].title='Other';assert.match(G.validation(m,[{title:'Other',level:'intermediario',sublevel:'B2'}]),/Título repetido/);
+ assert.equal(G.validation(m,[{title:'Other',level:'intermediario',sublevel:'B1'}]),'');
+});
+test('failed bilingual upload never inserts incomplete material and cleans only new attempted files',async()=>{
+ const d=G.newDraft('basico');G.addFiles(d,[f('Unit 1 - Intro.pdf')]);G.addFiles(d,[f('Unit 1 - Intro - EN.pdf')],true);
+ const uploaded=[],removed=[];let inserts=0;
+ const services={uuid:()=> 'new-id',storage:{async upload(path){uploaded.push(path);return {error:uploaded.length===2?Error('offline'):null}},async remove(paths){removed.push(...paths);return {}}},insert:async()=>{inserts++;return {}},lookup:async()=>({data:null})};
+ const result=await G.publish(d,services);
+ assert.equal(result.success,0);assert.equal(d.rows.length,1);assert.equal(inserts,0);assert.deepEqual(removed,uploaded);assert.ok(removed.every(p=>p.startsWith('grammar/basico/new-id_')));
+});
+test('partial batch preserves successes and retries only failed rows; no overwrite',async()=>{
+ const d=G.newDraft('avancado');G.addFiles(d,[f('First.pdf'),f('Second.pdf')]);let i=0;
+ const inserts=[],removed=[];
+ const services={uuid:()=> 'id-'+(++i),storage:{async upload(path,file,options){assert.equal(options.upsert,false);return {}},async remove(paths){removed.push(...paths);return {}}},insert:async row=>{inserts.push(row);return {error:row.title==='Second'?Error('fail'):null}},lookup:async()=>({data:null})};
+ let r=await G.publish(d,services);assert.equal(r.success,1);assert.equal(d.rows.length,1);assert.equal(d.rows[0].title,'Second');assert.equal(inserts[0].sublevel,'C1');assert.equal(removed.length,1);
+ services.insert=async row=>{inserts.push(row);return {}};r=await G.publish(d,services);assert.equal(r.success,1);assert.equal(d.rows.length,0);assert.equal(inserts.filter(x=>x.title==='First').length,1);
+});
+test('ambiguous insert outcome is reconciled without deleting a published file',async()=>{
+ const d=G.newDraft('avancado');G.addFiles(d,[f('First.pdf')]);let removed=0;
+ const services={uuid:()=> 'id',storage:{async upload(){return {}},async remove(){removed++;return {}}},insert:async()=>({error:Error('connection')}),lookup:async()=>({data:{id:'id'}})};
+ const r=await G.publish(d,services);assert.equal(r.success,1);assert.equal(removed,0);
+});
+test('real admin, lessons and unlocked grammar pages load the shared ZIP component',()=>{
+ for(const file of ['admin.html','aluno.html','guias-gramatica.html'])assert.match(readFileSync(file,'utf8'),/js\/bulk-materials\.js/);
+ assert.match(readFileSync('js/aluno.js','utf8'),/lessonEntries\(myLessons,\{studentId:id\}\)/);
+ assert.match(readFileSync('js/guiasGramatica.js','utf8'),/if\(!myProfile\?\.id\|\|!grammarUnlocked\)return/);
+ assert.match(readFileSync('js/admin.js','utf8'),/GrammarBatch\.validation\(draft,existing\)/);
+});
+
+test('shared storage object is fetched once even when it appears in several student folders',async()=>{
+ let requests=0;await B.buildZip([{path:'same.pdf',title:'Shared slides',folders:['Ana']},{path:'same.pdf',title:'Shared slides',folders:['Bia']}],async()=>{requests++;return new Blob(['shared']);});assert.equal(requests,1);
+});

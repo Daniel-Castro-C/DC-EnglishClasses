@@ -1372,3 +1372,16 @@ body.dark-mode .student-test-badge-preview:hover,body.dark-mode .student-test-ex
 .annual-review-share:focus-visible,.annual-review-download:focus-visible{outline:3px solid #91BDE6;outline-offset:3px}
 .annual-review-share-note{margin:9px auto 0;max-width:600px;text-align:center;color:#E1EAF5;font-size:12px;line-height:1.45}
 @media(max-width:480px){.annual-review-logo{width:58px;height:58px}.annual-review-share-bar{gap:8px}.annual-review-share,.annual-review-download{flex:1 1 140px;padding:10px 8px;font-size:13px}}
+
+/* Bulk material controls retain the portal palette and adapt to narrow screens. */
+.bulk-material-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
+.bulk-material-actions .student-search-wrap{min-width:160px;flex:1}
+.grammar-batch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:12px 0}
+.grammar-batch-drop{border:1px dashed var(--line);border-radius:10px;padding:14px;background:var(--paper-card);min-width:0}
+.grammar-batch-drop input{margin-top:6px;max-width:100%}
+.grammar-batch-entry{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.grammar-batch-entry:last-child{border-bottom:0}
+.grammar-batch-entry .small-note{overflow-wrap:anywhere}
+.grammar-batch-entry label{display:block;margin:6px 0}
+.grammar-batch-drop.dragging{outline:2px solid var(--sky)}
+@media(max-width:700px){.bulk-material-actions{justify-content:stretch;flex-direction:column;align-items:stretch}.grammar-batch-entry{grid-template-columns:1fr}}

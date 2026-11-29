@@ -111,6 +111,7 @@ function renderLevelSelection(){
         <h1>${t('nav_gramatica')}</h1>
         <div class="sub">${t('choose_level_sub')}</div>
       </div>
+      <button type="button" class="btn-dark-sm" onclick="downloadAllGrammarMaterials(this)">${t('bulk_download')}</button>
     </div>
     <input id="grammar-search-input" placeholder="${t('grammar_search_placeholder')}" value=""
       oninput="onGrammarSearchInput(this.value)" style="margin-bottom:18px;">
@@ -138,8 +139,7 @@ async function onGrammarSearchInput(value){
 
   if (allMaterialsCache === null) {
     document.getElementById('grammar-search-results').innerHTML = `<div class="empty-state">${t('loading_materials')}</div>`;
-    const { data, error } = await sb.from('grammar_materials').select('*').order('created_at', { ascending: true });
-    allMaterialsCache = error ? [] : (data || []);
+    try{allMaterialsCache=await BulkMaterials.loadGrammar(sb);}catch{allMaterialsCache=[];}
   }
 
   renderSearchResults();
@@ -224,7 +224,7 @@ async function showLevel(level){
         <h1>${levelLabel(level)}</h1>
         <div class="sub">${t('level_materials_sub')}</div>
       </div>
-      <button class="btn-dark-sm" onclick="renderLevelSelection()">${t('back_to_levels')}</button>
+      <div class="bulk-material-actions"><button type="button" class="btn-dark-sm" onclick="downloadAllGrammarMaterials(this,true)">${t('bulk_download')}</button><button class="btn-ghost" onclick="renderLevelSelection()">${t('back_to_levels')}</button></div>
     </div>
     <div class="lesson-card" style="padding:14px 16px;">
       ${studyFilterControlHtml()}
@@ -232,18 +232,11 @@ async function showLevel(level){
     </div>
   `;
 
-  const { data, error } = await sb
-    .from('grammar_materials')
-    .select('*')
-    .eq('level', level)
-    .order('created_at', { ascending: true });
-
-  const list = document.getElementById('materials-list');
-
-  if (error) {
-    list.innerHTML = `<div class="empty-state">${t('materials_load_error2')}</div>`;
-    return;
-  }
+  let data;
+  try{data=await BulkMaterials.loadGrammar(sb,level);}
+  catch{const list=document.getElementById('materials-list');if(list&&activeLevel===level)list.innerHTML=`<div class="empty-state">${t('materials_load_error2')}</div>`;return;}
+  const list=document.getElementById('materials-list');
+  if(!list||activeLevel!==level)return;
 
   if (!data || data.length === 0) {
     list.innerHTML = `<div class="empty-state">${t('no_materials_level')}</div>`;
@@ -266,19 +259,17 @@ function openYoutubeLink(materialId){
 }
 
 async function downloadGrammarMaterial(filePath){
-  const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
-  const { data, error } = await sb.storage
-    .from(STORAGE_BUCKET)
-    .createSignedUrl(filePath, 60 * 10, { download: displayName });
-
-  if (error || !data) {
-    alert(t('download_error_alert'));
-    return;
-  }
-
-  const pool = (allMaterialsCache && allMaterialsCache.length ? allMaterialsCache : currentMaterials);
-  const material = pool.find(m => m.file_path === filePath || m.file_path_en === filePath);
-  logActivity(myProfile.id, 'download_grammar', material ? material.title : displayName);
-
-  window.location.href = data.signedUrl;
+  const pool=[...(allMaterialsCache||[]),...currentMaterials];
+  const material=pool.find(m=>m.file_path===filePath||m.file_path_en===filePath);
+  const displayName=material?BulkMaterials.fileName(material.title+(material.file_path_en?(material.file_path_en===filePath?' - EN':' - PT'):''),filePath):filePath.split('/').pop().replace(/^\d+_/,'');
+  const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
+  if(error||!data){alert(t('download_error_alert'));return;}
+  logActivity(myProfile.id,'download_grammar',material?material.title:displayName);
+  window.location.href=data.signedUrl;
+}
+async function downloadAllGrammarMaterials(button,onlyLevel=false){
+  if(!myProfile?.id||!grammarUnlocked)return;
+  const level=onlyLevel?activeLevel:null,lang=getLang();
+  if(!await isGrammarUnlocked())return alert(t('grammar_locked_msg'));
+  return BulkMaterials.download(button,async()=>BulkMaterials.grammarEntries(await BulkMaterials.loadGrammar(sb,level)),(lang==='en'?'Grammar Guides':'Guias de Gramática')+(level?' - '+levelLabel(level):''),{storage:sb.storage.from(STORAGE_BUCKET),lang,onSuccess:()=>logActivity(myProfile.id,'download_grammar',lang==='en'?'All grammar guides':'Todos os guias de gramática')});
 }
