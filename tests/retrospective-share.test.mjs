@@ -55,10 +55,10 @@ test('share acts only after preparation, sends an image through system share, an
 test('annual title and metric labels use the first name only, safely, and leave the ordinary dashboard unchanged',async()=>{
  const f=fixture(),stats={completed:46,saved:186,badges:2};
  const card=f.J.retrospectiveCard(stats,'pt',2026,'  Ana Beatriz Silva  ');
- assert.match(card,/A jornada de Ana no inglês em 2026/);assert.match(card,/Novas palavras salvas/);assert.doesNotMatch(card,/Beatriz|Silva/);
+ assert.match(card,/A jornada de Ana<br>no inglês em 2026/);assert.match(card,/Novas palavras salvas/);assert.doesNotMatch(card,/Beatriz|Silva/);
  assert.match(f.J.retrospectiveCard(stats,'pt',2026,'<img> Silva'),/&lt;img&gt;/);
- assert.match(f.J.retrospectiveCard(stats,'en',2026,'Ana Silva'),/Ana’s English journey in 2026[\s\S]*New words saved/);
+ assert.match(f.J.retrospectiveCard(stats,'en',2026,'Ana Silva'),/Ana’s English journey<br>in 2026[\s\S]*New words saved/);
  assert.match(f.J.render(stats),/Palavras salvas/);assert.doesNotMatch(f.J.render(stats),/Novas palavras salvas/);
  await f.J.exportRetrospective(stats,'pt',2026,'2026',null,'Ana Beatriz Silva');
- assert.ok(f.texts.includes('A jornada de Ana'));assert.ok(f.texts.includes('no inglês em'));assert.ok(f.texts.includes('2026'));assert.ok(f.texts.includes('Novas palavras salvas'));assert.doesNotMatch(f.texts.join(' '),/Beatriz|Silva/);
+ assert.ok(f.texts.includes('A jornada de Ana'));assert.ok(f.texts.includes('no inglês em 2026'));assert.ok(!f.texts.includes('2026'));assert.ok(f.texts.includes('Novas palavras salvas'));assert.doesNotMatch(f.texts.join(' '),/Beatriz|Silva/);
 });

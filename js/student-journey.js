@@ -17,11 +17,11 @@
  const annualCopy={pt:{title:'Sua jornada de inglês',access:'Acessar sua retrospectiva',quote:'Cada conversa leva você um passo adiante.',close:'Voltar à home',congratulations:'Parabéns pela sua evolução!',signature:'Assinatura de Daniel Castro',share:'Compartilhar retrospectiva',download:'Baixar imagem',preparing:'Preparando imagem…',downloaded:'Imagem pronta para publicar nos Stories ou no feed.',shareError:'Não foi possível abrir o compartilhamento. Use Baixar imagem.',exportError:'Não foi possível preparar a imagem. Abra a retrospectiva novamente para tentar.',privacy:'Compartilhe sua evolução como imagem. Nenhum dado é publicado automaticamente.'},en:{title:'Your English Journey',access:'Open your year in review',quote:'Every conversation takes you one step further.',close:'Back to home',congratulations:'Congratulations on your progress!',signature:'Daniel Castro’s signature',share:'Share year in review',download:'Download image',preparing:'Preparing image…',downloaded:'Image ready to post to Stories or your feed.',shareError:'Could not open sharing. Use Download image.',exportError:'Could not prepare the image. Reopen your review to try again.',privacy:'Share your progress as an image. Nothing is posted automatically.'}};
  function annualYear(raw){const year=Number(raw);return Number.isInteger(year)&&year>=2000&&year<=2100?year:null;}
  function firstName(value){return typeof value==='string'?value.trim().split(/\s+/u)[0]||'':'';}
- function reviewTitle(lang,studentName,year){
+ function reviewTitleLines(lang,studentName,year){
   const name=firstName(studentName),copy=annualCopy[lang]||annualCopy.pt;
-  const stem=name?(lang==='en'?name+'’s English journey in':'A jornada de '+name+' no inglês em'):copy.title;
-  return stem+' '+year;
+  return name?(lang==='en'?[name+'’s English journey','in '+year]:['A jornada de '+name,'no inglês em '+year]):[copy.title+' '+year];
  }
+ function reviewTitle(lang,studentName,year){return reviewTitleLines(lang,studentName,year).join(' ');}
  function safeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
  function identity(){
   if(typeof document==='undefined')return '2026';
@@ -38,7 +38,7 @@
  function retrospectiveCard(stats,lang='pt',rawYear,studentName=''){
   const year=annualYear(rawYear);if(!year||!stats)return '';
   const copy=annualCopy[lang]||annualCopy.pt;
-  return '<section class="annual-review-card"><header><img class="annual-review-logo" src="'+logoSource()+'" alt="Logo D.C. English Classes" width="68" height="68"><p class="annual-review-brand">D.C. ENGLISH CLASSES</p><h2>'+safeHtml(reviewTitle(lang,studentName,year))+'</h2></header><div class="annual-review-metrics">'+metrics(stats,lang,true).map(([label,value])=>'<div class="annual-review-metric"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div><footer><p>'+copy.quote+'</p><p class="annual-review-congratulations">'+copy.congratulations+'</p><div class="annual-review-signature"><img class="annual-review-signature-image" alt="'+copy.signature+'" width="176" height="43" hidden><span class="annual-review-signature-name">Daniel Castro</span></div></footer></section>';
+  return '<section class="annual-review-card"><header><img class="annual-review-logo" src="'+logoSource()+'" alt="Logo D.C. English Classes" width="68" height="68"><p class="annual-review-brand">D.C. ENGLISH CLASSES</p><h2>'+reviewTitleLines(lang,studentName,year).map(safeHtml).join('<br>')+'</h2></header><div class="annual-review-metrics">'+metrics(stats,lang,true).map(([label,value])=>'<div class="annual-review-metric"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div><footer><p>'+copy.quote+'</p><p class="annual-review-congratulations">'+copy.congratulations+'</p><div class="annual-review-signature"><img class="annual-review-signature-image" alt="'+copy.signature+'" width="176" height="43" hidden><span class="annual-review-signature-name">Daniel Castro</span></div></footer></section>';
  }
  function mountRetrospective(holder,result,lang='pt',db=null,studentName=''){
   if(!holder)return;
@@ -137,10 +137,9 @@
   const name=firstName(studentName);
   if(name){
    // Keep the personalized title legible on the vertical image, including longer first names.
-   const lines=lang==='en'?[name+'’s','English journey in']:['A jornada de '+name,'no inglês em'];
-   fitText(ctx,lines[0],540,485,850,53,'#FFFFFF','600',serif);
-   fitText(ctx,lines[1],540,537,850,48,'#FFFFFF','600',serif);
-   fitText(ctx,String(year),540,611,850,76,'#FFFFFF','700',sans);
+   const lines=reviewTitleLines(lang,studentName,year);
+   fitText(ctx,lines[0],540,510,850,55,'#FFFFFF','600',serif);
+   fitText(ctx,lines[1],540,590,850,55,'#FFFFFF','600',serif);
   }else{
    fitText(ctx,copy.title,540,510,850,55,'#FFFFFF','600',serif);
    fitText(ctx,String(year),540,595,850,88,'#FFFFFF','700',sans);

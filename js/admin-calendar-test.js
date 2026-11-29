@@ -183,7 +183,8 @@ function ccStageConfig(){
 }
 function ccMessage(msg){const el=document.getElementById('cc-message');if(el)el.textContent=msg;}
 function ccMarkDirty(ctx,d){d.dirty=true;ccUpdateToolbar(d);}
-function ccUpdateToolbar(d){const btn=document.getElementById('cc-save-all'),discard=document.getElementById('cc-discard');if(btn)btn.disabled=ccSaving||!d.dirty;if(discard)discard.disabled=ccSaving||!d.dirty;ccMessage(d.dirty?'Alterações e arquivos no rascunho. Clique em Salvar calendário para confirmar.':'Calendário salvo.');}
+function ccHasPendingInput(){return typeof ccRegisteredInputPending==='function'&&ccRegisteredInputPending();}
+function ccUpdateToolbar(d){const dirty=d.dirty||ccHasPendingInput(),btn=document.getElementById('cc-save-all'),discard=document.getElementById('cc-discard');if(btn)btn.disabled=ccSaving||!dirty;if(discard)discard.disabled=ccSaving||!dirty;ccMessage(dirty?'Alterações e arquivos no rascunho. Clique em Salvar calendário para confirmar.':'Calendário salvo.');}
 function ccChangeAdd(){
  const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!ccStageConfig())return;
  const x=ccModel(ctx,d),from=document.getElementById('cc-change-date').value,weekdays=ccPickedDays('cc-change-day'),time=document.getElementById('cc-change-time').value;
@@ -467,6 +468,7 @@ function ccStageGroupDate(ctx,d,date,status,attendance,time,notes,original,indiv
  if(!Object.hasOwn(ccStatus,status)||status==='rescheduled')throw Error('Status coletivo inválido.');
  if(individual&&!['planned','done','absent','owed'].includes(previous.status))throw Error('Altere primeiro o status coletivo da aula.');
  if(status==='absent'&&previous.original)original=previous.original;
+ if(original&&!['planned','done','absent'].includes(status))throw Error('Desvincule a reposição antes de escolher este status.');
  const base=individual?{...previous}:{...previous,status,time,notes,original};delete base.skip;
  if(original){
   if(ccGroupBase(ctx,d,original).status==='absent'||!ctx.members.every(s=>d.payloads[s.id].events[original]?.group_id===ctx.group.id&&ccAbsent(d.payloads[s.id].events[original]?.status)&&ccReplacementAvailable(d.payloads[s.id],original,date,ccDraftReplacementLessons(ctx,d,s.id),true)))throw Error('A reposição exige falta de todos os integrantes e uma data disponível.');
@@ -501,23 +503,24 @@ function ccApplyDay(individual=false){
   ccCanEditDate(ctx,d,date);
   const id=ctx.members[0].id,x=d.payloads[id],old=x.events[date]||{};
   if(status==='absent'&&old.original)original=old.original;
+  if(original&&!['planned','done','absent'].includes(status))throw Error('Desvincule a reposição antes de escolher este status.');
   if(original){
    if(old.original!==original&&ccIsHabitual(x,date)&&!old.skip)throw Error('Escolha uma data sem aula habitual para a reposição.');
    if(!ccReplacementAvailable(x,original,date,ccDraftReplacementLessons(ctx,d,id)))throw Error('Esta reposição não está disponível.');
    if(old.rescheduled_from)throw Error('Uma aula reagendada não pode ser vinculada como reposição.');
   }
   if(Object.entries(x.events).some(([rd,v])=>rd!==date&&v.original===date&&!v.skip)&&!['owed','absent','teacher'].includes(status))throw Error('Exclua a reposição vinculada antes de alterar a frequência original.');
-  x.events[date]={...old,status,original,time,notes};delete x.events[date].skip;
+  x.events[date]={...old,status,time,notes};if(original)x.events[date].original=original;else delete x.events[date].original;delete x.events[date].skip;
   ccMarkDirty(ctx,d);ccRefreshGrid();return true;
  }catch(e){alert(e.message);ccEditor();return false;}
 }
-function ccFinishInput(){if(document.getElementById('cc-status')?.value==='move'){alert('Confirme o reagendamento ou cancele antes de continuar.');return false;}return !document.getElementById('cc-plan')||ccStageConfig();}
+function ccFinishInput(){if(ccHasPendingInput()&&!ccChangeRegisteredStatus())return false;if(document.getElementById('cc-status')?.value==='move'){alert('Confirme o reagendamento ou cancele antes de continuar.');return false;}return !document.getElementById('cc-plan')||ccStageConfig();}
 function ccRemove(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!confirm('Excluir este registro do calendário? A alteração só será confirmada ao salvar.'))return;try{ccDeleteDate(ctx,d,ccSelected);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}catch(e){alert(e.message);}}
 function ccJump(date){if(!ccFinishInput())return;const d=ccDraft();if(ccSelected!==date)d.editLessonDate='';ccSelected=date;ccDate=new Date(date+'T12:00:00');d.selected=date;d.date=ccDate;ccRender();}
 function ccDiscard(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!confirm('Descartar todas as alterações ainda não salvas?'))return;if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();ccDrafts.delete(ctx.key);ccActiveKey='';ccRender();}
 async function ccImportCompletions(){
  const ctx=ccContext(),d=ccDraft(ctx);if(!ctx||ccSaving)return;
- if(d?.dirty&&!confirm('Cancelar as alterações não salvas e recarregar os dados já salvos?'))return;
+ if((d?.dirty||ccHasPendingInput())&&!confirm('Cancelar as alterações não salvas e recarregar os dados já salvos?'))return;
  try{await ccLoadCloud();await tgLoad();if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();if(!ctx.group)await loadLessonsFor(ctx.members[0].id);ccDrafts.delete(ctx.key);ccActiveKey='';if(ccContext()?.key===ctx.key)ccRender();}catch(e){alert('Não foi possível atualizar o calendário.');}
 }
 async function ccSaveAll(){
@@ -593,7 +596,7 @@ async function ccSaveAll(){
  }catch(e){console.error(e);alert('Não foi possível salvar. As alterações permanecem no rascunho. '+(e.message||''));}
  finally{ccSaving=false;const active=ccContext();if(active){const now=ccDraft(active);ccUpdateToolbar(now);}}
 }
-window.addEventListener('beforeunload',event=>{if([...ccDrafts.values()].some(d=>d.dirty)){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(ccHasPendingInput()||[...ccDrafts.values()].some(d=>d.dirty)){event.preventDefault();event.returnValue='';}});
 async function ccOpen(id){await openStudent(id);ccActiveKey='';ccSelected='';switchTab('calendario')}
 
 function ccTarget(x,y){if(!x.plan||!x.start)return null;let total=0;for(let m=0;m<12;m++){let first=ccISO(y,m,1),last=ccISO(y,m,new Date(y,m+1,0).getDate());if(x.start>last||(x.end&&x.end<first))continue;let days=new Date(y,m+1,0).getDate(),a=x.start>first?Number(x.start.slice(-2)):1,b=x.end&&x.end<last?Number(x.end.slice(-2)):days;total+=Math.round(Number(x.plan)/12*(b-a+1)/days)}return Math.max(0,total-Object.entries(x.events).filter(([d,e])=>d.startsWith(y+'-')&&d>=x.start&&(!x.end||d<=x.end)&&e.status==='vacation'&&e.discounted!==false).length)}

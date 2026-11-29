@@ -67,7 +67,7 @@ function ccEditRegisteredLesson(){
  el.focus();el.scrollIntoView({block:'nearest'});
 }
 function ccCloseRegisteredLesson(){
- const d=ccDraft();if(!d)return;
+ const d=ccDraft();if(!d||!ccFinishInput())return;
  d.editLessonDate='';ccEditor();
 }
 function ccCalendarMaterialAction(button,action){
@@ -139,13 +139,23 @@ function ccRegisteredReplacementFields(ctx,d,date,state){
  if(original&&!candidates.includes(original))candidates.unshift(original);
  const selected=original&&['done','planned'].includes(state.status)?'replacement_'+state.status:state.status;
  const options=[...Object.entries(ccStatus).map(([k,v])=>[k,k==='rescheduled'?'Reagendar para...':v]),['replacement_done','Reposição realizada'],['replacement_planned','Reposição agendada']];
- return '<label>Status da aula<select id="cc-registered-status" onchange="ccRegisteredStatusFields()">'+options.map(([k,v])=>'<option value="'+k+'" '+(k===selected?'selected':'')+'>'+ccEsc(v)+'</option>').join('')+'</select></label><div id="cc-registered-source" '+(!String(selected).startsWith('replacement_')?'hidden':'')+'><label>Reposição referente a<select id="cc-registered-original"><option value="">Selecione a falta original</option>'+candidates.map(from=>'<option value="'+from+'" '+(from===original?'selected':'')+'>'+ccEsc(formatDate(from))+'</option>').join('')+'</select></label></div><div id="cc-registered-move" '+(selected!=='rescheduled'?'hidden':'')+'><label>Nova data<input type="date" id="cc-registered-to" min="1900-01-01" max="9999-12-31" value="'+ccLessonAttr(state.event?.rescheduled_to||'')+'"></label></div><button type="button" class="btn-ghost" onclick="ccChangeRegisteredStatus()">Aplicar status</button><p class="small-note">O registro e os materiais permanecem intactos. Confirme tudo em Salvar calendário.'+(ctx.group?' A reposição coletiva exige falta de todos os integrantes.':'')+'</p>';
+ return '<label>Status da aula<select id="cc-registered-status" onchange="ccRegisteredStatusFields()">'+options.map(([k,v])=>'<option value="'+k+'" '+(k===selected?'selected':'')+'>'+ccEsc(v)+'</option>').join('')+'</select></label><div id="cc-registered-source" '+(!String(selected).startsWith('replacement_')?'hidden':'')+'><label>Reposição referente a<select id="cc-registered-original" onchange="ccRegisteredSourceChanged()"><option value="">Selecione a falta original</option>'+candidates.map(from=>'<option value="'+from+'" '+(from===original?'selected':'')+'>'+ccEsc(formatDate(from))+'</option>').join('')+'</select></label>'+(!candidates.length?'<p class="small-note">Nenhuma falta com reposição disponível para esta data.</p>':'')+'</div><div id="cc-registered-move" '+(selected!=='rescheduled'?'hidden':'')+'><label>Nova data<input type="date" id="cc-registered-to" min="1900-01-01" max="9999-12-31" value="'+ccLessonAttr(state.event?.rescheduled_to||'')+'"></label></div><button type="button" class="btn-ghost" onclick="ccChangeRegisteredStatus()">Aplicar status</button><p class="small-note">O registro e os materiais permanecem intactos. Confirme tudo em Salvar calendário.'+(ctx.group?' A reposição coletiva exige falta de todos os integrantes.':'')+'</p>';
 }
 function ccRegisteredStatusFields(){
- const status=document.getElementById('cc-registered-status').value;
+ const input=document.getElementById('cc-registered-status'),status=input.value;
+ input.dataset.pending='true';
  document.getElementById('cc-registered-source').hidden=!status.startsWith('replacement_');
  document.getElementById('cc-registered-move').hidden=status!=='rescheduled';
  if(!status.startsWith('replacement_')&&status!=='rescheduled')ccChangeRegisteredStatus();
+ else ccUpdateToolbar(ccDraft());
+}
+function ccRegisteredInputPending(){return document.getElementById('cc-registered-status')?.dataset?.pending==='true';}
+function ccRegisteredSourceChanged(){
+ const input=document.getElementById('cc-registered-status');
+ if(!input?.value.startsWith('replacement_'))return;
+ input.dataset.pending='true';
+ if(document.getElementById('cc-registered-original').value)ccChangeRegisteredStatus();
+ else ccUpdateToolbar(ccDraft());
 }
 function ccStageRegisteredStatus(ctx,d,date,status,original='',to=''){
  if(!ccLessonCanManage(ctx,date)||!Object.hasOwn(ccStatus,status))throw Error('Aula ou status inválido.');
@@ -153,10 +163,12 @@ function ccStageRegisteredStatus(ctx,d,date,status,original='',to=''){
  if(!ctx.group&&ccGroupForDate(ctx.members[0].id,date))throw Error('Gerencie esta aula no calendário da turma.');
  if(ctx.lessons.some(l=>l.lesson_date===date&&!rows.some(r=>r.id===l.id)))throw Error('Existe outro registro nesta data; atualize o calendário.');
  if(status==='absent'&&state.event?.original)original=state.event.original;
+ if(original&&state.event?.rescheduled_from)throw Error('Uma aula reagendada não pode ser vinculada como reposição.');
  if(original&&(!['done','planned','absent'].includes(status)||!ccRegisteredReplacementAvailable(ctx,d,date,original)))throw Error('Reposição indisponível. Verifique a falta de origem.');
  const previousTo=state.event?.rescheduled_to;
  if(status==='rescheduled'){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(to)||to===date)throw Error('Escolha uma nova data válida.');
+  if(state.event?.original)throw Error('Desvincule a reposição antes de reagendar esta aula.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(to)||to<'1900-01-01'||to===date)throw Error('Escolha uma nova data válida.');
   if(to!==previousTo)ccDestinationFree(ctx,d,to);
   if(state.event?.rescheduled_from)throw Error('Esta aula já é destino de um reagendamento. Corrija o reagendamento original.');
  }
@@ -191,12 +203,16 @@ function ccStageRegisteredStatus(ctx,d,date,status,original='',to=''){
  (d.registeredStatuses??={})[date]={date,ids:rows.map(l=>l.id).sort()};
 }
 function ccChangeRegisteredStatus(){
- if(ccSaving)return;
- const ctx=ccContext(),d=ccDraft(ctx),date=ccSelected;
- if(!d)return;
- const value=document.getElementById('cc-registered-status').value,replacement=value.startsWith('replacement_'),status=replacement?value.slice(12):value,original=replacement?document.getElementById('cc-registered-original').value:'';
- try{if(replacement&&!original)throw Error('Selecione a falta original.');ccStageRegisteredStatus(ctx,d,date,status,original,status==='rescheduled'?document.getElementById('cc-registered-to').value:'');ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}
- catch(error){alert(error.message);ccEditor();}
+ if(ccSaving)return false;
+ const ctx=ccContext(),d=ccDraft(ctx),date=ccSelected,input=document.getElementById('cc-registered-status');
+ if(!d||!input)return false;
+ const value=input.value,replacement=value.startsWith('replacement_'),status=replacement?value.slice(12):value,original=replacement?document.getElementById('cc-registered-original').value:'',target=document.getElementById('cc-registered-to');
+ try{
+  if(replacement&&!original)throw Error('Selecione a falta original.');
+  if(status==='rescheduled'&&target?.validity&&!target.validity.valid)throw Error('Escolha uma nova data válida.');
+  ccStageRegisteredStatus(ctx,d,date,status,original,status==='rescheduled'?target?.value:'');
+  delete input.dataset.pending;ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();return true;
+ }catch(error){input.dataset.pending='true';ccUpdateToolbar(d);alert(error.message);return false;}
 }
 function ccLessonForm(ctx,d,date,state){
  const existing=ccLessonRows(ctx,date);
