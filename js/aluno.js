@@ -49,15 +49,15 @@ const LESSONS_PER_PAGE = 10;
 async function loadLessons(){
   // Aulas e recursos são carregados juntos; o aluno já vê todos os materiais
   // na listagem, sem precisar selecionar a aula previamente.
-  const { data, error } = await sb.from('lessons')
-    .select('*, resources(*)')
-    .eq('student_id', myProfile.id).is('archived_year',null);
-
-  if (error) {
-    console.error('Erro ao carregar aulas e materiais:', error);
-    document.getElementById('main-content').innerHTML =
-      `<div class="empty-state">${t('load_lessons_error')}</div>`;
-    return;
+  const data=[];
+  for(let offset=0;;offset+=500){
+    const {data:batch,error}=await sb.from('lessons').select('*, resources(*)').eq('student_id',myProfile.id).is('archived_year',null).order('id',{ascending:true}).range(offset,offset+499);
+    if(error){
+      console.error('Erro ao carregar aulas e materiais:',error);
+      document.getElementById('main-content').innerHTML=`<div class="empty-state">${t('load_lessons_error')}</div>`;
+      return;
+    }
+    data.push(...(batch||[]));if((batch||[]).length<500)break;
   }
   await Promise.all(['new_lesson','new_material','new_report'].map(type=>markNotificationsRead(myProfile.id,type)));
   notifCounts=await getNotificationCounts(myProfile.id);
@@ -109,10 +109,10 @@ function renderLessonsPage(){
           <h2>${t('nav_aulas')}</h2>
           <p class="student-muted">${t('materials_meta')}</p>
         </div>
-        <label class="student-search-wrap">
+        <div class="bulk-material-actions"><button type="button" class="btn-dark-sm" onclick="downloadAllLessonMaterials(this)" ${currentResources.some(r=>r.file_path)?'':'disabled'}>${t('bulk_download')}</button><label class="student-search-wrap">
           <span class="sr-only">${t('search_placeholder')}</span>
           <input id="lesson-search-input" type="search" placeholder="${escapeHtml(t('search_placeholder'))}" value="${escapeHtml(lessonSearchTerm)}" oninput="onLessonSearchInput(this.value)">
-        </label>
+        </label></div>
       </div>
       <div id="lessons-list-container" aria-live="polite"></div>
     </div>
@@ -229,4 +229,10 @@ async function downloadResource(filePath){
   logActivity(myProfile.id, 'download_material', resource ? resource.name : displayName);
 
   window.location.href = data.signedUrl;
+}
+
+async function downloadAllLessonMaterials(button){
+ if(!myProfile?.id)return;
+ const id=myProfile.id,entries=BulkMaterials.lessonEntries(myLessons,{studentId:id});
+ return BulkMaterials.download(button,entries,'DC - '+(getLang()==='en'?'My lessons':'Minhas aulas'),{storage:sb.storage.from(STORAGE_BUCKET),lang:getLang(),onSuccess:()=>logActivity(id,'download_material',getLang()==='en'?'All lesson materials':'Todos os materiais das aulas')});
 }

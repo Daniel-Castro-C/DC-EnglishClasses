@@ -6,10 +6,18 @@ function crmMaterialFilter(rows,byId,query,grammarQuery=''){
 }
 async function crmRenderMaterialSearch(root,profiles,studentId,loadRows,openLesson){
  const byId=new Map(profiles.filter(s=>!s.is_test_profile).map(s=>[s.id,s]));
- root.innerHTML='<div class="topline"><div><h1>Banco de aulas e materiais</h1><p class="sub">Consulte temas, conteúdo gramatical e materiais das aulas cadastradas.</p></div></div><section class="box crm-material-search"><form class="crm-search-fields"><label>Tópico da aula<input id="crm-material-query" placeholder="Ex.: Productivity, Future, Travel"></label><label>Conteúdo gramatical<input id="crm-grammar-query" placeholder="Ex.: Present Perfect"></label><label>Aluno para verificar repetição<select id="crm-material-student"><option value="">Todos os alunos</option>'+[...byId.values()].map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.full_name||s.email)+'</option>').join('')+'</select></label><button type="submit" class="btn-dark-sm">Buscar</button></form><div id="crm-material-results" aria-live="polite"><p>Consultando histórico...</p></div></section>';
+ root.innerHTML='<div class="topline"><div><h1>Banco de aulas e materiais</h1><p class="sub">Consulte temas, conteúdo gramatical e materiais das aulas cadastradas.</p></div>'+ (typeof BulkMaterials!=='undefined'?'<button class="btn-ghost" type="button" id="crm-download-all" disabled>Baixar todos os materiais</button>':'')+'</div><section class="box crm-material-search"><form class="crm-search-fields"><label>Tópico da aula<input id="crm-material-query" placeholder="Ex.: Productivity, Future, Travel"></label><label>Conteúdo gramatical<input id="crm-grammar-query" placeholder="Ex.: Present Perfect"></label><label>Aluno (repetição e download)<select id="crm-material-student"><option value="">Todos os alunos</option>'+[...byId.values()].map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.full_name||s.email)+'</option>').join('')+'</select></label><button type="submit" class="btn-dark-sm">Buscar</button></form><div id="crm-material-results" aria-live="polite"><p>Consultando histórico...</p></div></section>';
  const query=root.querySelector('#crm-material-query'),grammar=root.querySelector('#crm-grammar-query'),target=root.querySelector('#crm-material-student'),results=root.querySelector('#crm-material-results');
  target.value=byId.has(studentId)?studentId:'';
  let all=[],page=0,loaded=false;const pageSize=25;
+ const zipButton=root.querySelector('#crm-download-all');
+ if(zipButton&&typeof BulkMaterials!=='undefined')zipButton.onclick=()=>{
+  if(!loaded)return;
+  const id=target.value,student=byId.get(id),names=Object.fromEntries([...byId].map(([key,s])=>[key,s.full_name||s.email]));
+  if(!id&&!confirm('Baixar os materiais de todos os alunos, incluindo relatórios individuais? Guarde o ZIP em um local seguro.'))return;
+  return BulkMaterials.download(zipButton,BulkMaterials.lessonEntries(all.filter(l=>byId.has(l.student_id)),{studentId:id||undefined,studentNames:id?undefined:names}),student?'Materiais - '+(student.full_name||student.email):'Materiais - Todos os alunos',{storage:sb.storage.from(STORAGE_BUCKET)});
+ };
+
  function render(){
   if(!results.isConnected||!loaded)return;
   const rows=crmMaterialFilter(all,byId,query.value,grammar.value),own=rows.filter(l=>l.student_id===target.value),student=byId.get(target.value),pages=Math.max(1,Math.ceil(rows.length/pageSize));
@@ -23,11 +31,12 @@ async function crmRenderMaterialSearch(root,profiles,studentId,loadRows,openLess
  }
  root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();page=0;render();});
  target.addEventListener('change',()=>{page=0;render();});
+ if(zipButton)zipButton.title='Baixa todos os materiais do aluno selecionado ou de todos os alunos, independentemente da pesquisa por tópico.';
  query.addEventListener('input',()=>{page=0;render();});
  grammar.addEventListener('input',()=>{page=0;render();});
  try{
   all=await loadRows();if(!results.isConnected)return;
-  loaded=true;render();
+  loaded=true;if(zipButton)zipButton.disabled=false;render();
  }catch(error){console.error(error);if(results.isConnected)results.innerHTML='<p role="alert">Não foi possível consultar o histórico completo. Tente novamente.</p>';}
 }
 

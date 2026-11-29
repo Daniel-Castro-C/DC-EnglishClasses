@@ -112,6 +112,7 @@ function renderLevelSelection(){
         <div class="sub">${t('choose_level_sub')}</div>
       </div>
     </div>
+    <div id="grammar-book-student"></div>
     <input id="grammar-search-input" placeholder="${t('grammar_search_placeholder')}" value=""
       oninput="onGrammarSearchInput(this.value)" style="margin-bottom:18px;">
     <div id="grammar-search-results"></div>
@@ -121,6 +122,7 @@ function renderLevelSelection(){
       <div class="level-card" onclick="showLevel('avancado')"><h3>${t('level_avancado')}</h3><p>${t('level_avancado_desc')}</p></div>
     </div>
   `;
+  renderGrammarBookStudent();
 }
 
 // Busca nos 3 níveis de uma vez. Carrega todos os materiais uma única vez (cache em memória)
@@ -138,8 +140,7 @@ async function onGrammarSearchInput(value){
 
   if (allMaterialsCache === null) {
     document.getElementById('grammar-search-results').innerHTML = `<div class="empty-state">${t('loading_materials')}</div>`;
-    const { data, error } = await sb.from('grammar_materials').select('*').order('created_at', { ascending: true });
-    allMaterialsCache = error ? [] : (data || []);
+    try{allMaterialsCache=await BulkMaterials.loadGrammar(sb);}catch{allMaterialsCache=[];}
   }
 
   renderSearchResults();
@@ -224,26 +225,21 @@ async function showLevel(level){
         <h1>${levelLabel(level)}</h1>
         <div class="sub">${t('level_materials_sub')}</div>
       </div>
-      <button class="btn-dark-sm" onclick="renderLevelSelection()">${t('back_to_levels')}</button>
+      <button class="btn-ghost" onclick="renderLevelSelection()">${t('back_to_levels')}</button>
     </div>
+    <div id="grammar-book-student"></div>
     <div class="lesson-card" style="padding:14px 16px;">
       ${studyFilterControlHtml()}
       <div id="materials-list"><div class="empty-state">${t('loading_materials')}</div></div>
     </div>
   `;
 
-  const { data, error } = await sb
-    .from('grammar_materials')
-    .select('*')
-    .eq('level', level)
-    .order('created_at', { ascending: true });
-
-  const list = document.getElementById('materials-list');
-
-  if (error) {
-    list.innerHTML = `<div class="empty-state">${t('materials_load_error2')}</div>`;
-    return;
-  }
+  renderGrammarBookStudent();
+  let data;
+  try{data=await BulkMaterials.loadGrammar(sb,level);}
+  catch{const list=document.getElementById('materials-list');if(list&&activeLevel===level)list.innerHTML=`<div class="empty-state">${t('materials_load_error2')}</div>`;return;}
+  const list=document.getElementById('materials-list');
+  if(!list||activeLevel!==level)return;
 
   if (!data || data.length === 0) {
     list.innerHTML = `<div class="empty-state">${t('no_materials_level')}</div>`;
@@ -266,19 +262,31 @@ function openYoutubeLink(materialId){
 }
 
 async function downloadGrammarMaterial(filePath){
-  const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
-  const { data, error } = await sb.storage
-    .from(STORAGE_BUCKET)
-    .createSignedUrl(filePath, 60 * 10, { download: displayName });
-
-  if (error || !data) {
-    alert(t('download_error_alert'));
-    return;
-  }
-
-  const pool = (allMaterialsCache && allMaterialsCache.length ? allMaterialsCache : currentMaterials);
-  const material = pool.find(m => m.file_path === filePath || m.file_path_en === filePath);
-  logActivity(myProfile.id, 'download_grammar', material ? material.title : displayName);
-
-  window.location.href = data.signedUrl;
+  const pool=[...(allMaterialsCache||[]),...currentMaterials];
+  const material=pool.find(m=>m.file_path===filePath||m.file_path_en===filePath);
+  const displayName=material?BulkMaterials.fileName(material.title+(material.file_path_en?(material.file_path_en===filePath?' - EN':' - PT'):''),filePath):filePath.split('/').pop().replace(/^\d+_/,'');
+  const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
+  if(error||!data){alert(t('download_error_alert'));return;}
+  logActivity(myProfile.id,'download_grammar',material?material.title:displayName);
+  window.location.href=data.signedUrl;
+}
+async function renderGrammarBookStudent(){
+ if(!myProfile?.id||!grammarUnlocked)return;
+ const root=document.getElementById('grammar-book-student');if(!root)return;
+ const en=getLang()==='en';
+ let book;
+ try{book=await GrammarBook.read(sb);}catch{return;}
+ if(!root.isConnected)return;
+ root.innerHTML=`<section class="lesson-card" style="margin-bottom:18px;"><div class="resource-row" style="flex-wrap:wrap;gap:12px;"><div class="resource-icon ic-pdf">PDF</div><div class="resource-info"><div class="name" style="font-size:16px;font-weight:600;">${en?'Textbook':'Livro didático'}</div><div class="small-note">${book?(en?'Complete PDF — all units in one book.':'PDF completo — todas as unidades em um único livro.'):(en?'Coming soon. Individual units remain available below.':'Em breve. As unidades individuais continuam disponíveis abaixo.')}</div></div><button type="button" class="btn-dark-sm" ${book?'':'disabled'}>${en?'Download textbook':'Baixar livro completo'}</button></div></section>`;
+ if(!book)return;
+ root.querySelector('button').onclick=async()=>{
+  const button=root.querySelector('button');button.disabled=true;
+  try{
+   if(!await isGrammarUnlocked())throw Error('locked');
+   const current=await GrammarBook.read(sb);
+   const url=await GrammarBook.signedDownload(sb.storage.from(STORAGE_BUCKET),current);
+   logActivity(myProfile.id,'download_grammar',en?'Textbook':'Livro didático');
+   GrammarBook.downloadFile(url,current.name);
+  }catch{alert(t('download_error_alert'));}finally{button.disabled=false;}
+ };
 }

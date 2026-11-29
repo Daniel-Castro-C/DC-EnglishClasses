@@ -284,6 +284,9 @@ async function openPendingReport(studentId, lessonId){
 }
 
 let guiasCurrentLevel = 'basico';
+const guiasBatchDrafts=new Map();
+let guiasVisibleMaterials=[];
+function guiasDraft(level=guiasCurrentLevel){if(!guiasBatchDrafts.has(level))guiasBatchDrafts.set(level,GrammarBatch.newDraft(level));return guiasBatchDrafts.get(level);}
 const GUIAS_LEVEL_LABELS = { basico: 'Básico (A1/A2)', intermediario: 'Intermediário (B1/B2)', avancado: 'Avançado (C1)' };
 const GUIAS_SUBLEVELS = { basico: ['A1','A2'], intermediario: ['B1','B2'], avancado: ['C1'] };
 
@@ -296,6 +299,7 @@ async function openGuias(){
 
 async function renderGuiasView(){
   const { data: settingData } = await sb.from('app_settings').select('value').eq('key', 'grammar_guides_locked').single();
+  if(currentView!=='guias')return;
   const isLocked = !settingData || settingData.value !== 'false';
 
   document.getElementById('main-content').innerHTML = `
@@ -321,6 +325,7 @@ async function renderGuiasView(){
       </div>
     </div>
 
+    <section class="box" id="grammar-book-admin"><div class="small-note">Carregando livro didático...</div></section>
     <div class="role-switch" style="max-width:460px;margin-bottom:20px;">
       <button class="${guiasCurrentLevel === 'basico' ? 'active' : ''}" onclick="switchGuiasLevel('basico')">Básico (A1/A2)</button>
       <button class="${guiasCurrentLevel === 'intermediario' ? 'active' : ''}" onclick="switchGuiasLevel('intermediario')">Intermediário (B1/B2)</button>
@@ -330,7 +335,32 @@ async function renderGuiasView(){
     <div id="guias-level-content"></div>
   `;
 
-  await renderGuiasLevelContent();
+  await Promise.all([renderGuiasLevelContent(),renderGrammarBookAdmin()]);
+}
+
+async function renderGrammarBookAdmin(message=''){
+ const root=document.getElementById('grammar-book-admin');if(!root)return;
+ let book;
+ try{book=await GrammarBook.read(sb);}catch{if(root.isConnected)root.innerHTML='<h3>Livro didático</h3><p role="alert">Não foi possível carregar o livro.</p><button class="btn-ghost" onclick="renderGrammarBookAdmin()">Tentar novamente</button>';return;}
+ if(!root.isConnected)return;
+ root.innerHTML=`<h3>Livro didático — PDF completo</h3>
+ <p class="small-note">Cadastre o livro completo, com capa e todas as unidades. Ele será a única opção de download integral para os alunos.</p>
+ <div class="resource-row"><div class="resource-icon ic-pdf">PDF</div><div class="resource-info"><div class="name">${book?escapeHtml(book.name):'Nenhum livro cadastrado'}</div><div class="small-note">${book?'Livro cadastrado · disponível quando os guias estiverem liberados':'Os alunos continuarão baixando apenas as unidades individuais.'}</div></div></div>
+ <label for="grammar-book-file">${book?'Substituir PDF':'Selecionar PDF do livro'}</label><input id="grammar-book-file" type="file" accept=".pdf,application/pdf">
+ <div class="row" style="margin-top:12px;"><button type="button" class="btn-dark-sm" id="grammar-book-save">${book?'Substituir livro':'Cadastrar livro'}</button>${book?'<button type="button" class="btn-ghost" id="grammar-book-get">Baixar livro</button><button type="button" class="btn-ghost" id="grammar-book-remove">Remover livro</button>':''}</div>
+ <p class="small-note" role="status" aria-live="polite" id="grammar-book-feedback">${escapeHtml(message)}</p>`;
+ const storage=sb.storage.from(STORAGE_BUCKET),feedback=root.querySelector('#grammar-book-feedback'),file=root.querySelector('#grammar-book-file');
+ const run=async action=>{
+  root.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+  feedback.textContent='Aguarde…';
+  try{const result=await action();if(root.isConnected)await renderGrammarBookAdmin(result);}
+  catch(error){if(root.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';root.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
+ };
+ root.querySelector('#grammar-book-save').onclick=()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!confirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);return r.cleanup?'Livro cadastrado com sucesso.':'Livro publicado. Não foi possível remover a versão anterior do armazenamento.';});};
+ if(book){
+  root.querySelector('#grammar-book-get').onclick=async()=>{try{const url=await GrammarBook.signedDownload(storage,book);GrammarBook.downloadFile(url,book.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
+  root.querySelector('#grammar-book-remove').onclick=()=>{if(confirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);return r.cleanup?'Livro removido.':'Livro removido do portal. Não foi possível excluir o arquivo do armazenamento.';});};
+ }
 }
 
 async function setGuiasLock(locked){
@@ -343,6 +373,7 @@ async function setGuiasLock(locked){
 }
 
 function switchGuiasLevel(level){
+  if([...guiasBatchDrafts.values()].some(d=>d.busy))return alert('Aguarde o envio deste nível antes de trocar.');
   guiasCurrentLevel = level;
   renderGuiasView();
 }
@@ -352,58 +383,71 @@ async function renderGuiasLevelContent(){
   const container = document.getElementById('guias-level-content');
   container.innerHTML = `<div class="empty-state">Carregando materiais...</div>`;
 
-  const { data, error } = await sb
-    .from('grammar_materials')
-    .select('*')
-    .eq('level', level)
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    container.innerHTML = `<div class="empty-state">Não foi possível carregar os materiais.</div>`;
-    return;
-  }
-
+  let data;
+  try{data=await BulkMaterials.loadGrammar(sb,level);}
+  catch(error){if(container.isConnected)container.innerHTML='<div class="empty-state">Não foi possível carregar os materiais.</div>';return;}
+  if(!container.isConnected||currentView!=='guias'||guiasCurrentLevel!==level)return;
+  guiasVisibleMaterials=data;
   const rows = (data || []).map(m => materialRowHtml(m)).join('')
     || `<div class="empty-state">Nenhum material no nível ${GUIAS_LEVEL_LABELS[level]} ainda.</div>`;
 
   container.innerHTML = `
     <div class="lesson-card">
-      <h3>Materiais — ${GUIAS_LEVEL_LABELS[level]}</h3>
+      <div class="crm-panel-head"><h3>Materiais — ${GUIAS_LEVEL_LABELS[level]}</h3><button type="button" class="btn-ghost" onclick="downloadAdminGrammar(this)" ${data.length?'':'disabled'}>Baixar todos os materiais</button></div>
       ${rows}
     </div>
-
-    <div class="box">
-      <h3>+ Adicionar material ao nível ${GUIAS_LEVEL_LABELS[level]}</h3>
-      <div class="row">
-        <select id="guias-material-sublevel">
-          ${GUIAS_SUBLEVELS[level].map(sl => `<option value="${sl}">${sl}</option>`).join('')}
-        </select>
-        <input id="guias-material-title" placeholder="Título do material (ex: Present Perfect — teoria e exercícios)">
-      </div>
-      ${level === 'basico' ? `
-      <div class="row">
-        <div>
-          <label>Arquivo em Português</label>
-          <input id="guias-material-file" type="file" accept=".pdf">
-        </div>
-        <div>
-          <label>Arquivo em Inglês</label>
-          <input id="guias-material-file-en" type="file" accept=".pdf">
-        </div>
-      </div>
-      ` : `
-      <div class="row">
-        <input id="guias-material-file" type="file">
-      </div>
-      `}
-      <div class="row">
-        <input id="guias-material-youtube" placeholder="Link do YouTube (opcional — pode ser adicionado depois também)">
-      </div>
-      <div style="margin-top:12px;">
-        <button id="guias-upload-btn" class="btn-dark-sm" onclick="uploadGrammarMaterial()">Adicionar material</button>
-      </div>
-    </div>
+    <section class="box" id="guias-batch"></section>
   `;
+  renderGrammarBatch();
+}
+function downloadAdminGrammar(button){
+ const level=guiasCurrentLevel;
+ return BulkMaterials.download(button,async()=>BulkMaterials.grammarEntries(await BulkMaterials.loadGrammar(sb,level)),'Guias de Gramática - '+GUIAS_LEVEL_LABELS[level],{storage:sb.storage.from(STORAGE_BUCKET)});
+}
+function renderGrammarBatch(){
+ const root=document.getElementById('guias-batch');if(!root||currentView!=='guias')return;
+ const draft=guiasDraft(),basic=draft.level==='basico',busy=draft.busy,esc=escapeHtml,attr=escapeAttr;
+ const used=new Set(draft.rows.map(r=>r.english).filter(Boolean));
+ root.innerHTML=`<h3>Adicionar materiais em lote</h3><p class="small-note">Selecione um nível por vez. Reconhece códigos como V1-CH1-U1.1 - EN - STD, identifica o nível e o idioma e ignora versões diferentes de STD (aluno). Os títulos das 189 unidades são preenchidos pelo catálogo oficial e podem ser revisados antes de enviar. ${basic?'Arraste as versões PT e EN juntas; os arquivos codificados são separados e vinculados automaticamente pelo código completo. Para nomes sem código, use os campos de idioma.':'Você pode adicionar um ou vários arquivos de uma vez.'}</p>
+ <label>Nível dos materiais<select id="grammar-batch-sublevel" ${busy?'disabled':''}>${GUIAS_SUBLEVELS[draft.level].map(sl=>`<option value="${sl}" ${draft.sublevel===sl?'selected':''}>${sl}</option>`).join('')}</select></label>
+ <div class="grammar-batch-grid"><label class="grammar-batch-drop" data-grammar-drop="main">${basic?'Arquivos codificados PT + EN / português (PDF)':'Arquivos'} — arraste ou selecione <input type="file" multiple ${basic?'accept=".pdf"':''} ${busy?'disabled':''} data-grammar-files="main"></label>${basic?`<label class="grammar-batch-drop" data-grammar-drop="en">Arquivos em inglês (PDF) — arraste ou selecione <input type="file" multiple accept=".pdf" ${busy?'disabled':''} data-grammar-files="en"></label>`:''}</div>
+ <div id="grammar-batch-rows">${draft.rows.length?draft.rows.map((row,i)=>`<div class="grammar-batch-entry"><div><label>Título do material <input data-grammar-title="${i}" value="${attr(row.title)}" ${busy?'disabled':''}></label><p class="small-note">${basic?'PT: ':''}${esc(row.file.name)}${row.meta?' · '+esc(row.meta.sublevel):''}</p>${basic?`<label>Arquivo em inglês<select data-grammar-pair="${i}" ${busy?'disabled':''}><option value="">Selecione o par em inglês</option>${draft.english.map((f,j)=>`<option value="${j}" ${row.english===GrammarBatch.fileKey(f)?'selected':used.has(GrammarBatch.fileKey(f))?'disabled':''}>${esc(f.name)}</option>`).join('')}</select></label>`:''}<label>Link do YouTube (opcional)<input type="url" data-grammar-youtube="${i}" value="${attr(row.youtube)}" ${busy?'disabled':''}></label>${row.error?`<p role="alert" class="small-note">${esc(row.error)}</p>`:''}</div><button type="button" class="btn-ghost" data-grammar-remove="${i}" ${busy?'disabled':''}>Remover</button></div>`).join(''):'<p class="small-note">Nenhum arquivo selecionado.</p>'}</div>
+ ${basic&&draft.english.some(f=>!used.has(GrammarBatch.fileKey(f)))?`<div><h4>Arquivos em inglês sem par</h4>${draft.english.map((f,j)=>used.has(GrammarBatch.fileKey(f))?'':`<div class="resource-row"><div class="resource-info"><div class="name">${esc(f.name)}</div></div><button type="button" class="resource-action" data-grammar-remove-en="${j}" ${busy?'disabled':''}>Remover</button></div>`).join('')}</div>`:''}
+ <div class="row"><button type="button" class="btn-dark-sm" id="grammar-batch-save" ${busy||!draft.rows.length?'disabled':''}>${busy?'Enviando…':'Enviar '+draft.rows.length+' material(is)'}</button><button type="button" class="btn-ghost" id="grammar-batch-clear" ${busy||!draft.rows.length&&!draft.english.length?'disabled':''}>Limpar seleção</button></div><p class="small-note" role="status" aria-live="polite" id="grammar-batch-feedback">${esc(draft.message)}</p>`;
+ root.querySelector('#grammar-batch-sublevel').onchange=e=>{draft.sublevel=e.target.value;};
+ const add=(files,lang)=>{GrammarBatch.addFiles(draft,files,lang==='en');renderGrammarBatch();};
+ root.querySelectorAll('[data-grammar-files]').forEach(el=>el.onchange=()=>add(el.files,el.dataset.grammarFiles));
+ root.querySelectorAll('[data-grammar-drop]').forEach(el=>{
+  el.ondragover=e=>{e.preventDefault();if(!busy)el.classList.add('dragging');};el.ondragleave=()=>el.classList.remove('dragging');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('dragging');if(!busy)add(e.dataTransfer.files,el.dataset.grammarDrop);};
+ });
+ root.querySelectorAll('[data-grammar-title]').forEach(el=>el.oninput=()=>draft.rows[Number(el.dataset.grammarTitle)].title=el.value);
+ root.querySelectorAll('[data-grammar-youtube]').forEach(el=>el.oninput=()=>draft.rows[Number(el.dataset.grammarYoutube)].youtube=el.value);
+ root.querySelectorAll('[data-grammar-pair]').forEach(el=>el.onchange=()=>{const row=draft.rows[Number(el.dataset.grammarPair)];row.english=el.value===''?null:GrammarBatch.fileKey(draft.english[Number(el.value)]);renderGrammarBatch();});
+ root.querySelectorAll('[data-grammar-remove]').forEach(el=>el.onclick=()=>{draft.rows.splice(Number(el.dataset.grammarRemove),1);renderGrammarBatch();});
+ root.querySelectorAll('[data-grammar-remove-en]').forEach(el=>el.onclick=()=>{draft.english.splice(Number(el.dataset.grammarRemoveEn),1);renderGrammarBatch();});
+ root.querySelector('#grammar-batch-clear').onclick=()=>{if(confirm('Limpar os arquivos e títulos ainda não enviados?')){guiasBatchDrafts.set(draft.level,GrammarBatch.newDraft(draft.level));renderGrammarBatch();}};
+ root.querySelector('#grammar-batch-save').onclick=()=>uploadGrammarBatch(draft);
+}
+async function uploadGrammarBatch(draft){
+ if([...guiasBatchDrafts.values()].some(d=>d.busy)||currentView!=='guias'||guiasCurrentLevel!==draft.level)return;
+ // Validate before ANY upload, including required bilingual pairs and duplicate names.
+ let error=GrammarBatch.validation(draft,guiasVisibleMaterials);
+ if(error){draft.message=error;renderGrammarBatch();return;}
+ const invalid=[...document.querySelectorAll('[data-grammar-youtube]')].find(el=>el.value&&!el.validity.valid);
+ if(invalid){invalid.reportValidity();return;}
+ draft.busy=true;draft.message='Verificando a lista de materiais…';renderGrammarBatch();
+ try{
+  const existing=await BulkMaterials.loadGrammar(sb,draft.level);
+  error=GrammarBatch.validation(draft,existing);if(error){draft.message=error;return;}
+  const storage=sb.storage.from(STORAGE_BUCKET);
+  const result=await GrammarBatch.publish(draft,{storage,insert:row=>sb.from('grammar_materials').insert(row),lookup:id=>sb.from('grammar_materials').select('id').eq('id',id).maybeSingle()},(i,n)=>{
+   draft.message='Enviando '+i+' de '+n+'…';
+   if(currentView==='guias'&&guiasCurrentLevel===draft.level){const feedback=document.getElementById('grammar-batch-feedback');if(feedback)feedback.textContent=draft.message;}
+  });
+  draft.message=result.success+' material(is) cadastrado(s). '+(result.failed.length?result.failed.length+' com falha; revise e reenvie somente os que ficaram na lista.':'Envio concluído.');
+ }catch(error){draft.message='Não foi possível concluir o envio. Confira a lista antes de repetir.';console.error(error);}
+ finally{draft.busy=false;if(currentView==='guias'&&guiasCurrentLevel===draft.level)await renderGuiasLevelContent();}
 }
 
 function materialRowHtml(m){
@@ -471,63 +515,6 @@ async function saveYoutubeLink(id){
 async function toggleVideoVisible(id, newVal){
   const { error } = await sb.from('grammar_materials').update({ video_visible: newVal === 'true' || newVal === true }).eq('id', id);
   if (error) { alert('Não foi possível atualizar.'); console.error(error); return; }
-  await renderGuiasLevelContent();
-}
-
-async function uploadGrammarMaterial(){
-  const title = document.getElementById('guias-material-title').value.trim();
-  const fileInput = document.getElementById('guias-material-file');
-  const file = fileInput.files[0];
-  const youtubeLink = document.getElementById('guias-material-youtube').value.trim();
-  const sublevel = document.getElementById('guias-material-sublevel').value;
-  const level = guiasCurrentLevel;
-
-  const fileEnInput = level === 'basico' ? document.getElementById('guias-material-file-en') : null;
-  const fileEn = fileEnInput ? fileEnInput.files[0] : null;
-
-  if (!title) { alert('Dê um título para o material.'); return; }
-  if (!file) { alert(`Escolha o arquivo${level === 'basico' ? ' em português' : ''}.`); return; }
-  if (level === 'basico' && !fileEn) { alert('Para o nível Básico, envie também o arquivo em inglês.'); return; }
-
-  const btn = document.getElementById('guias-upload-btn');
-  btn.disabled = true;
-  btn.textContent = 'Enviando...';
-
-  const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const filePath = `grammar/${level}/${Date.now()}_${safeFileName}`;
-
-  const { error: uploadError } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file);
-
-  if (uploadError) {
-    alert('Não foi possível enviar o arquivo.');
-    console.error(uploadError);
-    btn.disabled = false;
-    btn.textContent = 'Adicionar material';
-    return;
-  }
-
-  let filePathEn = null;
-  if (fileEn) {
-    const safeFileNameEn = fileEn.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    filePathEn = `grammar/${level}/${Date.now()}_en_${safeFileNameEn}`;
-
-    const { error: uploadErrorEn } = await sb.storage.from(STORAGE_BUCKET).upload(filePathEn, fileEn);
-    if (uploadErrorEn) {
-      alert('O arquivo em português foi enviado, mas houve um erro ao enviar o arquivo em inglês.');
-      console.error(uploadErrorEn);
-      filePathEn = null;
-    }
-  }
-
-  const { error: insertError } = await sb.from('grammar_materials').insert({
-    level, title, file_path: filePath, file_path_en: filePathEn, youtube_link: youtubeLink || null, sublevel
-  });
-
-  if (insertError) {
-    alert('O arquivo foi enviado, mas não foi possível salvar as informações.');
-    console.error(insertError);
-  }
-
   await renderGuiasLevelContent();
 }
 
@@ -750,7 +737,7 @@ function renderStudentDetail(){
   const metrics=crmStudentMetrics(s,currentLessons);
   document.getElementById('main-content').innerHTML = `
     <div class="crm-dossier">
-    <div class="crm-dossier-top"><button class="crm-link crm-back" onclick="ccRoster()">← Todos os alunos</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-ghost" onclick="crmMaterialSearch(currentStudent.id)">Buscar material</button><button class="btn-dark-sm" onclick="switchTab('nova')">${crmIcon('plus')} Cadastrar aula</button></div></div>
+    <div class="crm-dossier-top"><button class="crm-link crm-back" onclick="ccRoster()">← Todos os alunos</button><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-ghost" onclick="crmMaterialSearch(currentStudent.id)">Buscar material</button><button class="btn-ghost" type="button" onclick="adminDownloadStudentMaterials(this)" ${currentLessonsReady&&currentLessons.some(l=>l.student_id===s.id&&l.archived_year==null&&l.resources?.some(r=>r.file_path))?'':'disabled'}>Baixar todos os materiais</button><button class="btn-dark-sm" onclick="switchTab('nova')">${crmIcon('plus')} Cadastrar aula</button></div></div>
     <section class="crm-profile-head crm-dossier-head"><span class="crm-avatar">${s.avatar_url?'<img src="'+escapeAttr(s.avatar_url)+'" alt="" class="crm-dossier-photo">':escapeHtml((s.full_name||s.email||'A').charAt(0).toUpperCase())}</span><div class="crm-dossier-identity"><h1>${escapeHtml(s.full_name||s.email)}</h1><p>${crmPlan(ccData(s))} · ${escapeHtml(s.email||'')}</p><small class="crm-muted">${s.is_test_profile?'Perfil de teste':(s.lesson_weekday?WEEKDAY_LABELS[s.lesson_weekday-1]+' · '+escapeHtml((s.lesson_time||'').slice(0,5)):'Horário habitual não definido')}</small></div><button class="btn-ghost" onclick="openTodayClassCall(currentStudent.id)">${crmIcon('video')} Videochamada</button></section>
     <section class="crm-kpis crm-kpis-three">${crmKpi('Carga anual',metrics.count+'/'+(metrics.target??'—'),'chart')}${crmKpi('Reposições',metrics.pending,'refresh')}${crmKpi('Frequência',metrics.frequency,'calendar')}</section>
     <div class="crm-dossier-layout"><nav class="crm-dossier-nav" aria-label="Ficha do aluno">
@@ -1780,7 +1767,7 @@ async function crmLoadLibraryRows(){
   if(typeof demoLessons!=='undefined')return demoLessons.slice();
   const rows=[];
   for(let offset=0;;offset+=500){
-   const {data,error}=await sb.from('lessons').select('id,student_id,group_id,title,topic,lesson_date,grammar_content,resources(id,type,name,file_path)').order('id',{ascending:true}).range(offset,offset+499);
+   const {data,error}=await sb.from('lessons').select('id,student_id,group_id,title,topic,lesson_date,archived_year,grammar_content,resources(id,type,name,file_path)').order('id',{ascending:true}).range(offset,offset+499);
    if(error)throw error;
    rows.push(...(data||[]));if((data||[]).length<500)break;
   }
@@ -1839,4 +1826,11 @@ async function crmDiagnostics(){
   if(error)throw error;if(!target.isConnected)return;
   target.innerHTML=(data||[]).map(r=>'<div class="resource-row"><div class="resource-info"><strong>'+escapeHtml(r.surface)+'</strong><p>'+escapeHtml(({runtime:'Erro de execução',script_load:'Falha ao carregar script',promise:'Operação interrompida'})[r.kind]||r.kind)+' · '+Number(r.affected_hours)+' sinal(is)</p></div><small>'+escapeHtml(new Date(r.last_seen).toLocaleString('pt-BR'))+'</small></div>').join('')||'<p>Nenhuma falha capturada neste período.</p>';
  }catch(error){if(target.isConnected)target.textContent='Monitoramento indisponível. Verifique a migração e tente novamente.';}
+}
+
+async function adminDownloadStudentMaterials(button){
+ const s=currentStudent;
+ if(!s||!currentLessonsReady)return;
+ const entries=BulkMaterials.lessonEntries(currentLessons,{studentId:s.id});
+ return BulkMaterials.download(button,entries,'Materiais - '+(s.full_name||s.email),{storage:sb.storage.from(STORAGE_BUCKET)});
 }
