@@ -65,7 +65,8 @@ test('login and recovery retain saved theme and avoid hardcoded light status bac
   const rule=block(css,selector);check(selector,rule.color,rule.background);
  }
  assert.match(readFileSync('js/admin.js','utf8'),/var\(--neutral-soft\)/);
- assert.match(readFileSync('js/textos-module.js','utf8'),/class="pill pending-count"/);
+ assert.match(readFileSync('js/admin.js','utf8'),/data-crm-nav-texts/);
+ assert.match(readFileSync('js/textos-module.js','utf8'),/setAdminTextPendingTotal\(pendingTotal\)/);
  // The light palette remains unchanged.
  assert.equal(root['--sky-soft'],'#E4EFF9');assert.equal(root['--ink'],'#16213E');assert.equal(root['--paper-card'],'#FFFFFF');
 });

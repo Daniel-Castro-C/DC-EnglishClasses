@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal DC — Menu do professor (prévia)</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-crm.css"><link rel="stylesheet" href="ui-quality.css"><link rel="icon" href="logo.png"></head>
+<body class="admin-crm">
+<script>if(new URLSearchParams(location.search).get('theme')==='dark')document.body.classList.add('dark-mode');</script>
+<button id="mobile-menu-btn" class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
+<div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeMobileSidebar()"></div>
+<div class="app-shell">
+ <aside class="sidebar"><div class="side-brand"><img class="logo" src="logo.png" alt="Logo"><div><span>D.C English Classes</span><small>Painel do professor</small></div></div>
+ <div id="theme-toggle-container"><button class="btn-ghost" type="button" onclick="document.body.classList.toggle('dark-mode')">Alternar tema</button></div>
+ <div id="nav-container"></div><div class="sidebar-foot"><button class="logout-link" type="button" disabled>← Sair</button></div></aside>
+ <main class="main"><p class="small-note">Prévia isolada: navegação real do painel, verificações simuladas e nenhum acesso a dados de produção. <label><input id="preview-fail" type="checkbox"> Simular falha de armazenamento</label></p><div id="main-content"></div></main>
+</div>
+<script>
+const STORAGE_BUCKET='demo';
+const requireSession=async()=>null;
+const PortalYearEnd={storage(){},history(){},brand(){}};
+const sb={
+ auth:{async getSession(){return {data:{session:null}}},async getUser(){return {data:{user:{id:'simulado'}}}}},
+ from(){return {select(){return this},limit(){return Promise.resolve({data:[]})}}},
+ storage:{from(){return {async list(){return document.getElementById('preview-fail').checked?{error:Error('Simulado')}:{data:[]}}}}},
+ async rpc(){return {data:[]}}
+};
+</script>
+<script src="js/common.js"></script>
+<script src="js/admin-calendar-test.js"></script><script src="js/admin-turmas-preview.js"></script><script src="js/admin-material-search.js"></script><script src="js/admin.js"></script>
+<script>
+const previewNav=document.getElementById('nav-container');
+previewNav.addEventListener('click',event=>{
+ const button=event.target.closest('button.nav-item');if(!button)return;
+ if(button.getAttribute('onclick')==='crmDiagnostics()')return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const label=button.querySelector('.nav-item-label').textContent;
+ document.querySelectorAll('#nav-container .nav-item').forEach(el=>{el.classList.toggle('active',el===button);el.removeAttribute('aria-current');});button.setAttribute('aria-current','page');
+ document.getElementById('main-content').innerHTML='<div class="topline"><h1>'+escapeHtml(label)+'</h1></div><section class="box">Esta prévia demonstra a organização do menu. O módulo completo continua disponível no painel autenticado.</section>';
+},true);
+crmDiagnostics();
+</script>
+</body></html>

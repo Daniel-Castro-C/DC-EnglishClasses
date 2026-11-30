@@ -8,8 +8,8 @@ const styles = readFileSync('style.css','utf8');
 test('landing shortcuts appear only in the teacher administration navigation', () => {
   const nav = source.slice(source.indexOf('function renderNav()'), source.indexOf('function filterAdminStudentNav'));
   assert.match(source, /profile\.role !== 'admin'/);
-  assert.ok(nav.includes("['landing','Landing page'"));
-  assert.ok(nav.includes("['leads','Administração da landing page'"));
+  assert.ok(nav.includes("['landing','Site'"));
+  assert.ok(nav.includes("['leads','Administração'"));
   const student = readFileSync('js/common.js','utf8');
   const studentNav = student.slice(student.indexOf('function buildStudentTopNav'),student.indexOf('async function getNotificationCounts'));
   assert.doesNotMatch(studentNav, /Administração da landing page/);

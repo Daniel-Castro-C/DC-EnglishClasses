@@ -16,6 +16,7 @@ let currentLessonsReady = false;
 let currentTab = 'geral';
 let currentView = 'home'; // 'home' | 'comunicados' | 'student'
 let danielPendingTotal = 0;
+let textPendingTotal = 0;
 let pendingCountsByStudent = {};
 let crmInbox = {};
 let crmInboxError = false;
@@ -86,6 +87,7 @@ async function refreshPendingCounts(){
   queries.forEach((q,i)=>{if(q.error)return;(q.data||[]).forEach(r=>{const entry=next[r.student_id]??=( {questions:[],materials:[],texts:[]} );entry[kinds[i]].push(r.id);if(i<2)counts[r.student_id]=(counts[r.student_id]||0)+1;});});
   crmInbox=next;
   pendingCountsByStudent=counts;
+  if(!queries[2].error)textPendingTotal=(queries[2].data||[]).length;
   danielPendingTotal=(queries[0].data||[]).filter(q=>!teacherTestProfile||q.student_id!==teacherTestProfile.id).length;
 }
 function crmInboxFor(id){return crmInbox[id]||{questions:[],materials:[],texts:[]}}
@@ -96,10 +98,47 @@ async function crmRefreshIndicators(){
   document.querySelectorAll('[data-crm-inbox]').forEach(el=>{const e=crmInboxFor(el.dataset.crmInbox),k=el.dataset.crmKind;const n=k?e[k].length:crmInboxCount(el.dataset.crmInbox);el.innerHTML=crmCountBadge(n,'Pendências');});
   const nav=document.querySelector('[data-crm-nav-inbox]');
   if(nav)nav.innerHTML=crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas');
+  setAdminTextPendingTotal(textPendingTotal);
+}
+function setAdminTextPendingTotal(count){
+ textPendingTotal=Math.max(0,Number(count)||0);
+ const badge=document.querySelector('[data-crm-nav-texts]');
+ if(badge)badge.innerHTML=crmCountBadge(textPendingTotal,'Textos aguardando correção');
 }
 function renderNav(){
- const groups=[['GESTÃO',[['home','Visão geral','dashboard','renderHome()'],['alunos','Alunos','users','ccRoster()'],['turmas','Turmas','users','tgOpen()'],['agenda','Agenda','calendar','ccGlobalView()'],['atividades','Atividades recentes','activity','openRecentAdminActivity()']]],['PEDAGÓGICO',[['guias','Guias de Gramática','book','openGuias()'],['materiais-busca','Banco de aulas e materiais','file','crmMaterialSearch()'],['daniel','Pergunte ao Daniel','message','openDanielModule()'],['comunicados','Comunicados','megaphone','openComunicados()']]],['FERRAMENTAS',[['storage','Gerenciamento de armazenamento','file','PortalYearEnd.storage()'],['history','Encerramento do ano letivo','calendar','PortalYearEnd.history()'],['brand','Identidade visual','settings','PortalYearEnd.brand()'],['diagnostics','Diagnóstico técnico','activity','crmDiagnostics()'],['test','Modo aluno de teste','graduation','enterStudentTestMode()'],['testprofile','Perfil de teste','users','openStudent(teacherTestProfile.id)'],['landing','Landing page','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],['leads','Administração da landing page','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]]]];
- document.getElementById('nav-container').innerHTML=groups.map(([label,items])=>'<div class="nav-label">'+label+'</div>'+items.map(([key,name,icon,action])=>{const active=currentView===key||(key==='alunos'&&currentView==='student');return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'">'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+'</button>'}).join('')).join('');
+ const groups=[
+  ['GESTÃO',[
+   ['home','Visão Geral','dashboard','renderHome()'],
+   ['alunos','Alunos','users','ccRoster()'],
+   ['turmas','Turmas','users','tgOpen()'],
+   ['agenda','Agenda','calendar','ccGlobalView()']
+  ]],
+  ['PEDAGÓGICO',[
+   ['guias','Guias de Gramática','book','openGuias()'],
+   ['daniel','Pergunte ao Daniel','message','openDanielModule()'],
+   ['textos','Textos para Correção','file','openTextosModule()'],
+   ['materiais-busca','Banco de Aulas e Materiais','file','crmMaterialSearch()']
+  ]],
+  ['FERRAMENTAS',[
+   ['comunicados','Comunicados','megaphone','openComunicados()'],
+   ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
+   ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
+   ['storage','Gerenciamento de Armazenamento','file','PortalYearEnd.storage()'],
+   ['atividades','Atividades Recentes','activity','openRecentAdminActivity()'],
+   ['history','Encerramento do Ano Letivo','calendar','PortalYearEnd.history()'],
+   ['diagnostics','Diagnóstico Técnico','activity','crmDiagnostics()'],
+   ['brand','Identidade Visual','settings','PortalYearEnd.brand()']
+  ]],
+  ['LANDING PAGE',[
+   ['landing','Site','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],
+   ['leads','Administração','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]
+  ]]
+ ];
+ document.getElementById('nav-container').innerHTML=groups.map(([label,items])=>'<div class="nav-label">'+label+'</div>'+items.map(([key,name,icon,action])=>{
+  const isTest=currentView==='student'&&currentStudent?.is_test_profile;
+  const active=currentView===key||(key==='alunos'&&currentView==='student'&&!isTest)||(key==='testprofile'&&isTest);
+  return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'"'+(active?' aria-current="page"':'')+'>'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+(key==='textos'?'<span data-crm-nav-texts>'+crmCountBadge(textPendingTotal,'Textos aguardando correção')+'</span>':'')+'</button>';
+ }).join('')).join('');
 }
 function filterAdminStudentNav(query){
   const value = (query || '').trim().toLocaleLowerCase('pt-BR');
@@ -1819,13 +1858,56 @@ function crmAchievementCount(){return Math.max(crmCompletedLocalCount(),PortalYe
 async function crmDiagnostics(){
  currentStudent=null;currentView='diagnostics';renderNav();
  const root=document.getElementById('main-content');
- root.innerHTML='<div class="topline"><h1>Diagnóstico técnico</h1></div><section class="box"><p>Falhas de execução observadas em sessões autenticadas nos últimos 7 dias. Nenhuma mensagem, texto, endereço ou registro de aluno é exibido.</p><div id="crm-diagnostics-results" aria-live="polite">Consultando...</div></section>';
+ root.innerHTML=`<div class="topline"><div><h1>Diagnóstico Técnico</h1><div class="sub">Monitoramento automático e verificações sob demanda</div></div></div>
+ <section class="box"><h3>Diagnóstico manual</h3><p class="small-note">Verifique a sessão, a conexão com o banco, o armazenamento e os módulos essenciais do painel. Os testes são somente de leitura: não enviam arquivos, não alteram dados e não exibem informações de alunos.</p>
+ <button type="button" id="crm-diagnostic-run" class="btn-dark-sm">Realizar diagnóstico manual</button>
+ <div id="crm-diagnostic-manual" role="status" aria-live="polite" style="margin-top:12px;"><p class="small-note">Nenhuma verificação manual executada nesta visita.</p></div></section>
+ <section class="box"><h3>Monitoramento automático</h3><p>Falhas de execução observadas em sessões autenticadas nos últimos 7 dias. Nenhuma mensagem, texto, endereço ou registro de aluno é exibido.</p><div id="crm-diagnostics-results" aria-live="polite">Consultando...</div></section>`;
  const target=root.querySelector('#crm-diagnostics-results');
+ const button=root.querySelector('#crm-diagnostic-run'),manual=root.querySelector('#crm-diagnostic-manual');
+ button.onclick=()=>crmRunManualDiagnostics(button,manual,target);
+ await crmLoadDiagnosticSummary(target);
+}
+
+async function crmLoadDiagnosticSummary(target){
+ if(!target?.isConnected)return;
  try{
   const {data,error}=await sb.rpc('portal_diagnostic_summary');
   if(error)throw error;if(!target.isConnected)return;
   target.innerHTML=(data||[]).map(r=>'<div class="resource-row"><div class="resource-info"><strong>'+escapeHtml(r.surface)+'</strong><p>'+escapeHtml(({runtime:'Erro de execução',script_load:'Falha ao carregar script',promise:'Operação interrompida'})[r.kind]||r.kind)+' · '+Number(r.affected_hours)+' sinal(is)</p></div><small>'+escapeHtml(new Date(r.last_seen).toLocaleString('pt-BR'))+'</small></div>').join('')||'<p>Nenhuma falha capturada neste período.</p>';
  }catch(error){if(target.isConnected)target.textContent='Monitoramento indisponível. Verifique a migração e tente novamente.';}
+}
+
+// Read-only active checks; do not persist or expose personal data or raw errors.
+async function crmManualDiagnosticChecks(client,bucket,modulesReady,timeout=10000){
+ const expect=result=>{if(!result||result.error)throw Error('indisponível');return result;};
+ const checks=[
+  ['Sessão e autenticação',async()=>{const result=expect(await client.auth.getUser());if(!result.data?.user?.id)throw Error('sessão indisponível');}],
+  ['Banco de dados',async()=>{for(const table of ['profiles','lessons','resources','grammar_materials','text_submissions'])expect(await client.from(table).select('id',{head:true}).limit(1));}],
+  ['Armazenamento de materiais',async()=>{expect(await client.storage.from(bucket).list('',{limit:1}));}],
+  ['Serviço de monitoramento',async()=>{expect(await client.rpc('portal_diagnostic_summary'));}],
+  ['Módulos essenciais do painel',async()=>{if(!modulesReady())throw Error('módulos indisponíveis');}]
+ ];
+ return Promise.all(checks.map(async([label,check])=>{
+  const start=Date.now();let timer;
+  try{
+   await Promise.race([Promise.resolve().then(check),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),timeout);})]);
+   return {label,ok:true,ms:Date.now()-start};
+  }catch{return {label,ok:false,ms:Date.now()-start};}
+  finally{clearTimeout(timer);}
+ }));
+}
+async function crmRunManualDiagnostics(button,target,history){
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Verificando…';target.textContent='Realizando verificações de leitura…';
+ try{
+  const results=await crmManualDiagnosticChecks(sb,STORAGE_BUCKET,()=>[typeof openTextosModule,typeof crmMaterialSearch,typeof openGuias,typeof ccGlobalView,typeof tgOpen,(typeof PortalYearEnd==='undefined'?'undefined':typeof PortalYearEnd.storage)].every(type=>type==='function'));
+  if(!target.isConnected)return;
+  const passed=results.filter(r=>r.ok).length;
+  target.innerHTML='<div class="crm-panel-head"><strong>'+passed+' de '+results.length+' verificações concluídas sem falha</strong><small>'+escapeHtml(new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'</small></div>'+results.map(r=>'<div class="resource-row"><div class="resource-info"><div class="name">'+escapeHtml(r.label)+'</div><div class="desc">'+r.ms+' ms</div></div><span class="pill" style="background:var(--'+(r.ok?'sky-soft':'neutral-soft')+');">'+(r.ok?'✓ Operacional':'⚠ Verificar')+'</span></div>').join('')+'<p class="small-note">'+(passed===results.length?'Nenhuma falha detectada nestas verificações.':'Há serviços que precisam de atenção. Repita o teste ou consulte o monitoramento abaixo.')+' O resultado não substitui testes funcionais completos.</p>';
+  void crmLoadDiagnosticSummary(history);
+ }catch{if(target.isConnected)target.textContent='Não foi possível executar o diagnóstico. Tente novamente.';}
+ finally{if(button.isConnected){button.disabled=false;button.textContent='Realizar diagnóstico manual';}}
 }
 
 async function adminDownloadStudentMaterials(button){

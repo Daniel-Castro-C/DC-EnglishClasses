@@ -23,32 +23,17 @@
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Item do menu lateral (inserido logo antes do rótulo "Alunos"; recolocado sempre que o menu for refeito)
+  // A entrada é criada pelo renderNav do professor. Atualize apenas seu contador.
   function ensureNavItem() {
-    const container = document.getElementById('nav-container');
-    if (!container) return;
-    const anchor = Array.from(container.querySelectorAll('.nav-item')).find(item => item.getAttribute('onclick') === 'openDanielModule()');
-    if (!anchor) return;
-    let el = document.getElementById('nav-textos');
-    if (!el) {
-      el = document.createElement('button');
-      el.type = 'button';
-      el.id = 'nav-textos';
-      el.addEventListener('click', () => window.openTextosModule());
-    }
-    if (anchor.nextElementSibling !== el) anchor.after(el);
-    const active = (typeof currentView !== 'undefined' && currentView === 'textos');
-    el.className = 'nav-item crm-nav' + (active ? ' active' : '');
-    if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
-    el.innerHTML = (typeof crmIcon === 'function' ? crmIcon('file') : '') + '<span class="nav-item-label">Textos para correção</span>' +
-      (pendingTotal > 0 ? '<span class="pill pending-count" style="font-size:11px;padding:2px 8px;">' + pendingTotal + '</span>' : '');
+    if (typeof setAdminTextPendingTotal === 'function') setAdminTextPendingTotal(pendingTotal);
   }
 
   async function refreshPending() {
     try {
-      const { count } = await sb.from('text_submissions')
+      const { count, error } = await sb.from('text_submissions')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'pending');
+      if (error) throw error;
       pendingTotal = count || 0;
     } catch (e) {
       console.error('Erro ao contar textos pendentes:', e);
@@ -59,9 +44,9 @@
   window.openTextosModule = async function () {
     currentStudent = null;
     currentView = 'textos';
-    renderNav();                 // refaz o menu; o observador recoloca o nosso item, já destacado
-    ensureNavItem();
-    await renderTextosView();
+    renderNav();
+    await refreshPending();
+    if (currentView === 'textos') await renderTextosView();
   };
 
   async function renderTextosView() {
@@ -96,6 +81,7 @@
       : query.eq('status', 'corrected').order('corrected_at', { ascending: false }).limit(100);
 
     const { data, error } = await query;
+    if (!container.isConnected || currentView !== 'textos') return;
 
     if (error) {
       console.error(error);
@@ -106,6 +92,11 @@
     cache = {};
     (data || []).forEach(s => { cache[s.id] = s; });
 
+    if (subTab === 'pending') {
+      pendingTotal = (data || []).length;
+      ensureNavItem();
+    }
+
     if (!data || data.length === 0) {
       container.innerHTML = `<div class="empty-state">${subTab === 'pending' ? 'Nenhum texto aguardando correção. 🎉' : 'Nenhum texto corrigido ainda.'}</div>`;
       return;
@@ -113,10 +104,6 @@
 
     container.innerHTML = data.map(s => subTab === 'pending' ? pendingCardHtml(s) : doneCardHtml(s)).join('');
 
-    if (subTab === 'pending') {
-      pendingTotal = data.length;
-      ensureNavItem();
-    }
   }
 
   function studentLabel(s) {
@@ -249,7 +236,7 @@
     if (!emailOk) alert('Correção enviada e aluno avisado no portal, mas não foi possível enviar o e-mail.');
 
     await refreshPending();
-    await renderTextosView();
+    if (currentView === 'textos') await renderTextosView();
   };
 
   window.deleteTexto = async function (id) {
@@ -264,7 +251,7 @@
     if (error) { alert('Não foi possível excluir.'); console.error(error); return; }
 
     await refreshPending();
-    await renderTextosView();
+    if (currentView === 'textos') await renderTextosView();
   };
 
   // ---------- Inicialização (só no painel do professor) ----------
@@ -282,10 +269,6 @@
       ACTIVITY_LABELS.text_submission = 'Enviou um texto para correção';
       ACTIVITY_LABELS.download_correction = 'Baixou a correção de um texto';
     }
-
-    // O menu é refeito (innerHTML) a cada clique: o observador recoloca o nosso item toda vez
-    const container = document.getElementById('nav-container');
-    if (container) new MutationObserver(ensureNavItem).observe(container, { childList: true });
 
     await refreshPending();
   });
