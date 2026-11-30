@@ -47,3 +47,25 @@ test('selection updates the live count and recomputes selected files before dele
  assert.match(js,/onclick=async\(\)=>\{\s+const picked=pickedFiles\(\)/);
  assert.match(js,/id\('ye-backup'\).checked=false/);
 });
+test('storage size filters combine with safe orphan filter, sorting and filtered bulk selection',async()=>{
+ const js=fs.readFileSync('js/admin-year-end.js','utf8');
+ const make=(id,bytes,eligible=true,links=[],pending=false)=>({id,path:id+'.pdf',bytes,eligible,links,pending});
+ const files=[make('small',999999),make('one',1000000),make('five',5000000),make('ten',10000000),make('protected',12000000,false),make('linked',15000000,true,[{id:'r1',type:'pdf',name:'Lesson',student:'Aluno'}]),make('pending',18000000,true,[],true)];
+ const els=new Map(),node=id=>{if(!els.has(id))els.set(id,{id,isConnected:true});return els.get(id);};
+ const root=node('main-content');root.innerHTML='';root.querySelectorAll=()=>[];
+ const window={};
+ vm.runInNewContext(js,{window,escapeHtml:String,document:{getElementById:node},currentStudent:null,currentView:'storage',renderNav(){},sb:{async rpc(){return {data:{files,buckets:[],pending:[]}};}}});
+ await window.PortalYearEnd.storage();
+ const ids=()=>[...root.innerHTML.matchAll(/data-ye-file="([^"]+)"/g)].map(m=>m[1]);
+ const change=(id,value)=>node(id).onchange({target:{value}});
+ assert.ok(ids().includes('protected'));
+ change('ye-scope','orphan');assert.deepEqual(ids(),['ten','five','one','small']);
+ change('ye-size','lt1');assert.deepEqual(ids(),['small']);
+ change('ye-size','1to5');assert.deepEqual(ids(),['one']);
+ change('ye-size','5to10');assert.deepEqual(ids(),['five']);
+ change('ye-size','10plus');assert.deepEqual(ids(),['ten']);
+ node('ye-select-all').onclick();assert.match(node('ye-selected-count').textContent,/1 selecionado/);
+ change('ye-size','');change('ye-order','asc');assert.deepEqual(ids(),['small','one','five','ten']);
+ change('ye-order','desc');assert.deepEqual(ids(),['ten','five','one','small']);
+ change('ye-scope','no-lessons');assert.ok(ids().includes('protected'));assert.ok(!ids().includes('linked'));
+});
