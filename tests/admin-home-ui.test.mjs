@@ -37,7 +37,7 @@ test('dedicated recent activity screen loads 50 latest entries, excludes test pr
  run("teacherTestProfile={id:'test'};currentStudent=students[0]");
  await run('openRecentAdminActivity()');
  assert.equal(run('currentView'),'atividades');assert.equal(run('currentStudent'),null);
- assert.match(nav.innerHTML,/class="nav-item crm-nav active"[^>]*onclick="openRecentAdminActivity\(\)"[\s\S]*?Atividades recentes/);
+ assert.match(nav.innerHTML,/class="nav-item crm-nav active"[^>]*onclick="openRecentAdminActivity\(\)"[\s\S]*?Atividades Recentes/);
  assert.doesNotMatch(nav.innerHTML,/Controle de aulas/);
  assert.match(content.innerHTML,/<h1>Atividades recentes<\/h1>/);
  assert.match(content.innerHTML,/Atualizar/);
