@@ -104,3 +104,12 @@ test('planner is isolated from student data, shares real home markup and exposes
  assert.match(readFileSync('js/admin-calendar-lessons.js','utf8'),/!existing\.length&&typeof crmImportLessonPlan==='function'/);
  assert.doesNotMatch(readFileSync('js/aluno.js','utf8'),/portal_lesson_plans|lesson-planning/);
 });
+test('past and future dates are accessible and refresh retains chosen period',()=>{
+ const {run}=setup(),src=readFileSync('js/admin-weekly-planning.js','utf8');
+ for(const attr of ['data-plan-prev','data-plan-next','data-plan-today','data-plan-date'])assert.ok(src.includes(attr));
+ assert.match(src,/navigate\(crmPlanShift\(start,-7\)\)/);
+ assert.match(src,/navigate\(crmPlanShift\(start,7\)\)/);
+ assert.match(src,/data-plan-refresh[^\n]+navigate\(start\)/);
+ assert.equal(run("crmPlanShift('2026-01-01',-7)"),'2025-12-25');
+ assert.equal(run("crmPlanEntries('2026-11-20',[],[plan]).find(e=>e.plan).plan.topic"),'<script>unsafe</script>');
+});

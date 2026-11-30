@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Portal DC — Prévia de recuperação de armazenamento</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-crm.css"><link rel="stylesheet" href="ui-quality.css"></head>
+<body class="admin-crm"><div class="app-shell"><aside class="sidebar"><div class="side-brand"><img class="logo" src="logo.png" alt=""><div><span>D.C English Classes</span><small>Prévia do professor</small></div></div><div class="nav-label">Gestão</div><a class="nav-item" href="admin-home-calendar-preview.html">Visão geral</a><div class="nav-label">Ferramentas</div><button class="nav-item active" onclick="PortalYearEnd.storage()">Gerenciamento de armazenamento</button></aside><main class="main"><div class="box"><strong>Prévia isolada — somente dados fictícios.</strong><p>Teste a seleção e exclusão sem modificar arquivos reais. Para experimentar a remoção do PPT preparado, abra a <a href="admin-home-calendar-preview.html">Visão geral</a> e clique em Semana anterior.</p></div><div id="main-content"></div></main></div>
+<script>
+let currentStudent=null,currentView='storage';const renderNav=()=>{};
+const escapeHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let files=[
+ {id:'old-ppt',path:'00000000-0000-4000-8000-000000000001/requests/class_4.pptx',bytes:10800000,links:[],eligible:true,pending:false},
+ {id:'old-guide',path:'grammar/basico/Grammar_Guide_001_old_PT.pdf',bytes:4200000,links:[],eligible:true,pending:false},
+ {id:'active-guide',path:'grammar/basico/Grammar_Guide_001_PT.pdf',bytes:4200000,links:[],eligible:false,pending:false},
+ {id:'active-request',path:'00000000-0000-4000-8000-000000000001/requests/current.pptx',bytes:2000000,links:[],eligible:false,pending:false},
+ {id:'textbook',path:'grammar-books/Book.pdf',bytes:5000000,links:[],eligible:false,pending:false}
+];
+const sb={async rpc(name,args){
+ if(name==='portal_admin_storage_inventory')return {data:{buckets:[{bucket:'materiais',files:files.length,bytes:files.reduce((n,f)=>n+f.bytes,0)}],files,pending:files.filter(f=>f.pending)}};
+ if(name==='portal_admin_prepare_cleanup'){for(const item of args.p_objects){const f=files.find(f=>f.id===item.id&&f.path===item.path&&f.eligible);if(!f)return {error:{message:'Arquivo protegido'}};f.pending=true;}return {data:[]};}
+ if(name==='portal_admin_pending_cleanup')return {data:files.filter(f=>f.pending).map(f=>f.path)};
+ return {error:{message:'Operação não disponível na prévia'}};
+},storage:{from(){return {async remove(paths){files=files.filter(f=>!f.pending||!paths.includes(f.path));return {data:[]};}}}}};
+</script><script src="js/admin-year-end.js"></script><script>PortalYearEnd.storage();</script></body></html>
