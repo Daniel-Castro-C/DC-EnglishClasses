@@ -29,3 +29,21 @@ test('brand preview remains local; activation writes through confirmed admin RPC
  await window.PortalBrand.activate('2027');assert.equal(styles[0].href,'style-2027.css');assert.equal(calls[0][0],'portal_set_visual_identity');assert.equal(calls[0][1].p_confirm,true);
  await window.PortalBrand.activate('2026');assert.equal(styles[0].href,'style.css');
 });
+test('older orphan recovery checks all live references and guards new references against queued deletion',()=>{
+ const migration=fs.readFileSync('supabase-storage-orphans.sql','utf8');
+ assert.match(migration,/grammar\|grammar-books\|comunicados/);
+ assert.match(migration,/created_at < now\(\)-interval '24 hours'/);
+ assert.match(migration,/updated_at < now\(\)-interval '24 hours'/);
+ for(const table of ['resources','grammar_materials','material_requests','text_submissions'])assert.match(migration,new RegExp('not exists\\(select 1 from public\\.'+table));
+ for(const table of ['grammar_materials','material_requests','text_submissions'])assert.match(migration,new RegExp('create trigger [^\\n]+ on public\\.'+table));
+ assert.match(migration,/pg_advisory_xact_lock/);
+ assert.match(migration,/material_cleanup_queue q where q.path=p and q.finished_at is null/);
+ assert.doesNotMatch(migration,/delete from storage\.objects/i);
+});
+test('selection updates the live count and recomputes selected files before deletion',()=>{
+ const js=fs.readFileSync('js/admin-year-end.js','utf8');
+ assert.match(js,/function updateSelection\(\)/);
+ assert.match(js,/selected.delete\(el.dataset.yeFile\);updateSelection\(\)/);
+ assert.match(js,/onclick=async\(\)=>\{\s+const picked=pickedFiles\(\)/);
+ assert.match(js,/id\('ye-backup'\).checked=false/);
+});

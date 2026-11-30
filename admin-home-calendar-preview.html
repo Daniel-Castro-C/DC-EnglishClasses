@@ -48,6 +48,9 @@ const sb={from(){return {select(){return this},eq(_,id){this.id=id;return this},
 const previewPlans=new Map(),previewFiles=new Map();
 const previewPlan={subject_type:'student',subject_id:'marina',lesson_date:'2026-12-03',topic:'Managing different personalities',notes:'Debate e vocabulário sobre liderança.',ready:true,files:[],revision:1};
 previewPlans.set(crmPlanKey(previewPlan),previewPlan);
+const pastPlan={subject_type:'student',subject_id:'marina',lesson_date:'2026-11-26',topic:'Conversation practice',notes:'Preparação antiga demonstrativa.',ready:true,revision:1,files:[{path:'student/marina/2026-11-26/demo',name:'class_4.pptx',type:'ppt',size:10800000,mime:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}]};
+previewPlans.set(crmPlanKey(pastPlan),pastPlan);
+previewFiles.set(pastPlan.files[0].path,new Blob(['Arquivo demonstrativo — não é um PPT real.']));
 const previewPlanRepo={
  async list(start){return [...previewPlans.values()].filter(p=>p.lesson_date>=start&&p.lesson_date<=crmPlanShift(start,6));},
  async get(p){return previewPlans.get(crmPlanKey(p))||null;},
