@@ -244,11 +244,9 @@
     if (!s) return;
     if (!await portalConfirm('Excluir este texto' + (s.correction_file_path ? ' e o PDF da correção' : '') + '? O aluno não será notificado.')) return;
 
-    if (s.correction_file_path) {
-      await sb.storage.from(STORAGE_BUCKET).remove([s.correction_file_path]);
-    }
-    const { error } = await sb.from('text_submissions').delete().eq('id', id);
-    if (error) { portalAlert('Não foi possível excluir.'); console.error(error); return; }
+    const { data,error } = await sb.from('text_submissions').delete().eq('id', id).select('id').single();
+    if (error||!data) { portalAlert('Não foi possível excluir.'); console.error(error); return; }
+    await PortalYearEnd.flushDeletedFiles();
 
     await refreshPending();
     if (currentView === 'textos') await renderTextosView();
