@@ -81,7 +81,7 @@
    const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=safePart(filename,'Materiais')+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
    if(onSuccess)try{await onSuccess();}catch{};
    return true;
-  }catch(error){alert(error.message==='empty'?copy.empty:error.message==='too-large'?copy.large:copy.failed+(error.files?.length?' ('+error.files.length+')':''));return false;}
+  }catch(error){portalAlert(error.message==='empty'?copy.empty:error.message==='too-large'?copy.large:copy.failed+(error.files?.length?' ('+error.files.length+')':''));return false;}
   finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original;}
  }
  global.BulkMaterials={safePart,fileName,distinct,lessonEntries,grammarEntries,loadGrammar,buildZip,download,display};

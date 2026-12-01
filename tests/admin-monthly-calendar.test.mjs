@@ -141,7 +141,7 @@ test('individual and group daily status use the same select, with safe group att
 });
 function quickGroupFixture({registered=false,fail=false}={}){
  const {run,c}=setup(),calls=[],alerts=[];
- c.alert=msg=>alerts.push(msg);c.console={error(){}};
+ c.portalAlert=msg=>alerts.push(msg);c.console={error(){}};
  c.select={value:'done',dataset:{status:'mixed'},disabled:false,isConnected:true};
  c.sb={from(){return {select(){return this},in(){return this},eq(){return this},async limit(){return {data:registered?[{id:1}]:[]}}}},async rpc(name,args){calls.push({name,args:JSON.parse(JSON.stringify(args))});return fail?{error:Error('revision conflict')}:{data:1}}};
  c.currentView='turmas';

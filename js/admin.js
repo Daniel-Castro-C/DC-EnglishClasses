@@ -39,7 +39,7 @@ let quickLessonFiles = [];
   await syncThemeFromProfile(profile);
   document.getElementById('theme-toggle-container').innerHTML = buildThemeToggle(profile.id);
 
-  await Promise.all([PortalYearEnd.load(),loadStudents(),refreshPendingCounts(),ccLoadCloud().catch(error=>{console.error(error);alert('Não foi possível carregar o calendário do Supabase. As alterações do calendário estão bloqueadas até recarregar a página.');})]);
+  await Promise.all([PortalYearEnd.load(),loadStudents(),refreshPendingCounts(),ccLoadCloud().catch(error=>{console.error(error);portalAlert('Não foi possível carregar o calendário do Supabase. As alterações do calendário estão bloqueadas até recarregar a página.');})]);
   renderNav();
   const requestedStudent = new URLSearchParams(location.search).get('student');
   if (requestedStudent && students.some(s => s.id === requestedStudent)) await openStudent(requestedStudent);
@@ -198,12 +198,12 @@ async function openMissingLesson(studentId,date){
 function openTodayClassCall(studentId){
   const student = students.find(item => item.id === studentId);
   if (!student) {
-    alert('Aluno não encontrado.');
+    portalAlert('Aluno não encontrado.');
     return;
   }
   const url = (student.permanent_lesson_link || '').trim();
   if (!url) {
-    alert('Este aluno ainda não possui um link fixo de videochamada cadastrado.');
+    portalAlert('Este aluno ainda não possui um link fixo de videochamada cadastrado.');
     return;
   }
   try {
@@ -211,7 +211,7 @@ function openTodayClassCall(studentId){
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('Unsupported protocol');
     window.open(parsed.href, '_blank', 'noopener,noreferrer');
   } catch(error) {
-    alert('O link de videochamada cadastrado para este aluno é inválido.');
+    portalAlert('O link de videochamada cadastrado para este aluno é inválido.');
   }
 }
 
@@ -305,13 +305,13 @@ async function renderRecentAdminActivity(){
 }
 
 async function dismissReportPending(lessonId){
-  if (!confirm('Descartar esta pendência? A aula e os materiais serão mantidos. Esta pendência não aparecerá novamente na Home.')) return;
+  if (!await portalConfirm('Descartar esta pendência? A aula e os materiais serão mantidos. Esta pendência não aparecerá novamente na Home.')) return;
   const { error } = await sb.from('lessons')
     .update({ report_pending_dismissed: true })
     .eq('id', lessonId);
   if (error) {
     console.error('Não foi possível descartar a pendência:', error);
-    alert('Não foi possível descartar a pendência. Tente novamente.');
+    portalAlert('Não foi possível descartar a pendência. Tente novamente.');
     return;
   }
   if (currentView === 'home') await renderHome();
@@ -395,10 +395,10 @@ async function renderGrammarBookAdmin(message=''){
   try{const result=await action();if(root.isConnected)await renderGrammarBookAdmin(result);}
   catch(error){if(root.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';root.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
  };
- root.querySelector('#grammar-book-save').onclick=()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!confirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);return r.cleanup?'Livro cadastrado com sucesso.':'Livro publicado. Não foi possível remover a versão anterior do armazenamento.';});};
+ root.querySelector('#grammar-book-save').onclick=async()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!await portalConfirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);return r.cleanup?'Livro cadastrado com sucesso.':'Livro publicado. Não foi possível remover a versão anterior do armazenamento.';});};
  if(book){
   root.querySelector('#grammar-book-get').onclick=async()=>{try{const url=await GrammarBook.signedDownload(storage,book);GrammarBook.downloadFile(url,book.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
-  root.querySelector('#grammar-book-remove').onclick=()=>{if(confirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);return r.cleanup?'Livro removido.':'Livro removido do portal. Não foi possível excluir o arquivo do armazenamento.';});};
+  root.querySelector('#grammar-book-remove').onclick=async()=>{if(await portalConfirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);return r.cleanup?'Livro removido.':'Livro removido do portal. Não foi possível excluir o arquivo do armazenamento.';});};
  }
 }
 
@@ -407,12 +407,12 @@ async function setGuiasLock(locked){
     .update({ value: locked ? 'true' : 'false' })
     .eq('key', 'grammar_guides_locked');
 
-  if (error) { alert('Não foi possível atualizar o status.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível atualizar o status.'); console.error(error); return; }
   renderGuiasView();
 }
 
 function switchGuiasLevel(level){
-  if([...guiasBatchDrafts.values()].some(d=>d.busy))return alert('Aguarde o envio deste nível antes de trocar.');
+  if([...guiasBatchDrafts.values()].some(d=>d.busy))return portalAlert('Aguarde o envio deste nível antes de trocar.');
   guiasCurrentLevel = level;
   renderGuiasView();
 }
@@ -465,7 +465,7 @@ function renderGrammarBatch(){
  root.querySelectorAll('[data-grammar-pair]').forEach(el=>el.onchange=()=>{const row=draft.rows[Number(el.dataset.grammarPair)];row.english=el.value===''?null:GrammarBatch.fileKey(draft.english[Number(el.value)]);renderGrammarBatch();});
  root.querySelectorAll('[data-grammar-remove]').forEach(el=>el.onclick=()=>{draft.rows.splice(Number(el.dataset.grammarRemove),1);renderGrammarBatch();});
  root.querySelectorAll('[data-grammar-remove-en]').forEach(el=>el.onclick=()=>{draft.english.splice(Number(el.dataset.grammarRemoveEn),1);renderGrammarBatch();});
- root.querySelector('#grammar-batch-clear').onclick=()=>{if(confirm('Limpar os arquivos e títulos ainda não enviados?')){guiasBatchDrafts.set(draft.level,GrammarBatch.newDraft(draft.level));renderGrammarBatch();}};
+ root.querySelector('#grammar-batch-clear').onclick=async()=>{if(await portalConfirm('Limpar os arquivos e títulos ainda não enviados?')){guiasBatchDrafts.set(draft.level,GrammarBatch.newDraft(draft.level));renderGrammarBatch();}};
  root.querySelector('#grammar-batch-save').onclick=()=>uploadGrammarBatch(draft);
 }
 async function uploadGrammarBatch(draft){
@@ -547,20 +547,20 @@ async function saveYoutubeLink(id){
   const input = document.getElementById(`yt-input-${id}`);
   const val = input.value.trim();
   const { error } = await sb.from('grammar_materials').update({ youtube_link: val || null }).eq('id', id);
-  if (error) { alert('Não foi possível salvar o link.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível salvar o link.'); console.error(error); return; }
   await renderGuiasLevelContent();
 }
 
 async function toggleVideoVisible(id, newVal){
   const { error } = await sb.from('grammar_materials').update({ video_visible: newVal === 'true' || newVal === true }).eq('id', id);
-  if (error) { alert('Não foi possível atualizar.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível atualizar.'); console.error(error); return; }
   await renderGuiasLevelContent();
 }
 
 async function deleteGrammarMaterial(id){
-  if (!confirm('Excluir este material?')) return;
+  if (!await portalConfirm('Excluir este material?')) return;
   const { error } = await sb.from('grammar_materials').delete().eq('id', id);
-  if (error) { alert('Não foi possível excluir.'); return; }
+  if (error) { portalAlert('Não foi possível excluir.'); return; }
   await renderGuiasLevelContent();
 }
 
@@ -650,7 +650,7 @@ async function sendBroadcast(){
   const testRecipient = recipients.find(s => s.is_test_profile);
   if (testRecipient) testRecipient.email = TEACHER_TEST_EMAIL;
 
-  if (!confirm(`Enviar este comunicado para ${recipients.length} destinatário(s)?${testRecipient ? '\\nPerfil de teste: ' + TEACHER_TEST_EMAIL : ''}`)) return;
+  if (!await portalConfirm(`Enviar este comunicado para ${recipients.length} destinatário(s)?${testRecipient ? '\\nPerfil de teste: ' + TEACHER_TEST_EMAIL : ''}`)) return;
 
   const btn = document.getElementById('broadcast-btn');
   btn.disabled = true;
@@ -1028,19 +1028,19 @@ function danielModuleRowHtml(q){
 
 async function answerQuestionModule(questionId, subject, studentId){
   const answer = document.getElementById(`answer-${questionId}`).value.trim();
-  if (!answer) { alert('Escreva uma resposta antes de enviar.'); return; }
+  if (!answer) { portalAlert('Escreva uma resposta antes de enviar.'); return; }
 
   const { error } = await sb.from('daniel_questions')
     .update({ answer, answered_at: new Date().toISOString() })
     .eq('id', questionId);
 
-  if (error) { alert('Não foi possível salvar a resposta.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível salvar a resposta.'); console.error(error); return; }
 
   // Avisa o aluno dentro do próprio portal (sininho ao lado de "Pergunte ao Daniel")
   try { await sb.from('notifications').insert({ student_id: studentId, type: 'daniel_answered' }); } catch (e) { console.error('Erro ao criar notificação:', e); }
 
   if (teacherTestProfile && studentId === teacherTestProfile.id) {
-    alert('Resposta salva. A notificação está disponível no modo aluno de teste.');
+    portalAlert('Resposta salva. A notificação está disponível no modo aluno de teste.');
     renderDanielModuleList();
     await refreshPendingCounts();
     renderNav();
@@ -1056,9 +1056,9 @@ async function answerQuestionModule(questionId, subject, studentId){
       `Sua pergunta sobre ${subject} foi respondida`
     );
     if (!emailResult.ok) {
-      alert('Resposta salva, mas não foi possível enviar o e-mail avisando o aluno.');
+      portalAlert('Resposta salva, mas não foi possível enviar o e-mail avisando o aluno.');
     } else {
-      alert('Resposta enviada ao aluno!');
+      portalAlert('Resposta enviada ao aluno!');
     }
   }
 
@@ -1069,19 +1069,19 @@ async function answerQuestionModule(questionId, subject, studentId){
 
 async function updateAnswerNoEmail(questionId){
   const answer = document.getElementById(`answer-${questionId}`).value.trim();
-  if (!answer) { alert('A resposta não pode ficar vazia.'); return; }
+  if (!answer) { portalAlert('A resposta não pode ficar vazia.'); return; }
 
   const { error } = await sb.from('daniel_questions').update({ answer }).eq('id', questionId);
-  if (error) { alert('Não foi possível salvar a alteração.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível salvar a alteração.'); console.error(error); return; }
 
   renderDanielModuleList();
 }
 
 async function deleteQuestionByAdmin(questionId){
-  if (!confirm('Excluir esta pergunta? O aluno não será notificado.')) return;
+  if (!await portalConfirm('Excluir esta pergunta? O aluno não será notificado.')) return;
 
   const { error } = await sb.from('daniel_questions').delete().eq('id', questionId);
-  if (error) { alert('Não foi possível excluir.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível excluir.'); console.error(error); return; }
 
   renderDanielModuleList();
   await refreshPendingCounts();
@@ -1172,9 +1172,9 @@ async function renderPedidosTab(){
 }
 
 async function deleteMaterialRequest(id){
-  if (!confirm('Excluir este pedido de material?')) return;
+  if (!await portalConfirm('Excluir este pedido de material?')) return;
   const { error } = await sb.from('material_requests').delete().eq('id', id);
-  if (error) { alert('Não foi possível excluir.'); return; }
+  if (error) { portalAlert('Não foi possível excluir.'); return; }
   renderPedidosTab();
   await refreshPendingCounts();
   renderNav();
@@ -1183,14 +1183,14 @@ async function deleteMaterialRequest(id){
 async function downloadRequestFile(filePath){
   const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
   const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
-  if (error || !data) { alert('Não foi possível baixar este arquivo.'); return; }
+  if (error || !data) { portalAlert('Não foi possível baixar este arquivo.'); return; }
   window.location.href = data.signedUrl;
 }
 
 async function downloadLessonResource(filePath){
   const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
   const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
-  if (error || !data) { alert('Não foi possível baixar este arquivo.'); return; }
+  if (error || !data) { portalAlert('Não foi possível baixar este arquivo.'); return; }
   window.location.href = data.signedUrl;
 }
 
@@ -1376,7 +1376,7 @@ function addResourceRow(){
 
 async function uploadResources(){
   const lessonId = document.getElementById('resource-lesson').value;
-  if (!lessonId) { alert('Cadastre uma aula antes de enviar materiais.'); return; }
+  if (!lessonId) { portalAlert('Cadastre uma aula antes de enviar materiais.'); return; }
 
   const lesson = currentLessons.find(l => l.id === lessonId);
   const lessonTitle = lesson ? lesson.title : 'Aula';
@@ -1395,7 +1395,7 @@ async function uploadResources(){
     });
   }
 
-  if (rowsToUpload.length === 0) { alert('Escolha ao menos um arquivo para enviar.'); return; }
+  if (rowsToUpload.length === 0) { portalAlert('Escolha ao menos um arquivo para enviar.'); return; }
 
   const btn = document.getElementById('upload-btn');
   const feedbackEl = document.getElementById('upload-feedback');
@@ -1465,7 +1465,7 @@ async function uploadStudentAvatar(e){
     .from(AVATARS_BUCKET)
     .upload(filePath, file, { upsert: true });
 
-  if (uploadError) { alert('Não foi possível enviar a foto.'); return; }
+  if (uploadError) { portalAlert('Não foi possível enviar a foto.'); return; }
 
   const { data: urlData } = sb.storage.from(AVATARS_BUCKET).getPublicUrl(filePath);
   const publicUrl = urlData.publicUrl + '?t=' + Date.now();
@@ -1474,7 +1474,7 @@ async function uploadStudentAvatar(e){
     .update({ avatar_url: publicUrl })
     .eq('id', currentStudent.id);
 
-  if (updateError) { alert('Foto enviada, mas não foi possível salvar.'); return; }
+  if (updateError) { portalAlert('Foto enviada, mas não foi possível salvar.'); return; }
 
   currentStudent.avatar_url = publicUrl;
   const idx = students.findIndex(s => s.id === currentStudent.id);
@@ -1483,22 +1483,23 @@ async function uploadStudentAvatar(e){
 }
 
 async function notifyStudentAboutLesson(){
-  if (currentStudent && currentStudent.is_test_profile) return;
-  const confirmed = confirm(
-    `Enviar e-mail para ${currentStudent.email} avisando que os dados da última aula estão disponíveis?`
+  const student=currentStudent;
+  if (!student || student.is_test_profile) return;
+  const confirmed = await portalConfirm(
+    `Enviar e-mail para ${student.email} avisando que os dados da última aula estão disponíveis?`
   );
   if (!confirmed) return;
 
   const result = await sendLessonNotification(
-    currentStudent.email,
-    currentStudent.full_name,
+    student.email,
+    student.full_name,
     'Os dados da sua última aula já estão disponíveis no portal!'
   );
 
   if (result.ok) {
-    alert('E-mail enviado com sucesso!');
+    portalAlert('E-mail enviado com sucesso!');
   } else {
-    alert('Não foi possível enviar o e-mail. Verifique a configuração do EmailJS.');
+    portalAlert('Não foi possível enviar o e-mail. Verifique a configuração do EmailJS.');
   }
 }
 
@@ -1506,7 +1507,7 @@ async function saveStudentLink(){
   if (currentStudent && currentStudent.is_test_profile) return;
   const link = document.getElementById('student-link-input').value.trim();
   const { error } = await sb.from('profiles').update({ permanent_lesson_link: link }).eq('id', currentStudent.id);
-  if (error) { alert('Não foi possível salvar o link.'); return; }
+  if (error) { portalAlert('Não foi possível salvar o link.'); return; }
   currentStudent.permanent_lesson_link = link;
   const idx = students.findIndex(s => s.id === currentStudent.id);
   if (idx >= 0) students[idx].permanent_lesson_link = link;
@@ -1525,7 +1526,7 @@ async function saveStudentSchedule(){
     .update({ lesson_weekday, lesson_time })
     .eq('id', currentStudent.id);
 
-  if (error) { alert('Não foi possível salvar o dia/horário.'); console.error(error); return; }
+  if (error) { portalAlert('Não foi possível salvar o dia/horário.'); console.error(error); return; }
 
   currentStudent.lesson_weekday = lesson_weekday;
   currentStudent.lesson_time = lesson_time;
@@ -1534,7 +1535,7 @@ async function saveStudentSchedule(){
 
   sortStudentsBySchedule();
   renderNav();
-  alert('Dia e horário salvos!');
+  portalAlert('Dia e horário salvos!');
 }
 
 function enableLinkEditing(){
@@ -1553,7 +1554,7 @@ function openStudentLink(){
 function generatePasswordSQL(){
   if (currentStudent && currentStudent.is_test_profile) return;
   const pass = document.getElementById('student-newpass-input').value;
-  if (pass.length < 6) { alert('Digite uma senha com pelo menos 6 caracteres.'); return; }
+  if (pass.length < 6) { portalAlert('Digite uma senha com pelo menos 6 caracteres.'); return; }
 
   const sql = `update auth.users set encrypted_password = crypt('${pass.replace(/'/g,"''")}', gen_salt('bf')), email_confirmed_at = now() where email = '${currentStudent.email.replace(/'/g,"''")}';`;
 
@@ -1576,7 +1577,7 @@ async function saveStudentName(){
   if (currentStudent && currentStudent.is_test_profile) return;
   const name = document.getElementById('student-name-input').value.trim();
   const { error } = await sb.from('profiles').update({ full_name: name }).eq('id', currentStudent.id);
-  if (error) { alert('Não foi possível salvar o nome.'); return; }
+  if (error) { portalAlert('Não foi possível salvar o nome.'); return; }
   currentStudent.full_name = name;
   const idx = students.findIndex(s => s.id === currentStudent.id);
   if (idx >= 0) students[idx].full_name = name;
@@ -1600,10 +1601,10 @@ async function createLesson(){
   }
 
   const studentId = currentStudent.id;
-  if(ccHasDirtyForMember(studentId)){alert('Salve o calendário antes de cadastrar aulas.');return;}
+  if(ccHasDirtyForMember(studentId)){portalAlert('Salve o calendário antes de cadastrar aulas.');return;}
   const calendarEvent=date&&ccData(currentStudent).events[date];
-  if(date&&ccGroupForDate(studentId,date)){alert('Esta aula pertence à turma. Cadastre os materiais pelo painel de turmas.');return;}
-  if(calendarEvent&&(calendarEvent.skip||calendarEvent.status==='rescheduled')){alert('Esta data foi excluída ou reagendada no calendário. Escolha a data correta.');return;}
+  if(date&&ccGroupForDate(studentId,date)){portalAlert('Esta aula pertence à turma. Cadastre os materiais pelo painel de turmas.');return;}
+  if(calendarEvent&&(calendarEvent.skip||calendarEvent.status==='rescheduled')){portalAlert('Esta data foi excluída ou reagendada no calendário. Escolha a data correta.');return;}
   btn.disabled = true;
   btn.textContent = 'Salvando aula...';
 
@@ -1671,9 +1672,9 @@ async function createLesson(){
 }
 
 async function deleteLesson(lessonId){
-  if (!confirm('Excluir esta aula e todos os materiais dela?')) return;
+  if (!await portalConfirm('Excluir esta aula e todos os materiais dela?')) return;
   const { error } = await sb.from('lessons').delete().eq('id', lessonId);
-  if (error) { alert('Não foi possível excluir.'); return; }
+  if (error) { portalAlert('Não foi possível excluir.'); return; }
   await loadLessonsFor(currentStudent.id);
   renderStudentDetail();
 }
@@ -1768,9 +1769,9 @@ async function removeUnreferencedLessonFile(path){
 }
 async function deleteResource(resourceId, filePath){
  const shared=filePath.startsWith('turmas/');
- if(!confirm(shared?'Excluir este material somente da aula deste aluno? O material dos demais será preservado.':'Excluir este material?'))return;
+ if(!await portalConfirm(shared?'Excluir este material somente da aula deste aluno? O material dos demais será preservado.':'Excluir este material?'))return;
  const {data,error}=await sb.from('resources').delete().eq('id',resourceId).eq('file_path',filePath).select('id').single();
- if(error||!data){alert('Não foi possível excluir o vínculo. Atualize a página e tente novamente.');return;}
+ if(error||!data){portalAlert('Não foi possível excluir o vínculo. Atualize a página e tente novamente.');return;}
  await removeUnreferencedLessonFile(filePath);
  await loadLessonsFor(currentStudent.id);
  renderStudentDetail();

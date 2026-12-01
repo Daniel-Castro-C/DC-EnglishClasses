@@ -56,5 +56,5 @@ test('previewing is independent of activation and restoring the current theme',(
 test('demo page never connects to live backend or persists state',()=>{
  const code=['admin-year-end-preview.html','js/year-end-preview-ui.js','js/year-end-preview-model.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
  assert.doesNotMatch(code,/supabase-js|supabaseClient|localStorage|sessionStorage|fetch\(|\.rpc\(|\.storage\.from\(/);
- assert.match(code,/logo-reversa\.svg/);assert.match(code,/confirm\(/);
+ assert.match(code,/logo-reversa\.svg/);assert.match(code,/portalConfirm\(/);
 });

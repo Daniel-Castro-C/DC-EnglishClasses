@@ -11,13 +11,13 @@ function homeLessonCallCopy(days,lang){
   if(days===null)return en?'No upcoming lesson scheduled':'Nenhuma próxima aula agendada';
   return en?'Your online lesson':'Sua aula online';
 }
-function homeOpenLessonCall(button){
+async function homeOpenLessonCall(button){
   const en=button.dataset.lang==='en',demo=button.dataset.demo==='true';
   if(button.dataset.today!=='true'){
     const message=button.dataset.unknown==='true'?(en?'We could not check today’s schedule. Start the call anyway?':'Não foi possível confirmar se há aula hoje. Deseja iniciar a chamada mesmo assim?'):(en?'No lesson is scheduled for today. Do you want to start the call anyway?':'Não há aula agendada para hoje. Deseja iniciar a chamada mesmo assim?');
-    if(!confirm(message))return;
+    if(!await portalConfirm(message))return;
   }
-  if(demo){alert(en?'Example button: no real video call is opened in test mode.':'Botão demonstrativo: nenhuma videochamada real é aberta no modo de teste.');return;}
+  if(demo){portalAlert(en?'Example button: no real video call is opened in test mode.':'Botão demonstrativo: nenhuma videochamada real é aberta no modo de teste.');return;}
   const url=homeLessonCallUrl(button.dataset.callUrl);
   if(url)window.open(url,'_blank','noopener,noreferrer');
 }

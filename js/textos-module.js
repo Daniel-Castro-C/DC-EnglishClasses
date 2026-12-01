@@ -167,7 +167,7 @@
         setTimeout(() => { btn.textContent = old; }, 1500);
       }
     } catch (e) {
-      alert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.');
+      portalAlert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.');
     }
   };
 
@@ -188,7 +188,7 @@
     if (!/\.pdf$/i.test(file.name)) { setFb(id, 'Envie a correção em PDF (no HTML da correção, use “Salvar como PDF”).', false); return; }
 
     const name = studentLabel(s);
-    if (!confirm(`Enviar a correção para ${name}? O aluno será avisado no portal e por e-mail.`)) return;
+    if (!await portalConfirm(`Enviar a correção para ${name}? O aluno será avisado no portal e por e-mail.`)) return;
 
     const btn = document.getElementById('txt-send-' + id);
     btn.disabled = true;
@@ -233,7 +233,7 @@
       emailOk = result.ok;
     }
 
-    if (!emailOk) alert('Correção enviada e aluno avisado no portal, mas não foi possível enviar o e-mail.');
+    if (!emailOk) portalAlert('Correção enviada e aluno avisado no portal, mas não foi possível enviar o e-mail.');
 
     await refreshPending();
     if (currentView === 'textos') await renderTextosView();
@@ -242,13 +242,13 @@
   window.deleteTexto = async function (id) {
     const s = cache[id];
     if (!s) return;
-    if (!confirm('Excluir este texto' + (s.correction_file_path ? ' e o PDF da correção' : '') + '? O aluno não será notificado.')) return;
+    if (!await portalConfirm('Excluir este texto' + (s.correction_file_path ? ' e o PDF da correção' : '') + '? O aluno não será notificado.')) return;
 
     if (s.correction_file_path) {
       await sb.storage.from(STORAGE_BUCKET).remove([s.correction_file_path]);
     }
     const { error } = await sb.from('text_submissions').delete().eq('id', id);
-    if (error) { alert('Não foi possível excluir.'); console.error(error); return; }
+    if (error) { portalAlert('Não foi possível excluir.'); console.error(error); return; }
 
     await refreshPending();
     if (currentView === 'textos') await renderTextosView();

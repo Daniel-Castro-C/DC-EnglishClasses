@@ -19,7 +19,7 @@ async function crmLoadRetrospective(){
 }
 async function crmPublishRetrospective(button,publish){
  const student=currentStudent,year=Number(button.dataset.reviewYear),msg=document.getElementById('crm-review-message');
- if(!student||student.is_test_profile||button.disabled||!Number.isInteger(year)||!confirm((publish?'Publicar':'Retirar')+' a retrospectiva de '+year+' para este aluno?'))return;
+ if(!student||student.is_test_profile||button.disabled||!Number.isInteger(year)||!await portalConfirm((publish?'Publicar':'Retirar')+' a retrospectiva de '+year+' para este aluno?'))return;
  button.disabled=true;
  try{
   const {error}=await sb.rpc('admin_publish_retrospective',{p_student:student.id,p_year:year,p_publish:publish});

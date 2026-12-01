@@ -63,7 +63,7 @@ async function enterStudentTestMode(){
   if (error || !user) { window.location.href = 'index.html'; return; }
   const profile = await getMyProfile(user.id);
   if (!profile || profile.role !== 'admin') {
-    alert('Apenas professores administradores podem usar o modo de teste.');
+    portalAlert('Apenas professores administradores podem usar o modo de teste.');
     return;
   }
   try {
@@ -71,7 +71,7 @@ async function enterStudentTestMode(){
     sessionStorage.setItem('dc_teacher_test_previous_theme', localStorage.getItem('portal_theme') ?? '__unset__');
     sessionStorage.setItem(TEACHER_TEST_SESSION_KEY, user.id);
   } catch (e) {
-    alert('O navegador bloqueou a sessão de testes. Ative o armazenamento da sessão para usar este recurso.');
+    portalAlert('O navegador bloqueou a sessão de testes. Ative o armazenamento da sessão para usar este recurso.');
     return;
   }
   window.location.href = 'home.html';
@@ -907,10 +907,10 @@ function isPdfPath(path){
 async function previewFile(filePath){
   try {
     const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10);
-    if (error || !data) { alert(t('download_error_alert')); return; }
+    if (error || !data) { portalAlert(t('download_error_alert')); return; }
     window.open(data.signedUrl, '_blank');
   } catch (e) {
-    alert(t('download_error_alert'));
+    portalAlert(t('download_error_alert'));
   }
 }
    document.write('<script src="js/recursos-module.js"><\/script>');

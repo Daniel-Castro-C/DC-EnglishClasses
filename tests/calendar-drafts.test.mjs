@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import vm from 'node:vm';
 const code=readFileSync('js/admin-calendar-test.js','utf8')+'\n'+readFileSync('js/admin-turmas-preview.js','utf8');
 function setup({group=false}={}){
- const c=vm.createContext({console,window:{addEventListener(){}},document:{getElementById(){return null}},escapeHtml:v=>String(v),alert(){},confirm:()=>true,formatDate:d=>d,students:[{id:'s1',full_name:'One',lesson_weekday:1,lesson_time:'18:00'},{id:'s2',full_name:'Two',lesson_weekday:1,lesson_time:'18:00'}],currentLessons:[],currentLessonsReady:true,currentView:group?'turmas':'student',currentTab:'calendario',localStorage:{getItem(){return null},setItem(){}},currentStudent:null,crmRegisteredDates:new Set(),adminToday:()=>({date:'2026-11-23'})});
+ const c=vm.createContext({console,window:{addEventListener(){}},document:{getElementById(){return null}},escapeHtml:v=>String(v),portalAlert(){},portalConfirm:()=>true,formatDate:d=>d,students:[{id:'s1',full_name:'One',lesson_weekday:1,lesson_time:'18:00'},{id:'s2',full_name:'Two',lesson_weekday:1,lesson_time:'18:00'}],currentLessons:[],currentLessonsReady:true,currentView:group?'turmas':'student',currentTab:'calendario',localStorage:{getItem(){return null},setItem(){}},currentStudent:null,crmRegisteredDates:new Set(),adminToday:()=>({date:'2026-11-23'})});
  vm.runInContext(code,c);
  vm.runInContext(`
  currentStudent=students[0];
@@ -356,7 +356,7 @@ test('automatic numbering is a compact checkbox immediately after the editable t
  assert.match(css,/\.cc-lesson-number-toggle input\[type="checkbox"\]\{[^}]*width:15px;height:15px/);
 });
 
-test('both calendar contexts share a responsive grid for habitual schedule and changes',()=>{
+test('both calendar contexts share a responsive grid for habitual schedule and changes',async()=>{
  const markup=readFileSync('js/admin-calendar-test.js','utf8');
  const css=readFileSync('admin-crm.css','utf8');
  assert.match(markup,/<div class="cc-schedule-grid"><section class="box cc-schedule-card cc-schedule-base"><h3>Horário habitual<\/h3>/);
@@ -373,7 +373,7 @@ for(const group of [false,true])test((group?'group':'individual')+': registered 
  const html=run("ccLessonForm(ctx,draft,ccSelected,ccDateState(ctx,draft,ccSelected))");
  assert.match(html,/>Editar aula<\/button>/);assert.match(html,/>Excluir aula<\/button>/);
  assert.match(html,/<div class="cc-lesson-header"><div class="cc-lesson-summary">[\s\S]*?Class #1[\s\S]*?<div class="cc-lesson-actions">[\s\S]*?Editar aula[\s\S]*?Excluir aula[\s\S]*?<h4>Materiais da aula<\/h4>/);
- run("ccStageLessonDelete()");
+ await run("ccStageLessonDelete()");
  assert.equal(ctx.calls.length,0);
  assert.equal(run("ccLessonMap(ctx).get(ccSelected).deleteIds.join(',')"),group?'one,two':'one');
  assert.match(run("ccLessonForm(ctx,draft,ccSelected,ccDateState(ctx,draft,ccSelected))"),/Desfazer exclusão/);
@@ -381,7 +381,7 @@ for(const group of [false,true])test((group?'group':'individual')+': registered 
  assert.equal(run("ccDateState(ctx,draft,'2026-11-30').status"),'planned');
  run("ccUndoLessonDelete()");assert.equal(run("ccLessonMap(ctx).size"),0);
  assert.equal(run("ccDateState(ctx,draft,ccSelected).rows[0].status"),'done');
- run("ccStageLessonDelete();ccValidateLessonDrafts(ctx,draft);ccRender=()=>{};ccLoadCloud=async()=>{};tgLoad=async()=>{};loadLessonsFor=async()=>{};");
+ await run("ccStageLessonDelete()");run("ccValidateLessonDrafts(ctx,draft);ccRender=()=>{};ccLoadCloud=async()=>{};tgLoad=async()=>{};loadLessonsFor=async()=>{};");
  await run("ccSaveAll()");
  assert.equal(ctx.calls.length,1);
  assert.equal(ctx.calls[0].name,'portal_calendar_save_with_deletions');
@@ -409,7 +409,7 @@ test('delete RPC checks administrative authorization and exact lesson IDs before
 test('atomic lesson deletion failure leaves original calendar and deletion draft intact',async()=>{
  const {run,ctx}=setupUnified();
  ctx.sb={from:()=>({select(){return this},in(){return this},async limit(){return {data:[]}}}),rpc:async()=>({error:new Error('revision conflict')})};
- run("currentLessons.push({id:'one',student_id:'s1',lesson_date:'2026-11-23',title:'Class #1'});ctx=ccContext();ccSelected='2026-11-23';ccEditor=()=>{};ccStageLessonDelete();");
+ run("currentLessons.push({id:'one',student_id:'s1',lesson_date:'2026-11-23',title:'Class #1'});ctx=ccContext();ccSelected='2026-11-23';ccEditor=()=>{};");await run("ccStageLessonDelete()");
  await run("ccSaveAll()");
  assert.equal(run("ccLessonMap(ctx).size"),1);
  assert.equal(run("ccDrafts.get(ctx.key).dirty"),true);
@@ -417,9 +417,9 @@ test('atomic lesson deletion failure leaves original calendar and deletion draft
  run("ccUndoLessonDelete()");
  assert.equal(run("ccDateState(ctx,ccDraft(ctx),'2026-11-23').status"),'done');
 });
-test('prospective deletion removes manual completion and writes an exception without changing other dates',()=>{
+test('prospective deletion removes manual completion and writes an exception without changing other dates',async()=>{
  const {run}=setupUnified();
- run("currentLessons.push({id:'one',student_id:'s1',lesson_date:'2026-11-23',title:'Class #1'});ctx=ccContext();ccSelected='2026-11-23';draft.payloads.s1.events[ccSelected]={status:'done'};draft.payloads.s1.events['2026-11-30']={status:'planned'};ccEditor=()=>{};ccStageLessonDelete();var projected=ccProjectLessonDeletions(ctx,draft);");
+ run("currentLessons.push({id:'one',student_id:'s1',lesson_date:'2026-11-23',title:'Class #1'});ctx=ccContext();ccSelected='2026-11-23';draft.payloads.s1.events[ccSelected]={status:'done'};draft.payloads.s1.events['2026-11-30']={status:'planned'};ccEditor=()=>{};");await run("ccStageLessonDelete()");run("var projected=ccProjectLessonDeletions(ctx,draft);");
  assert.equal(run("projected.payloads.s1.events['2026-11-23'].skip"),true);
  assert.equal(run("ccManualDoneDates(projected.payloads.s1).length"),0);
  assert.equal(run("projected.payloads.s1.events['2026-11-30'].status"),'planned');
@@ -436,11 +436,11 @@ test('deletion SQL wraps exact scoped deletion and revision-checked calendar sav
 
 test('isolated demo persists deletion and mirrors an empty group date into both individual calendars',async()=>{
  const {randomUUID}=await import('node:crypto');
- const c=vm.createContext({console,crypto:{randomUUID},window:{addEventListener(){}},document:{getElementById(){return null}},alert(){},confirm:()=>true});
+ const c=vm.createContext({console,crypto:{randomUUID},window:{addEventListener(){}},document:{getElementById(){return null}},portalAlert(){},portalConfirm:()=>true});
  vm.runInContext(code+'\n'+lessonCode+'\n'+readFileSync('js/calendar-preview-demo.js','utf8').replace('(async()=>{await ccLoadCloud();demoSelect(false)})();',''),c);
  const run=s=>vm.runInContext(s,c);
  await run("ccLoadCloud();");
- run("ccRender=()=>{};ccEditor=()=>{};ccRefreshGrid=()=>{};tgGroups=[demoGroup];tgSelected=demoGroup;currentView='turmas';tgTab='calendar';demoRefresh();ccSelected='2026-11-19';ccStageLessonDelete();");
+ run("ccRender=()=>{};ccEditor=()=>{};ccRefreshGrid=()=>{};tgGroups=[demoGroup];tgSelected=demoGroup;currentView='turmas';tgTab='calendar';demoRefresh();ccSelected='2026-11-19';");await run("ccStageLessonDelete()");
  await run("ccSaveAll()");
  assert.equal(run("demoLessons.filter(l=>l.group_id===demoGroup.id&&l.lesson_date==='2026-11-19').length"),0);
  assert.equal(run("ccDateState(ccContext(),ccDraft(),'2026-11-19').status"),'');
@@ -450,7 +450,7 @@ test('isolated demo persists deletion and mirrors an empty group date into both 
   assert.equal(run("ccRead(currentStudent.id).events['2026-11-19'].skip"),true);
   assert.equal(run("ccDateState(ccContext(),ccDraft(),'2026-11-19').status"),'');
  }
- run("currentStudent=students[0];demoRefresh();ccSelected='2026-11-19';ccStageLessonDelete();");
+ run("currentStudent=students[0];demoRefresh();ccSelected='2026-11-19';");await run("ccStageLessonDelete()");
  await run("ccSaveAll()");
  assert.equal(run("demoLessons.filter(l=>l.student_id==='demo-1'&&l.lesson_date==='2026-11-19').length"),0);
  assert.equal(run("ccDateState(ccContext(),ccDraft(),'2026-11-19').status"),'');
@@ -850,13 +850,13 @@ for(const group of [false,true])test((group?'group':'individual')+': select orig
  run("ctx.lessons.push(...ctx.members.map(s=>({id:'lesson-'+s.id,student_id:s.id,group_id:ctx.group?.id||null,lesson_date:'2026-11-23',title:'Class #4',calendar_status:'done',resources:[{id:'resource-'+s.id}]})));if(!ctx.group)currentLessons=ctx.lessons;ccSelected='2026-11-23';ccEditor=()=>{};ccRefreshGrid=()=>{};ccRender=()=>{};loadLessonsFor=async()=>{};ccLoadCloud=async()=>{};tgLoad=async()=>{}");
  const fields={'cc-registered-status':{value:'replacement_done',dataset:{}},'cc-registered-source':{},'cc-registered-move':{},'cc-registered-original':{value:''},'cc-save-all':{disabled:true},'cc-discard':{disabled:true}};
  ctx.document.getElementById=id=>fields[id]||null;
- ctx.alert=message=>{throw Error(message)};
+ ctx.portalAlert=message=>{throw Error(message)};
  ctx.calls=[];ctx.sb={from:()=>({select(){return this},in(){return this},async limit(){return {data:[]}}}),async rpc(name,args){ctx.calls.push({name,args});return {data:3}}};
  run("ccRegisteredStatusFields()");
  assert.equal(fields['cc-save-all'].disabled,false);
  assert.equal(run("draft.dirty"),false);
  // Saving without choosing an original is blocked, while the UI remains editable.
- const alerts=[];ctx.alert=m=>alerts.push(m);
+ const alerts=[];ctx.portalAlert=m=>alerts.push(m);
  await run("ccSaveAll()");
  assert.match(alerts[0],/Selecione a falta original/);
  assert.equal(ctx.calls.length,0);assert.equal(run("ccRegisteredInputPending()"),true);
@@ -879,7 +879,7 @@ test('registered lesson reschedule stays pending until the full valid date is su
  run("ctx.lessons.push({id:'registered',student_id:'s1',lesson_date:'2026-11-23',calendar_status:'done'});currentLessons=ctx.lessons;ccSelected='2026-11-23';ccEditor=()=>{};ccRefreshGrid=()=>{}");
  const fields={'cc-registered-status':{value:'rescheduled',dataset:{}},'cc-registered-source':{},'cc-registered-move':{},'cc-registered-to':{value:'0002-11-24',validity:{valid:false}},'cc-save-all':{},'cc-discard':{}};
  ctx.document.getElementById=id=>fields[id]||null;
- const alerts=[];ctx.alert=m=>alerts.push(m);
+ const alerts=[];ctx.portalAlert=m=>alerts.push(m);
  run("ccRegisteredStatusFields()");
  assert.equal(run("ccFinishInput()"),false);assert.equal(run("draft.dirty"),false);
  fields['cc-registered-to'].value='2026-11-24';fields['cc-registered-to'].validity.valid=true;

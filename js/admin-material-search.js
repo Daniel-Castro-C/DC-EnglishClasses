@@ -11,10 +11,10 @@ async function crmRenderMaterialSearch(root,profiles,studentId,loadRows,openLess
  target.value=byId.has(studentId)?studentId:'';
  let all=[],page=0,loaded=false;const pageSize=25;
  const zipButton=root.querySelector('#crm-download-all');
- if(zipButton&&typeof BulkMaterials!=='undefined')zipButton.onclick=()=>{
+ if(zipButton&&typeof BulkMaterials!=='undefined')zipButton.onclick=async()=>{
   if(!loaded)return;
   const id=target.value,student=byId.get(id),names=Object.fromEntries([...byId].map(([key,s])=>[key,s.full_name||s.email]));
-  if(!id&&!confirm('Baixar os materiais de todos os alunos, incluindo relatórios individuais? Guarde o ZIP em um local seguro.'))return;
+  if(!id&&!await portalConfirm('Baixar os materiais de todos os alunos, incluindo relatórios individuais? Guarde o ZIP em um local seguro.'))return;
   return BulkMaterials.download(zipButton,BulkMaterials.lessonEntries(all.filter(l=>byId.has(l.student_id)),{studentId:id||undefined,studentNames:id?undefined:names}),student?'Materiais - '+(student.full_name||student.email):'Materiais - Todos os alunos',{storage:sb.storage.from(STORAGE_BUCKET)});
  };
 
