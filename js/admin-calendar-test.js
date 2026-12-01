@@ -590,6 +590,7 @@ async function ccSaveAll(){
   ccDrafts.delete(ctx.key);ccActiveKey='';
   let lessonError=null;
   try{if(typeof ccFlushLessons==='function')await ccFlushLessons(ctx,d);}catch(e){lessonError=e;console.error(e);}
+  if(typeof PortalYearEnd!=='undefined'&&PortalYearEnd.flushDeletedFiles)await PortalYearEnd.flushDeletedFiles();
   try{if(ctx.group){await ccLoadCloud();await tgLoad();}else if(typeof ccFlushLessons==='function')await loadLessonsFor(ctx.members[0].id);}catch(e){ccCloudReady=false;portalAlert('Calendário salvo, mas não foi possível atualizar a tela. Recarregue antes de editar novamente.');return;}
   if(ccContext()?.key===ctx.key){const fresh=ccDraft(ccContext());fresh.date=d.date;fresh.selected=d.selected;if(lessonError)fresh.dirty=true;ccRender();}
   if(lessonError)portalAlert('Calendário salvo. Ainda há materiais/aulas no rascunho: '+lessonError.message+' Confira antes de tentar novamente.');

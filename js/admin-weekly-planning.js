@@ -65,7 +65,7 @@ function crmPlanDatabase(){
   async remove(p){const row=unwrap(await queryKey(table().delete(),p).eq('revision',p.revision).select().maybeSingle());if(!row)throw Error('O planejamento mudou em outra sessão. Reabra a semana.');},
   async upload(path,file){unwrap(await bucket().upload(path,file,{upsert:false}));},
   async download(path){return unwrap(await bucket().download(path));},
-  async deleteFiles(paths){if(paths.length)unwrap(await bucket().remove(paths));}
+  async deleteFiles(paths){if(paths.length&&!await PortalYearEnd.flushDeletedFiles({silent:true}))throw Error('Exclusão física pendente no Gerenciamento de armazenamento.');}
  };
 }
 function crmPlanFilePath(p){return p.subject_type+'/'+p.subject_id+'/'+p.lesson_date+'/'+crypto.randomUUID();}

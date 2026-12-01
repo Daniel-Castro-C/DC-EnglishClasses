@@ -2,6 +2,7 @@
 (function(){
  'use strict';
  const checkpoints=new Map(),groupCheckpoints=new Map();
+ let cleanupRunning=null;
  let ready=false,inventory=null,selected=new Set(),filters={owner:'',kind:'',scope:'',query:'',size:'',order:''};
  const esc=x=>escapeHtml(String(x??''));
  const bytes=n=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(Number(n||0)/1e6)+' MB';
@@ -26,7 +27,7 @@
  function closedContext(ctx,date){return ctx?.group?!!(checkpointFor(ctx)&&date<checkpointFor(ctx).cutoff)||ctx.members.some(s=>isClosed(s.id,date)):isClosed(ctx?.members?.[0]?.id,date);}
  function open(view){currentStudent=null;currentView=view;renderNav();root().innerHTML='<div class="box">Carregando...</div>';}
  async function storage(scope=''){
-  open('storage');selected.clear();filters={owner:'',kind:'',scope,query:'',size:'',order:''};await refreshInventory();
+  open('storage');selected.clear();filters={owner:'',kind:'',scope,query:'',size:'',order:''};await flushDeletedFiles({silent:true});await refreshInventory();
  }
  async function refreshInventory(){
   const target=root();try{inventory=await rpc('portal_admin_storage_inventory');if(currentView==='storage'&&target.isConnected)renderStorage();}catch(e){if(currentView==='storage')target.innerHTML=header('Gerenciamento de armazenamento','Uso real do Supabase Storage.')+'<p role="alert">'+esc(errorText(e))+'</p><button class="btn-ghost" onclick="PortalYearEnd.storage()">Tentar novamente</button>';}
@@ -53,7 +54,7 @@
    '<p class="small-note" aria-live="polite">'+rows.length+' arquivo(s) encontrado(s) · '+bytes(rows.reduce((s,f)=>s+Number(f.bytes),0))+' no filtro atual. O filtro Sem vínculos (elegíveis) exclui os arquivos protegidos.</p>'+
    '<div class="ye-actions"><button class="btn-ghost" id="ye-select-all">Selecionar elegíveis filtrados</button><button class="btn-ghost" id="ye-clear">Limpar seleção</button><strong id="ye-selected-count">'+picked.length+' selecionado(s) · '+bytes(picked.reduce((s,f)=>s+Number(f.bytes),0))+'</strong></div>'+
    '<div class="ye-table"><table class="crm-table"><thead><tr><th>Selecionar</th><th>Arquivo</th><th>Aluno / turma</th><th>Tamanho</th><th>Vínculos</th></tr></thead><tbody>'+rows.map(f=>'<tr><td><input type="checkbox" data-ye-file="'+esc(f.id)+'" aria-label="Selecionar arquivo" '+(!selectable(f)?'disabled':'')+' '+(selected.has(f.id)?'checked':'')+'></td><td><strong>'+esc(f.links[0]?.name||f.path.split('/').at(-1))+'</strong><small>'+esc(f.path)+'</small></td><td>'+esc(fileOwners(f).join(' · ')||'Sem vínculo com aula')+'</td><td>'+bytes(f.bytes)+'</td><td>'+f.links.length+(f.links.length>1?' · compartilhado':'')+(archived(f)?' · consolidado':'')+(f.pending?' · pendente':!f.eligible?' · protegido':f.links.length===0?' · elegível sem vínculo':' · elegível')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="5">Nenhum arquivo encontrado.</td></tr>')+'</tbody></table></div>'+
-   '<p class="small-note">Arquivos com vínculos ativos de gramática, anexos de alunos e correções continuam protegidos. Arquivos antigos sem vínculo nessas categorias podem ser selecionados após 24 horas. Comunicados, livro didático e outros buckets permanecem protegidos. Para limpar arquivos privados do Planejamento semanal, abra a Visão Geral e escolha a data da aula. Um arquivo compartilhado será removido de todos os seus vínculos. A exclusão dos materiais não altera aulas realizadas, numeração ou conquistas.</p>'+
+   '<p class="small-note">Arquivos com vínculos ativos de gramática, anexos de alunos e correções continuam protegidos. Arquivos antigos sem vínculo nessas categorias podem ser selecionados após 24 horas. O livro didático publicado, os comunicados e outros arquivos em uso permanecem protegidos. Exclusões realizadas pelo portal liberam espaço sem esperar 24 horas. Para limpar arquivos privados do Planejamento semanal, abra a Visão Geral e escolha a data da aula. Um arquivo compartilhado será removido de todos os seus vínculos. A exclusão dos materiais não altera aulas realizadas, numeração ou conquistas.</p>'+
    '<label class="ye-check"><input type="checkbox" id="ye-backup"> Realizei e conferi o backup local dos arquivos selecionados.</label><label>Digite EXCLUIR para confirmar<input id="ye-code" autocomplete="off" placeholder="EXCLUIR"></label><button id="ye-delete" class="btn-ghost ye-danger" '+(!picked.length?'disabled':'')+'>Excluir '+picked.length+' arquivo(s) permanentemente</button><p id="ye-status" role="status" aria-live="polite"></p></section></div>';
   for(const [key,name] of [['owner','owner'],['kind','kind'],['scope','scope'],['query','query'],['size','size']])id('ye-'+key).onchange=e=>{filters[name]=e.target.value;selected.clear();renderStorage();};
   id('ye-order').onchange=e=>{filters.order=e.target.value;renderStorage();};
@@ -81,9 +82,33 @@
   };
  }
  async function finishCleanup(){
-  const paths=await rpc('portal_admin_pending_cleanup');
-  for(let i=0;i<paths.length;i+=50){const {error}=await sb.storage.from('materiais').remove(paths.slice(i,i+50));if(error)throw error;}
-  await rpc('portal_admin_pending_cleanup');
+  // Serialize retries in this tab. The durable queue and RLS also protect
+  // shared objects and prevent stale browser sessions from deleting replacements.
+  if(cleanupRunning){await cleanupRunning.catch(()=>{});return finishCleanup();}
+  cleanupRunning=(async()=>{
+   const pending=await rpc('portal_admin_pending_file_cleanup');
+   if(!Array.isArray(pending))throw Error('Fila de exclusão indisponível.');
+   const errors=[];
+   for(const bucket of ['materiais','lesson-planning']){
+    const paths=pending.filter(x=>x.bucket===bucket&&x.ready).map(x=>x.path);
+    for(let i=0;i<paths.length;i+=50){
+     try{
+      const result=bucket==='materiais'?await sb.storage.from('materiais').remove(paths.slice(i,i+50)):await sb.storage.from('lesson-planning').remove(paths.slice(i,i+50));
+      if(result.error)errors.push(result.error);
+     }catch(e){errors.push(e);}
+    }
+   }
+   const remaining=await rpc('portal_admin_pending_file_cleanup');
+   // Storage APIs can return success with zero removed rows under RLS.
+   if(!Array.isArray(remaining))throw Error('Não foi possível confirmar a exclusão.');
+   if(remaining.length)throw Error(remaining.length+' arquivo(s) aguardam exclusão física. Retome em Gerenciamento de armazenamento.');
+   if(errors.length)console.warn('Storage retry reconciled:',errors);
+  })();
+  try{await cleanupRunning;}finally{cleanupRunning=null;}
+ }
+ async function flushDeletedFiles({silent=false}={}){
+  try{await finishCleanup();return true;}
+  catch(e){console.warn('Limpeza de armazenamento pendente:',e);if(!silent)await portalAlert('Alteração salva no portal. A exclusão física ainda está pendente. Retome em Gerenciamento de armazenamento.');return false;}
  }
  async function history(){
   open('history');try{await Promise.all([load(),tgLoad()]);}catch(e){if(currentView==='history')root().innerHTML='<p role="alert">'+esc(errorText(e))+'</p>';return;}if(currentView!=='history')return;
@@ -117,5 +142,5 @@
   id('ye-test-student').onclick=()=>enterStudentTestMode();
   id('ye-brand-activate').onclick=async()=>{const next=state.active==='2027'?'2026':'2027';if(!await portalConfirm('Confirmar a alteração GLOBAL para a identidade '+next+'? Todos os alunos e o professor serão afetados.'))return;const button=id('ye-brand-activate');button.disabled=true;try{await PortalBrand.activate(next);renderBrand();notice('Identidade '+next+' ativada globalmente.');}catch(e){notice(errorText(e));button.disabled=false;}};
  }
- window.PortalYearEnd={load,checkpointFor,isClosed,closedContext,storage,history,brand,refreshBrandView(){if(currentView==='brand')renderBrand();},get ready(){return ready;}};
+ window.PortalYearEnd={load,flushDeletedFiles,checkpointFor,isClosed,closedContext,storage,history,brand,refreshBrandView(){if(currentView==='brand')renderBrand();},get ready(){return ready;}};
 })();

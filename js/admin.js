@@ -40,6 +40,7 @@ let quickLessonFiles = [];
   document.getElementById('theme-toggle-container').innerHTML = buildThemeToggle(profile.id);
 
   await Promise.all([PortalYearEnd.load(),loadStudents(),refreshPendingCounts(),ccLoadCloud().catch(error=>{console.error(error);portalAlert('Não foi possível carregar o calendário do Supabase. As alterações do calendário estão bloqueadas até recarregar a página.');})]);
+  void PortalYearEnd.flushDeletedFiles?.({silent:true});
   renderNav();
   const requestedStudent = new URLSearchParams(location.search).get('student');
   if (requestedStudent && students.some(s => s.id === requestedStudent)) await openStudent(requestedStudent);
@@ -395,10 +396,10 @@ async function renderGrammarBookAdmin(message=''){
   try{const result=await action();if(root.isConnected)await renderGrammarBookAdmin(result);}
   catch(error){if(root.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';root.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
  };
- root.querySelector('#grammar-book-save').onclick=async()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!await portalConfirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);return r.cleanup?'Livro cadastrado com sucesso.':'Livro publicado. Não foi possível remover a versão anterior do armazenamento.';});};
+ root.querySelector('#grammar-book-save').onclick=async()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!await portalConfirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return cleaned?'Livro cadastrado com sucesso.':'Livro publicado. Exclusão da versão anterior pendente no Gerenciamento de armazenamento.';});};
  if(book){
   root.querySelector('#grammar-book-get').onclick=async()=>{try{const url=await GrammarBook.signedDownload(storage,book);GrammarBook.downloadFile(url,book.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
-  root.querySelector('#grammar-book-remove').onclick=async()=>{if(await portalConfirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);return r.cleanup?'Livro removido.':'Livro removido do portal. Não foi possível excluir o arquivo do armazenamento.';});};
+  root.querySelector('#grammar-book-remove').onclick=async()=>{if(await portalConfirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return cleaned?'Livro removido.':'Livro removido do portal. Exclusão física pendente no Gerenciamento de armazenamento.';});};
  }
 }
 
@@ -558,9 +559,10 @@ async function toggleVideoVisible(id, newVal){
 }
 
 async function deleteGrammarMaterial(id){
-  if (!await portalConfirm('Excluir este material?')) return;
-  const { error } = await sb.from('grammar_materials').delete().eq('id', id);
-  if (error) { portalAlert('Não foi possível excluir.'); return; }
+  if (!await portalConfirm('Excluir este material e seus arquivos em PT e EN? Arquivos utilizados em outros materiais serão preservados.')) return;
+  const { data,error } = await sb.from('grammar_materials').delete().eq('id', id).select('id').single();
+  if (error||!data) { portalAlert('Não foi possível excluir.'); return; }
+  await PortalYearEnd.flushDeletedFiles();
   await renderGuiasLevelContent();
 }
 
@@ -1173,8 +1175,9 @@ async function renderPedidosTab(){
 
 async function deleteMaterialRequest(id){
   if (!await portalConfirm('Excluir este pedido de material?')) return;
-  const { error } = await sb.from('material_requests').delete().eq('id', id);
-  if (error) { portalAlert('Não foi possível excluir.'); return; }
+  const { data,error } = await sb.from('material_requests').delete().eq('id', id).select('id').single();
+  if (error||!data) { portalAlert('Não foi possível excluir.'); return; }
+  await PortalYearEnd.flushDeletedFiles();
   renderPedidosTab();
   await refreshPendingCounts();
   renderNav();
@@ -1673,8 +1676,9 @@ async function createLesson(){
 
 async function deleteLesson(lessonId){
   if (!await portalConfirm('Excluir esta aula e todos os materiais dela?')) return;
-  const { error } = await sb.from('lessons').delete().eq('id', lessonId);
-  if (error) { portalAlert('Não foi possível excluir.'); return; }
+  const { data,error } = await sb.from('lessons').delete().eq('id', lessonId).select('id').single();
+  if (error||!data) { portalAlert('Não foi possível excluir.'); return; }
+  await PortalYearEnd.flushDeletedFiles();
   await loadLessonsFor(currentStudent.id);
   renderStudentDetail();
 }
@@ -1751,28 +1755,18 @@ async function saveResourceEdit(resourceId, oldFilePath, lessonId){
   }
 
   // Arquivos de turma podem ter vários vínculos. O banco também bloqueia a remoção física enquanto houver referências.
-  if (newFile && oldFilePath) await removeUnreferencedLessonFile(oldFilePath);
+  if (newFile && oldFilePath) await PortalYearEnd.flushDeletedFiles();
 
   await loadLessonsFor(currentStudent.id);
   renderStudentDetail();
 }
 
-async function removeUnreferencedLessonFile(path){
- if(!path)return;
- const {count,error}=await sb.from('resources').select('id',{count:'exact',head:true}).eq('file_path',path);
- if(error||count!==0)return;
- // Nunca apagar automaticamente um objeto coletivo: evita corrida com novos vínculos.
- // A política restritiva no Storage protege arquivos coletivos referenciados inclusive de clientes antigos.
- if(path.startsWith('turmas/'))return;
- const result=await sb.storage.from(STORAGE_BUCKET).remove([path]);
- if(result.error)console.warn('Arquivo sem vínculo mantido no armazenamento:',result.error);
-}
 async function deleteResource(resourceId, filePath){
  const shared=filePath.startsWith('turmas/');
  if(!await portalConfirm(shared?'Excluir este material somente da aula deste aluno? O material dos demais será preservado.':'Excluir este material?'))return;
  const {data,error}=await sb.from('resources').delete().eq('id',resourceId).eq('file_path',filePath).select('id').single();
  if(error||!data){portalAlert('Não foi possível excluir o vínculo. Atualize a página e tente novamente.');return;}
- await removeUnreferencedLessonFile(filePath);
+ await PortalYearEnd.flushDeletedFiles();
  await loadLessonsFor(currentStudent.id);
  renderStudentDetail();
 }
