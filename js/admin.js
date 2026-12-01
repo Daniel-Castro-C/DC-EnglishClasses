@@ -128,7 +128,8 @@ function renderNav(){
    ['atividades','Atividades Recentes','activity','openRecentAdminActivity()'],
    ['history','Encerramento do Ano Letivo','calendar','PortalYearEnd.history()'],
    ['diagnostics','Diagnóstico Técnico','activity','crmDiagnostics()'],
-   ['brand','Identidade Visual','settings','PortalYearEnd.brand()']
+   ['brand','Identidade Visual','settings','PortalYearEnd.brand()'],
+   ['student-registration','Adicionar aluno','plus','openStudentRegistration()']
   ]],
   ['LANDING PAGE',[
    ['landing','Site','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],

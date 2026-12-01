@@ -13,6 +13,17 @@ const AVATARS_BUCKET = "avatars";
 
 // ---------- Funções auxiliares usadas nas páginas ----------
 
+// Auth app_metadata is server-owned. The JWT also carries the restriction
+// enforced by the database; the browser redirect is only the user experience.
+function portalNeedsPasswordChange(user) {
+  return user?.app_metadata?.portal_password_change_required === true;
+}
+function portalRedirectInitialPassword(user) {
+  if (!portalNeedsPasswordChange(user)) return false;
+  window.location.replace('atualizar-senha.html?primeiro=1');
+  return true;
+}
+
 // Garante que existe uma sessão ativa; senão, manda de volta pro login
 async function requireSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -20,6 +31,7 @@ async function requireSession() {
     window.location.href = "index.html";
     return null;
   }
+  if (portalRedirectInitialPassword(session.user)) return null;
   return session;
 }
 

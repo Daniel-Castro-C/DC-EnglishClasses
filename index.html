@@ -73,6 +73,7 @@
     if (result.error) throw result.error;
     const session = result.data?.session;
     if (session) {
+      if (portalRedirectInitialPassword(session.user)) return;
       const profile = await Promise.race([
         getMyProfile(session.user.id),
         new Promise((_, reject) => setTimeout(() => reject(new Error('Profile timeout')), 10000))
@@ -123,6 +124,8 @@ async function handleLogin(){
     console.error('Erro de login completo:', error);
     return;
   }
+
+  if (portalRedirectInitialPassword(data.user)) return;
 
   // O registro de "Acessou o portal" agora é feito dentro de getMyProfile (supabaseClient.js)
   let profile;
