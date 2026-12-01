@@ -121,7 +121,6 @@ function renderNav(){
    ['materiais-busca','Banco de Aulas e Materiais','file','crmMaterialSearch()']
   ]],
   ['FERRAMENTAS',[
-   ['student-registration','Adicionar aluno','plus','openStudentRegistration()'],
    ['comunicados','Comunicados','megaphone','openComunicados()'],
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
    ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
@@ -129,7 +128,8 @@ function renderNav(){
    ['atividades','Atividades Recentes','activity','openRecentAdminActivity()'],
    ['history','Encerramento do Ano Letivo','calendar','PortalYearEnd.history()'],
    ['diagnostics','Diagnóstico Técnico','activity','crmDiagnostics()'],
-   ['brand','Identidade Visual','settings','PortalYearEnd.brand()']
+   ['brand','Identidade Visual','settings','PortalYearEnd.brand()'],
+   ['student-registration','Adicionar aluno','plus','openStudentRegistration()']
   ]],
   ['LANDING PAGE',[
    ['landing','Site','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],
