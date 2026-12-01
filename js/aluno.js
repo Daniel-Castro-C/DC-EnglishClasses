@@ -194,7 +194,7 @@ async function previewLessonResource(resourceId){
   const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(resource.file_path, 60 * 10);
   if (error || !data) {
     if (tab) tab.close();
-    alert(t('download_error_alert'));
+    portalAlert(t('download_error_alert'));
     return;
   }
   logActivity(myProfile.id, 'preview_material', resource.name || '');
@@ -221,7 +221,7 @@ async function downloadResource(filePath){
     .createSignedUrl(filePath, 60 * 10, { download: displayName }); // força download em vez de abrir no navegador
 
   if (error || !data) {
-    alert(t('download_error_alert'));
+    portalAlert(t('download_error_alert'));
     return;
   }
 

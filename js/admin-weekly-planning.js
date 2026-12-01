@@ -100,7 +100,7 @@ function crmMountWeeklyPlanning(panel,groupsReady=Promise.resolve(),repo=crmPlan
   list.querySelectorAll('[data-plan-edit]').forEach(b=>b.addEventListener('click',()=>openEditor(Number(b.dataset.planEdit))));
  }
  function clearEditor(){edit=null;dirty=false;editor.innerHTML='';}
- function canLeave(){return !busy&&(!dirty||confirm('Descartar as alterações ainda não salvas neste planejamento?'));}
+ async function canLeave(){return !busy&&(!dirty||await portalConfirm('Descartar as alterações ainda não salvas neste planejamento?'));}
  async function load(){
   const token=++request,week=start;loading=true;clearEditor();entries=[];list.innerHTML='';find('.crm-plan-progress').textContent='';
   find('[data-plan-date]').value=week;find('.crm-plan-range').textContent=crmPlanDate(week)+' – '+crmPlanDate(crmPlanShift(week,6));notice('Carregando semana...');
@@ -130,16 +130,16 @@ function crmMountWeeklyPlanning(panel,groupsReady=Promise.resolve(),repo=crmPlan
   }
   drawFiles();notice(rejected?'Alguns arquivos não foram adicionados: máximo de 50 MB por arquivo e 30 por aula.':'');
  }
- function openEditor(index){
-  if(loading||!canLeave())return;
+ async function openEditor(index){
+  if(loading||!(await canLeave()))return;
   const entry=entries[index];if(!entry)return;
   const p=entry.plan;edit={entry,previous:p,topic:p?.topic||'',notes:p?.notes||'',ready:!!p?.ready,files:(p?.files||[]).map(f=>({...f}))};dirty=false;notice('');
   editor.innerHTML='<form class="crm-plan-form"><div class="crm-panel-head"><h4>'+crmPlanEscape(entry.name)+' · '+crmPlanDate(entry.lesson_date)+'</h4><button type="button" class="crm-link" data-close>Fechar</button></div><label>Tema da aula<input name="topic" maxlength="300" placeholder="Ex.: Managing different personalities"></label><label>Anotações do professor<textarea name="notes" maxlength="4000" rows="2" placeholder="Vocabulário, atividades, links ou objetivos"></textarea></label><div class="cc-material-drop crm-plan-drop"><strong>Arraste os materiais aqui</strong><p class="small-note">Slides, exercícios e outros arquivos ficam privados.</p><input type="file" name="files" multiple hidden><button type="button" class="btn-ghost" data-attach>+ Adicionar arquivos</button></div><div class="crm-plan-files"></div><p class="small-note">Para apagar um arquivo já salvo, clique em Remover e depois em Salvar planejamento.</p><label class="cc-lesson-number-toggle"><input type="checkbox" name="ready"><span>Marcar como preparada</span></label><div class="crm-plan-actions"><button type="submit" class="btn-dark-sm">Salvar planejamento</button><button type="button" class="btn-ghost" data-calendar>Abrir calendário</button>'+(p?'<button type="button" class="resource-action cc-danger-action" data-delete>Excluir planejamento</button>':'')+'</div></form>';
   const form=editor.querySelector('form'),topic=form.elements.topic,notes=form.elements.notes,ready=form.elements.ready,input=form.elements.files,drop=form.querySelector('.crm-plan-drop');
   topic.value=edit.topic;notes.value=edit.notes;ready.checked=edit.ready;
   form.addEventListener('input',()=>{edit.topic=topic.value;edit.notes=notes.value;edit.ready=ready.checked;dirty=true;});
-  form.querySelector('[data-close]').addEventListener('click',()=>{if(canLeave())clearEditor();});
-  form.querySelector('[data-calendar]').addEventListener('click',()=>{if(canLeave())openCalendar(entry);});
+  form.querySelector('[data-close]').addEventListener('click',async()=>{if(await canLeave())clearEditor();});
+  form.querySelector('[data-calendar]').addEventListener('click',async()=>{if(await canLeave())openCalendar(entry);});
   form.querySelector('[data-attach]').addEventListener('click',()=>input.click());
   input.addEventListener('change',()=>{addFiles(input.files);input.value='';});
   drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('is-dragging');});
@@ -167,7 +167,7 @@ function crmMountWeeklyPlanning(panel,groupsReady=Promise.resolve(),repo=crmPlan
   finally{busy=false;controls();}
  }
  async function remove(){
-  if(busy||!edit?.previous||!confirm('Excluir este planejamento e seus arquivos privados? A aula e os materiais já publicados não serão alterados.'))return;
+  if(busy||!edit?.previous||!await portalConfirm('Excluir este planejamento e seus arquivos privados? A aula e os materiais já publicados não serão alterados.'))return;
   const p=edit.previous,entry=edit.entry;busy=true;controls();notice('Excluindo planejamento...');
   try{
    await repo.remove(p);entry.plan=null;if(!entry.scheduled)entries=entries.filter(e=>e!==entry);
@@ -176,7 +176,7 @@ function crmMountWeeklyPlanning(panel,groupsReady=Promise.resolve(),repo=crmPlan
   }catch(error){notice('Não foi possível excluir: '+(error.message||'verifique sua conexão'));}
   finally{busy=false;controls();}
  }
- function navigate(date){if(!date||!canLeave()){find('[data-plan-date]').value=start;return;}start=date;return load();}
+ async function navigate(date){if(!date||!(await canLeave())){find('[data-plan-date]').value=start;return;}start=date;return load();}
  find('[data-plan-prev]').addEventListener('click',()=>navigate(crmPlanShift(start,-7)));
  find('[data-plan-next]').addEventListener('click',()=>navigate(crmPlanShift(start,7)));
  find('[data-plan-today]').addEventListener('click',()=>navigate(adminToday().date));
@@ -201,8 +201,8 @@ async function crmImportLessonPlan(button,repo=crmPlanDatabase()){
   const from=state.event?.rescheduled_from||state.rows?.map(r=>r.e?.rescheduled_from).find(Boolean);
   if(!plan&&from)plan=await repo.get({...key,lesson_date:from});
   if(!active())return;
-  if(!plan){alert('Não há planejamento salvo para esta aula.');return;}
-  if(plan.topic&&topic.value.trim()&&topic.value.trim()!==plan.topic&&!confirm('Substituir o tema digitado pelo tema do planejamento?'))return;
+  if(!plan){portalAlert('Não há planejamento salvo para esta aula.');return;}
+  if(plan.topic&&topic.value.trim()&&topic.value.trim()!==plan.topic&&!await portalConfirm('Substituir o tema digitado pelo tema do planejamento?'))return;
   const capturedTopic=topic.value;
   const pending=ccLessonMap(ctx).get(date)?.files||[];
   const files=[];
@@ -212,14 +212,14 @@ async function crmImportLessonPlan(button,repo=crmPlanDatabase()){
    files.push({file:new File([blob],f.name,{type:f.mime||blob.type}),type:Object.hasOwn(crmPlanTypes(),f.type)?f.type:inferQuickResourceType(f.name),student:null,planningPath:f.path});
   }
   if(!active())return;
-  if(plan.topic&&topic.value!==capturedTopic&&topic.value.trim()!==plan.topic&&!confirm('O tema mudou durante o carregamento. Substituir pelo planejamento?'))return;
+  if(plan.topic&&topic.value!==capturedTopic&&topic.value.trim()!==plan.topic&&!await portalConfirm('O tema mudou durante o carregamento. Substituir pelo planejamento?'))return;
   if(plan.topic)topic.value=plan.topic;
   ccCaptureLesson();
   const draft=ccLessonMap(ctx).get(date);
   if(!draft)return;
   for(const f of files)if(!draft.files.some(r=>r.planningPath===f.planningPath||(r.file.name===f.file.name&&r.file.size===f.file.size)))draft.files.push(f);
   ccRenderLessonFiles();
-  alert('Planejamento adicionado ao rascunho. Revise os materiais e salve o calendário quando desejar publicar a aula.');
- }catch(error){console.error('Importar planejamento:',error);if(active())alert('Não foi possível aproveitar o planejamento. Tente novamente; a aula não foi publicada.');}
+  portalAlert('Planejamento adicionado ao rascunho. Revise os materiais e salve o calendário quando desejar publicar a aula.');
+ }catch(error){console.error('Importar planejamento:',error);if(active())portalAlert('Não foi possível aproveitar o planejamento. Tente novamente; a aula não foi publicada.');}
  finally{if(button.isConnected)button.disabled=false;}
 }

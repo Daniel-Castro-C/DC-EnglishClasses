@@ -10,7 +10,7 @@ function setup(){
  {id:'b',full_name:'Bruno',lesson_weekday:4,lesson_time:'21:00'},
  {id:'c',full_name:'Carla',lesson_weekday:4,lesson_time:'21:00'},
  {id:'test',full_name:'Teste',lesson_weekday:1,lesson_time:'15:00',is_test_profile:true}
- ],localStorage:{getItem(){return null}},adminToday:()=>({date:'2026-11-26'}),alert:s=>alerts.push(s),confirm:()=>true,crypto:webcrypto,File,Blob,formatDate:d=>d});
+ ],localStorage:{getItem(){return null}},adminToday:()=>({date:'2026-11-26'}),portalAlert:s=>alerts.push(s),portalConfirm:()=>true,crypto:webcrypto,File,Blob,formatDate:d=>d});
  vm.runInContext(code,c);
  vm.runInContext(`
   ccCloudReady=true;

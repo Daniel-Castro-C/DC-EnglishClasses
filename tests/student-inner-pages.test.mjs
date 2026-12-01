@@ -19,7 +19,7 @@ function setup(script){
   };
   const tab={opener:null,url:null,close(){},location:{replace(url){tab.url=url;}}};
   const ctx=vm.createContext({
-    console,document:doc,localStorage:store(),sessionStorage:store(),alert(){},URLSearchParams,
+    console,document:doc,localStorage:store(),sessionStorage:store(),portalAlert(){},URLSearchParams,
     window:{innerWidth:1200,location:{href:'',search:'',reload(){}},open(){return tab;},addEventListener(){}},
     async requireSession(){return null;},
     sb:{storage:{from(){return {async createSignedUrl(){return {data:{signedUrl:'https://files.example/signed'},error:null};}}}}},

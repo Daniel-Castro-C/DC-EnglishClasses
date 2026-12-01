@@ -64,7 +64,7 @@ function render(){
   root.querySelectorAll('[data-file]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)selected.add(x.dataset.file);else selected.delete(x.dataset.file);render();}));
   on('all-files','change',e=>{M.filterFiles(state,filters).forEach(f=>e.target.checked?selected.add(f.id):selected.delete(f.id));render();});
   on('clear-selection','click',()=>{selected.clear();render();});
-  on('delete-files','click',()=>{let ids=[...selected];if(!ids.length)return;if(confirm('Simular a exclusão de '+ids.length+' arquivo(s), incluindo seus vínculos? Nenhum arquivo real será removido.')){state=M.removeSelection(state,ids,true);selected.clear();render();message('Exclusão simulada. Os totais foram recalculados.');}});
+  on('delete-files','click',async()=>{let ids=[...selected];if(!ids.length)return;if(await portalConfirm('Simular a exclusão de '+ids.length+' arquivo(s), incluindo seus vínculos? Nenhum arquivo real será removido.')){state=M.removeSelection(state,ids,true);selected.clear();render();message('Exclusão simulada. Os totais foram recalculados.');}});
  }
  if(view==='history'){
   on('history-student','change',e=>{studentId=e.target.value;render();});
@@ -76,7 +76,7 @@ function render(){
   on('preview-old','click',()=>{state=M.previewBrand(state,'2026');render();});
   on('preview-new','click',()=>{state=M.previewBrand(state,'2027');render();});
   on('exit-preview','click',()=>{state=M.previewBrand(state,null);render();});
-  on('activate-brand','click',()=>{const next=state.brand==='2026'?'2027':'2026';if(confirm('Confirmar '+(next==='2027'?'a migração para 2027':'a restauração da identidade 2026')+'? A mudança será visível no professor e no aluno de teste. Esta simulação não altera o sistema real.')){state=M.chooseBrand(state,next,true);render();message('Identidade '+next+' ativada na simulação.');}});
+  on('activate-brand','click',async()=>{const next=state.brand==='2026'?'2027':'2026';if(await portalConfirm('Confirmar '+(next==='2027'?'a migração para 2027':'a restauração da identidade 2026')+'? A mudança será visível no professor e no aluno de teste. Esta simulação não altera o sistema real.')){state=M.chooseBrand(state,next,true);render();message('Identidade '+next+' ativada na simulação.');}});
   on('view-student','click',()=>navigate('student'));
  }
  if(view==='student'){

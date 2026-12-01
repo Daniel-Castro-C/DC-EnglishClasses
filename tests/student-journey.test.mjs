@@ -30,7 +30,7 @@ test('annual snapshot publishing and precise resource notification categories us
  assert.match(sql,/new.type='rep' then 'new_report' else 'new_material'/);
  assert.match(sql,/new.type='new_lesson' then return null/);
  assert.match(sql,/after insert or update of file_path,type/);
- assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/confirm\(\(publish\?'Publicar':'Retirar'\)/);
+ assert.match(fs.readFileSync('js/admin-retrospective.js','utf8'),/portalConfirm\(\(publish\?'Publicar':'Retirar'\)/);
 });
 test('retrospective uses a separate celebratory card and keeps real dashboard unchanged',()=>{
  const example=J.previewRetrospective(false,2026);

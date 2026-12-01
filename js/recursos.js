@@ -165,7 +165,7 @@ async function markAsUsed(dayIndex){
     .eq('student_id', myProfile.id)
     .eq('day_index', dayIndex);
 
-  if (error) { alert(t('word_save_error')); console.error(error); return; }
+  if (error) { portalAlert(t('word_save_error')); console.error(error); return; }
 
   if (window.refreshWordDock) window.refreshWordDock();
   await showVocab();
@@ -402,7 +402,7 @@ async function downloadCorrection(filePath){
     .from(STORAGE_BUCKET)
     .createSignedUrl(filePath, 60 * 10, { download: displayName });
 
-  if (error || !data) { alert(t('download_error_alert')); return; }
+  if (error || !data) { portalAlert(t('download_error_alert')); return; }
 
   logActivity(myProfile.id, 'download_correction', displayName);
   window.location.href = data.signedUrl;

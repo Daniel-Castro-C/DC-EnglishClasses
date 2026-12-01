@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const read=p=>readFileSync(p,'utf8');
 function setup(data,error,decision=true){
  const calls=[],confirmations=[],opened=[],alerts=[];
- const ctx=vm.createContext({URL,confirm:msg=>{confirmations.push(msg);return decision;},window:{open:(...args)=>opened.push(args)},alert:msg=>alerts.push(msg),console:{warn(){}},escapeHtml:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),isTestStudentProfile:p=>Boolean(p?.is_test_profile),sb:{async rpc(...args){calls.push(args);return {data,error};}}});
+ const ctx=vm.createContext({URL,portalConfirm:msg=>{confirmations.push(msg);return decision;},window:{open:(...args)=>opened.push(args)},portalAlert:msg=>alerts.push(msg),console:{warn(){}},escapeHtml:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),isTestStudentProfile:p=>Boolean(p?.is_test_profile),sb:{async rpc(...args){calls.push(args);return {data,error};}}});
  vm.runInContext(read('js/home-lesson-call.js'),ctx);
  return {run:s=>vm.runInContext(s,ctx),calls,confirmations,opened,alerts};
 }
@@ -39,14 +39,14 @@ test('home uses the current authenticated student only and distinguishes no less
  assert.equal(await setup(0).run("homeNextLessonDays({role:'student'})"),0);
  assert.equal(await setup(null,new Error('unavailable')).run("homeNextLessonDays({role:'student'})"),undefined);
 });
-test('off-day call requires confirmation, cancel opens nothing, confirm opens only the validated link',()=>{
+test('off-day call requires confirmation, cancel opens nothing, confirm opens only the validated link',async()=>{
  const click="homeOpenLessonCall({dataset:{today:'false',demo:'false',lang:'pt',callUrl:'https://meet.example/room'}})";
- const cancelled=setup(3,null,false);cancelled.run(click);
+ const cancelled=setup(3,null,false);await cancelled.run(click);
  assert.deepEqual(cancelled.confirmations,['Não há aula agendada para hoje. Deseja iniciar a chamada mesmo assim?']);
  assert.equal(cancelled.opened.length,0);
- const accepted=setup(3);accepted.run(click);
+ const accepted=setup(3);await accepted.run(click);
  assert.deepEqual(accepted.opened,[['https://meet.example/room','_blank','noopener,noreferrer']]);
- accepted.run("homeOpenLessonCall({dataset:{today:'false',demo:'true',lang:'pt'}})");
+ await accepted.run("homeOpenLessonCall({dataset:{today:'false',demo:'true',lang:'pt'}})");
  assert.equal(accepted.opened.length,1);assert.equal(accepted.alerts.length,1);
 });
 test('countdown RPC is private, no student ID parameter or arbitrary cutoff, and considers registered statuses and every boundary',()=>{

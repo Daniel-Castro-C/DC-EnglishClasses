@@ -67,8 +67,8 @@ const sb={
 ccLoadCloud=async()=>{ccCloud.clear();for(const [id,row] of demoStates)ccCloud.set(id,ccClone(row));ccCloudReady=true;};
 tgLoad=async()=>{demoRefresh();tgGroups=[demoGroup];tgSelected=demoGroup;};
 async function loadLessonsFor(){demoRefresh();}
-function demoSelect(group,studentId='demo-1'){
- if([...ccDrafts.values()].some(d=>d.dirty)&&!confirm('Descartar alterações de teste não salvas?'))return false;
+async function demoSelect(group,studentId='demo-1'){
+ if([...ccDrafts.values()].some(d=>d.dirty)&&!await portalConfirm('Descartar alterações de teste não salvas?'))return false;
  ccDrafts.clear();ccLessonDrafts.clear();ccActiveKey='';ccSelected='';ccDate=new Date(2026,10,1);
  currentView=group?'turmas':'student';currentStudent=students.find(s=>s.id===studentId)||students[0];currentTab='calendario';tgGroups=[demoGroup];tgSelected=demoGroup;tgTab='calendar';
  document.getElementById('demo-materials').hidden=true;document.getElementById('demo-materials').innerHTML='';
@@ -77,7 +77,7 @@ function demoSelect(group,studentId='demo-1'){
 }
 // Isolated worked example: an owed lesson followed by a scheduled make-up.
 async function demoMissedReplacement(group){
- if(!demoSelect(group))return;
+ if(!await demoSelect(group))return;
  const date='2026-12-03',replacement='2026-12-04',source={status:'owed',time:'21:00'},makeup={status:'planned',time:'21:00',original:date};
  if(group)Object.assign(demoGroup.calendar_events,{[date]:source,[replacement]:makeup});
  for(const id of group?demoGroup.members:['demo-1']){
@@ -87,20 +87,20 @@ async function demoMissedReplacement(group){
  await ccLoadCloud();ccDrafts.clear();ccActiveKey='';ccSelected='';ccDate=new Date(2026,11,1);ccRender();ccJump(replacement);
 }
 async function demoLegacyConflict(){
- if(!demoSelect(true))return;
+ if(!await demoSelect(true))return;
  demoGroup.start='2026-02-05';
  for(const id of demoGroup.members){const payload=demoStates.get(id).payload;payload.start='2026-02-05';delete payload.events['2026-03-05'];}
  demoStates.get('demo-3').payload.events['2026-03-05']={skip:true};
  if(demoGroup.calendar_events)delete demoGroup.calendar_events['2026-03-05'];
  await ccLoadCloud();ccDrafts.clear();ccActiveKey='';ccSelected='';ccDate=new Date(2026,2,1);ccRender();ccJump('2026-03-05');
 }
-function demoLegacyMember(id){if(demoSelect(false,id))ccJump('2026-03-05');}
-tgOpenDate=async(id,date)=>{if(id===demoGroup.id&&demoSelect(true))ccJump(date);};
+async function demoLegacyMember(id){if(await demoSelect(false,id))ccJump('2026-03-05');}
+tgOpenDate=async(id,date)=>{if(id===demoGroup.id&&await demoSelect(true))ccJump(date);};
 function demoOpenMaterials(){
  const root=document.getElementById('demo-materials');
  document.getElementById('tab-content').hidden=true;document.getElementById('tg-body').hidden=true;root.hidden=false;
- crmRenderMaterialSearch(root,students,'',async()=>demoLessons.slice(),row=>{
-  if(demoSelect(Boolean(row.group_id),row.student_id)){ccJump(row.lesson_date);document.getElementById('cc-edit')?.scrollIntoView({block:'start'});}
+ crmRenderMaterialSearch(root,students,'',async()=>demoLessons.slice(),async row=>{
+  if(await demoSelect(Boolean(row.group_id),row.student_id)){ccJump(row.lesson_date);document.getElementById('cc-edit')?.scrollIntoView({block:'start'});}
  });
 }
 (async()=>{await ccLoadCloud();demoSelect(false)})();

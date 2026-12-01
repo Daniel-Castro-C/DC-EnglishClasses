@@ -290,13 +290,13 @@ async function saveQuestionEdit(id){
 }
 
 async function deleteQuestionByStudent(id){
-  if (!confirm(t('delete_confirm'))) return;
+  if (!await portalConfirm(t('delete_confirm'))) return;
 
   const q = myQuestions.find(item => item.id === id);
   const subject = q ? q.subject : '';
 
   const { error } = await sb.from('daniel_questions').delete().eq('id', id);
-  if (error) { alert(t('delete_error_alert')); console.error(error); return; }
+  if (error) { portalAlert(t('delete_error_alert')); console.error(error); return; }
 
   // Avisa o professor por e-mail sobre a exclusão
   const { data: adminProfile } = await sb.from('profiles').select('email, full_name').eq('role', 'admin').limit(1).single();

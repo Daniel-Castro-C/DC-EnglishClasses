@@ -266,7 +266,7 @@ async function downloadGrammarMaterial(filePath){
   const material=pool.find(m=>m.file_path===filePath||m.file_path_en===filePath);
   const displayName=material?BulkMaterials.fileName(material.title+(material.file_path_en?(material.file_path_en===filePath?' - EN':' - PT'):''),filePath):filePath.split('/').pop().replace(/^\d+_/,'');
   const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
-  if(error||!data){alert(t('download_error_alert'));return;}
+  if(error||!data){portalAlert(t('download_error_alert'));return;}
   logActivity(myProfile.id,'download_grammar',material?material.title:displayName);
   window.location.href=data.signedUrl;
 }
@@ -287,6 +287,6 @@ async function renderGrammarBookStudent(){
    const url=await GrammarBook.signedDownload(sb.storage.from(STORAGE_BUCKET),current);
    logActivity(myProfile.id,'download_grammar',en?'Textbook':'Livro didático');
    GrammarBook.downloadFile(url,current.name);
-  }catch{alert(t('download_error_alert'));}finally{button.disabled=false;}
+  }catch{portalAlert(t('download_error_alert'));}finally{button.disabled=false;}
  };
 }

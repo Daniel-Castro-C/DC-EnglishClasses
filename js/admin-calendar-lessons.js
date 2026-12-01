@@ -107,15 +107,15 @@ function ccProjectLessonDeletions(ctx,d){
  }
  return next;
 }
-function ccStageLessonDelete(){
+async function ccStageLessonDelete(){
  if(ccSaving)return;
  const ctx=ccContext(),d=ccDraft(ctx),date=ccSelected;
  if(!d||!ccLessonCanManage(ctx,date))return;
  const rows=ccLessonRows(ctx,date),map=ccLessonMap(ctx);
- if(!confirm('Marcar esta aula e seus materiais para exclusão'+(ctx.group?' de todos os integrantes cadastrados':'')+'? A exclusão só será efetivada ao salvar o calendário. O evento também será removido do calendário.'))return;
+ if(!await portalConfirm('Marcar esta aula e seus materiais para exclusão'+(ctx.group?' de todos os integrantes cadastrados':'')+'? A exclusão só será efetivada ao salvar o calendário. O evento também será removido do calendário.'))return;
  const previous=map.get(date);
  map.set(date,{date,deleteIds:rows.map(l=>l.id).sort(),previous});
- try{ccProjectLessonDeletions(ctx,d);}catch(error){if(previous)map.set(date,previous);else map.delete(date);alert(error.message);return;}
+ try{ccProjectLessonDeletions(ctx,d);}catch(error){if(previous)map.set(date,previous);else map.delete(date);portalAlert(error.message);return;}
  ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();
 }
 function ccUndoLessonDelete(){
@@ -212,7 +212,7 @@ function ccChangeRegisteredStatus(){
   if(status==='rescheduled'&&target?.validity&&!target.validity.valid)throw Error('Escolha uma nova data válida.');
   ccStageRegisteredStatus(ctx,d,date,status,original,status==='rescheduled'?target?.value:'');
   delete input.dataset.pending;ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();return true;
- }catch(error){input.dataset.pending='true';ccUpdateToolbar(d);alert(error.message);return false;}
+ }catch(error){input.dataset.pending='true';ccUpdateToolbar(d);portalAlert(error.message);return false;}
 }
 function ccLessonForm(ctx,d,date,state){
  const existing=ccLessonRows(ctx,date);
@@ -328,7 +328,7 @@ function ccChangeRegisteredDate(input){
  if(!entry)return;
  if(input.value===from)delete entry.newDate;else entry.newDate=input.value;
  try{if(!input.value)throw Error('Informe uma data válida.');ccProjectLessonMoves(ctx,d);}
- catch(error){if(previous)map.set(from,previous);else map.delete(from);input.value=previous?.newDate||from;alert(error.message);return;}
+ catch(error){if(previous)map.set(from,previous);else map.delete(from);input.value=previous?.newDate||from;portalAlert(error.message);return;}
  if(entry.automatic){entry.title=ccLessonNumber(ctx,entry.newDate||from);document.getElementById('cc-lesson-title').value=entry.title;}
  ccMarkDirty(ctx,d);ccRefreshGrid();
 }

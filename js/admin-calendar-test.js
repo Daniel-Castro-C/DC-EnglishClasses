@@ -13,8 +13,8 @@ async function ccLoadCloud(){
  ccCloudReady=true;
 }
 async function ccSaveCloud(key,payload){
- if(!ccCloudReady){alert('Calendário indisponível. Recarregue a página antes de editar.');return false;}
- if(ccSaving){alert('Aguarde a confirmação do registro anterior.');return false;}
+ if(!ccCloudReady){portalAlert('Calendário indisponível. Recarregue a página antes de editar.');return false;}
+ if(ccSaving){portalAlert('Aguarde a confirmação do registro anterior.');return false;}
  ccSaving=true;
  try{
  const revision=ccCloud.get(key)?.revision||0;
@@ -22,7 +22,7 @@ async function ccSaveCloud(key,payload){
  if(error)throw error;
  ccCloud.set(key,{calendar_key:key,payload:JSON.parse(JSON.stringify(payload)),revision:data});
  return true;
- }catch(error){console.error(error);alert('Não foi possível salvar no Supabase. Nenhum salvamento foi confirmado. Se houve alteração em outro dispositivo, recarregue a página e tente novamente.');return false;}
+ }catch(error){console.error(error);portalAlert('Não foi possível salvar no Supabase. Nenhum salvamento foi confirmado. Se houve alteração em outro dispositivo, recarregue a página e tente novamente.');return false;}
  finally{ccSaving=false;}
 }
 async function ccWrite(id,data){
@@ -185,17 +185,17 @@ function ccMessage(msg){const el=document.getElementById('cc-message');if(el)el.
 function ccMarkDirty(ctx,d){d.dirty=true;ccUpdateToolbar(d);}
 function ccHasPendingInput(){return typeof ccRegisteredInputPending==='function'&&ccRegisteredInputPending();}
 function ccUpdateToolbar(d){const dirty=d.dirty||ccHasPendingInput(),btn=document.getElementById('cc-save-all'),discard=document.getElementById('cc-discard');if(btn)btn.disabled=ccSaving||!dirty;if(discard)discard.disabled=ccSaving||!dirty;ccMessage(dirty?'Alterações e arquivos no rascunho. Clique em Salvar calendário para confirmar.':'Calendário salvo.');}
-function ccChangeAdd(){
+async function ccChangeAdd(){
  const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!ccStageConfig())return;
  const x=ccModel(ctx,d),from=document.getElementById('cc-change-date').value,weekdays=ccPickedDays('cc-change-day'),time=document.getElementById('cc-change-time').value;
- if(!from||!x.start||from<x.start||x.end&&from>x.end||weekdays&&!time)return alert('Informe uma data de vigência dentro do período e um horário para os dias escolhidos.');
- if(x.changes.some(c=>c.from===from)&&!confirm('Substituir a alteração já cadastrada para esta data?'))return;
+ if(!from||!x.start||from<x.start||x.end&&from>x.end||weekdays&&!time)return portalAlert('Informe uma data de vigência dentro do período e um horário para os dias escolhidos.');
+ if(x.changes.some(c=>c.from===from)&&!await portalConfirm('Substituir a alteração já cadastrada para esta data?'))return;
  const next={...x,changes:[...x.changes.filter(c=>c.from!==from),{from,weekdays,time}]};
  if(ctx.group)ccGroupProjection(d,next);else d.payloads[ctx.members[0].id]=next;
  ccMarkDirty(ctx,d);ccRender();
 }
-function ccChangeRemove(from){
- const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!confirm('Excluir esta mudança de horário? A recorrência anterior voltará a valer.'))return;
+async function ccChangeRemove(from){
+ const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!await portalConfirm('Excluir esta mudança de horário? A recorrência anterior voltará a valer.'))return;
  const x=ccModel(ctx,d),next={...x,changes:x.changes.filter(c=>c.from!==from)};
  if(ctx.group)ccGroupProjection(d,next);else d.payloads[ctx.members[0].id]=next;
  ccMarkDirty(ctx,d);ccRender();
@@ -360,7 +360,7 @@ function ccIndividualAttendance(ctx,d,date,group,value){
 function ccChangeIndividualAttendance(){
  const ctx=ccContext(),d=ccDraft(ctx),group=ccGroupForDate(ctx.members[0].id,ccSelected);
  if(!group||ccSaving)return;
- try{ccIndividualAttendance(ctx,d,ccSelected,group,document.getElementById('cc-own-attendance').value);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}catch(e){alert(e.message);ccEditor();}
+ try{ccIndividualAttendance(ctx,d,ccSelected,group,document.getElementById('cc-own-attendance').value);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}catch(e){portalAlert(e.message);ccEditor();}
 }
 // A registered lesson already carries its topic in both calendar contexts.
 function ccPublishedDetails(ctx,date){
@@ -445,7 +445,7 @@ function ccRepairLegacySkip(){
  try{
   ccStageGroupDate(ctx,d,date,base.status,{},base.time||ccSchedule(d.schedule,date).time,base.notes||'',base.original||'');
   ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();
- }catch(error){alert(error.message);}
+ }catch(error){portalAlert(error.message);}
 }
 function ccStatusChange(){
  const status=document.getElementById('cc-status').value,move=document.getElementById('cc-reschedule');
@@ -457,7 +457,7 @@ function ccStatusChange(){
 function ccApplyReschedule(){
  const ctx=ccContext(),d=ccDraft(ctx),input=document.getElementById('cc-reschedule-date'),to=input?.value;if(!d||ccSaving||!input)return false;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(to)||to<'1900-01-01'||!input.validity.valid){input.reportValidity();input.focus();return false;}
- try{ccReschedule(ctx,d,ccSelected,to,document.getElementById('cc-time').value,document.getElementById('cc-notes').value);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();return true;}catch(e){alert(e.message);return false;}
+ try{ccReschedule(ctx,d,ccSelected,to,document.getElementById('cc-time').value,document.getElementById('cc-notes').value);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();return true;}catch(e){portalAlert(e.message);return false;}
 }
 function ccStageGroupDate(ctx,d,date,status,attendance,time,notes,original,individual=false){
  const previous=ccGroupBase(ctx,d,date),published=ctx.members.some(s=>ccRegistered(ctx,s.id,date));
@@ -512,21 +512,21 @@ function ccApplyDay(individual=false){
   if(Object.entries(x.events).some(([rd,v])=>rd!==date&&v.original===date&&!v.skip)&&!['owed','absent','teacher'].includes(status))throw Error('Exclua a reposição vinculada antes de alterar a frequência original.');
   x.events[date]={...old,status,time,notes};if(original)x.events[date].original=original;else delete x.events[date].original;delete x.events[date].skip;
   ccMarkDirty(ctx,d);ccRefreshGrid();return true;
- }catch(e){alert(e.message);ccEditor();return false;}
+ }catch(e){portalAlert(e.message);ccEditor();return false;}
 }
-function ccFinishInput(){if(ccHasPendingInput()&&!ccChangeRegisteredStatus())return false;if(document.getElementById('cc-status')?.value==='move'){alert('Confirme o reagendamento ou cancele antes de continuar.');return false;}return !document.getElementById('cc-plan')||ccStageConfig();}
-function ccRemove(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!confirm('Excluir este registro do calendário? A alteração só será confirmada ao salvar.'))return;try{ccDeleteDate(ctx,d,ccSelected);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}catch(e){alert(e.message);}}
+function ccFinishInput(){if(ccHasPendingInput()&&!ccChangeRegisteredStatus())return false;if(document.getElementById('cc-status')?.value==='move'){portalAlert('Confirme o reagendamento ou cancele antes de continuar.');return false;}return !document.getElementById('cc-plan')||ccStageConfig();}
+async function ccRemove(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!await portalConfirm('Excluir este registro do calendário? A alteração só será confirmada ao salvar.'))return;try{ccDeleteDate(ctx,d,ccSelected);ccMarkDirty(ctx,d);ccRefreshGrid();ccEditor();}catch(e){portalAlert(e.message);}}
 function ccJump(date){if(!ccFinishInput())return;const d=ccDraft();if(ccSelected!==date)d.editLessonDate='';ccSelected=date;ccDate=new Date(date+'T12:00:00');d.selected=date;d.date=ccDate;ccRender();}
-function ccDiscard(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!confirm('Descartar todas as alterações ainda não salvas?'))return;if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();ccDrafts.delete(ctx.key);ccActiveKey='';ccRender();}
+async function ccDiscard(){const ctx=ccContext(),d=ccDraft(ctx);if(!d||ccSaving||!await portalConfirm('Descartar todas as alterações ainda não salvas?'))return;if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();ccDrafts.delete(ctx.key);ccActiveKey='';ccRender();}
 async function ccImportCompletions(){
  const ctx=ccContext(),d=ccDraft(ctx);if(!ctx||ccSaving)return;
- if((d?.dirty||ccHasPendingInput())&&!confirm('Cancelar as alterações não salvas e recarregar os dados já salvos?'))return;
- try{await ccLoadCloud();await tgLoad();if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();if(!ctx.group)await loadLessonsFor(ctx.members[0].id);ccDrafts.delete(ctx.key);ccActiveKey='';if(ccContext()?.key===ctx.key)ccRender();}catch(e){alert('Não foi possível atualizar o calendário.');}
+ if((d?.dirty||ccHasPendingInput())&&!await portalConfirm('Cancelar as alterações não salvas e recarregar os dados já salvos?'))return;
+ try{await ccLoadCloud();await tgLoad();if(typeof ccLessonMap==='function')ccLessonMap(ctx).clear();if(!ctx.group)await loadLessonsFor(ctx.members[0].id);ccDrafts.delete(ctx.key);ccActiveKey='';if(ccContext()?.key===ctx.key)ccRender();}catch(e){portalAlert('Não foi possível atualizar o calendário.');}
 }
 async function ccSaveAll(){
  const ctx=ccContext();let d=ccDraft(ctx);if(!d||ccSaving||!ccFinishInput()||!d.dirty)return;
- if([...ccDrafts.values()].some(other=>other.key!==ctx.key&&other.dirty&&ctx.members.some(s=>Object.hasOwn(other.payloads,s.id))))return alert('Há alterações pendentes em outro calendário relacionado. Descarte esse outro rascunho antes de salvar.');
- if(!ctx.members.every(s=>s.is_test_profile||ccCloudReady&&(ccCloud.get(s.id)?.revision||0)===d.revisions[s.id]))return alert('Calendário alterado em outro fluxo. Atualize do servidor antes de salvar.');
+ if([...ccDrafts.values()].some(other=>other.key!==ctx.key&&other.dirty&&ctx.members.some(s=>Object.hasOwn(other.payloads,s.id))))return portalAlert('Há alterações pendentes em outro calendário relacionado. Descarte esse outro rascunho antes de salvar.');
+ if(!ctx.members.every(s=>s.is_test_profile||ccCloudReady&&(ccCloud.get(s.id)?.revision||0)===d.revisions[s.id]))return portalAlert('Calendário alterado em outro fluxo. Atualize do servidor antes de salvar.');
  // Preflight the dates touched by the draft against the current published lesson records.
  ccSaving=true;ccUpdateToolbar(d);
  try{
@@ -590,10 +590,10 @@ async function ccSaveAll(){
   ccDrafts.delete(ctx.key);ccActiveKey='';
   let lessonError=null;
   try{if(typeof ccFlushLessons==='function')await ccFlushLessons(ctx,d);}catch(e){lessonError=e;console.error(e);}
-  try{if(ctx.group){await ccLoadCloud();await tgLoad();}else if(typeof ccFlushLessons==='function')await loadLessonsFor(ctx.members[0].id);}catch(e){ccCloudReady=false;alert('Calendário salvo, mas não foi possível atualizar a tela. Recarregue antes de editar novamente.');return;}
+  try{if(ctx.group){await ccLoadCloud();await tgLoad();}else if(typeof ccFlushLessons==='function')await loadLessonsFor(ctx.members[0].id);}catch(e){ccCloudReady=false;portalAlert('Calendário salvo, mas não foi possível atualizar a tela. Recarregue antes de editar novamente.');return;}
   if(ccContext()?.key===ctx.key){const fresh=ccDraft(ccContext());fresh.date=d.date;fresh.selected=d.selected;if(lessonError)fresh.dirty=true;ccRender();}
-  if(lessonError)alert('Calendário salvo. Ainda há materiais/aulas no rascunho: '+lessonError.message+' Confira antes de tentar novamente.');
- }catch(e){console.error(e);alert('Não foi possível salvar. As alterações permanecem no rascunho. '+(e.message||''));}
+  if(lessonError)portalAlert('Calendário salvo. Ainda há materiais/aulas no rascunho: '+lessonError.message+' Confira antes de tentar novamente.');
+ }catch(e){console.error(e);portalAlert('Não foi possível salvar. As alterações permanecem no rascunho. '+(e.message||''));}
  finally{ccSaving=false;const active=ccContext();if(active){const now=ccDraft(active);ccUpdateToolbar(now);}}
 }
 window.addEventListener('beforeunload',event=>{if(ccHasPendingInput()||[...ccDrafts.values()].some(d=>d.dirty)){event.preventDefault();event.returnValue='';}});
@@ -674,10 +674,10 @@ function ccQuickStatus(student){
 async function ccQuickGroupSave(select,id,date){
  const status=select.value,previous=select.dataset.status;
  if(ccSaving||!Object.hasOwn(ccStatus,status)||status==='rescheduled'){select.value=previous;return;}
- if(!ccCloudReady){select.value=previous;return alert('Calendário indisponível. Recarregue a página antes de editar.');}
+ if(!ccCloudReady){select.value=previous;return portalAlert('Calendário indisponível. Recarregue a página antes de editar.');}
  const group=tgGroups.find(g=>g.id===id),members=group?.members.map(mid=>students.find(s=>s.id===mid&&!s.is_test_profile))||[];
- if(!group||!members.length||members.some(s=>!s)){select.value=previous;return alert('A turma foi alterada. Reabra a Home antes de tentar novamente.');}
- if(members.some(s=>ccHasDirtyForMember(s.id))){select.value=previous;return alert('Salve ou descarte as alterações pendentes nos calendários da turma antes de alterar o status.');}
+ if(!group||!members.length||members.some(s=>!s)){select.value=previous;return portalAlert('A turma foi alterada. Reabra a Home antes de tentar novamente.');}
+ if(members.some(s=>ccHasDirtyForMember(s.id))){select.value=previous;return portalAlert('Salve ou descarte as alterações pendentes nos calendários da turma antes de alterar o status.');}
  ccSaving=true;select.disabled=true;
  let committed=false,refreshFailed=false;
  try{
@@ -697,15 +697,15 @@ async function ccQuickGroupSave(select,id,date){
   // Invalidate old clean drafts; reload only after the atomic save succeeds.
   ccDrafts.delete(ctx.key);
   try{await ccLoadCloud();await tgLoad();}catch(error){console.error(error);ccCloudReady=false;refreshFailed=true;}
- }catch(error){console.error(error);select.value=previous;alert('Não foi possível salvar o status coletivo. '+(error.message||'Tente novamente.'));}
+ }catch(error){console.error(error);select.value=previous;portalAlert('Não foi possível salvar o status coletivo. '+(error.message||'Tente novamente.'));}
  finally{ccSaving=false;if(select.isConnected){select.disabled=refreshFailed;if(!committed)select.value=previous;}}
- if(committed&&refreshFailed){alert('Status coletivo salvo. Recarregue a página para consultar o calendário atualizado.');return;}
+ if(committed&&refreshFailed){portalAlert('Status coletivo salvo. Recarregue a página para consultar o calendário atualizado.');return;}
  if(committed&&currentView==='home')await renderHome();
 }
-async function ccQuickSave(select,id,date){const s=students.find(v=>v.id===id),status=select.value,previous=select.dataset.status;if(!s||!Object.hasOwn(ccStatus,status)||status==='rescheduled')return;select.disabled=true;try{const {data,error}=await sb.from('lessons').select('id').eq('student_id',id).eq('lesson_date',date).limit(1);if(error)throw error;if(data?.length){select.value=previous;select.dataset.status=previous;select.title='Aula cadastrada: altere o status pelo calendário';alert('Altere o status desta aula cadastrada pelo calendário.');if(currentView==='home')await renderHome();return;}if(ccHasDirtyForMember(id)){select.value=previous;return alert('Salve as alterações pendentes no calendário individual.');}const x=ccData(s);if(ccGroupForDate(id,date)){select.value=previous;return alert('Registre a frequência da turma pelo módulo Turmas.');}x.events[date]={...(x.events[date]||{}),status};if(!await ccWrite(id,x)){select.value=previous;return;}select.dataset.status=status;const feedback=document.getElementById('crm-agenda-feedback');if(feedback)feedback.textContent='Status salvo no calendário de '+(s.full_name||s.email)+'.';const other=document.getElementById('crm-other-pending');if(other)other.innerHTML=crmOtherPending();const count=document.getElementById('crm-replacement-stat');if(count)count.textContent=students.filter(v=>!v.is_test_profile).reduce((a,v)=>a+ccPending(ccData(v)),0);if(currentView==='home')await renderHome();}catch(error){console.error(error);select.value=previous;alert('Não foi possível salvar o status. Tente novamente.');}finally{if(select.isConnected)select.disabled=false}}
+async function ccQuickSave(select,id,date){const s=students.find(v=>v.id===id),status=select.value,previous=select.dataset.status;if(!s||!Object.hasOwn(ccStatus,status)||status==='rescheduled')return;select.disabled=true;try{const {data,error}=await sb.from('lessons').select('id').eq('student_id',id).eq('lesson_date',date).limit(1);if(error)throw error;if(data?.length){select.value=previous;select.dataset.status=previous;select.title='Aula cadastrada: altere o status pelo calendário';portalAlert('Altere o status desta aula cadastrada pelo calendário.');if(currentView==='home')await renderHome();return;}if(ccHasDirtyForMember(id)){select.value=previous;return portalAlert('Salve as alterações pendentes no calendário individual.');}const x=ccData(s);if(ccGroupForDate(id,date)){select.value=previous;return portalAlert('Registre a frequência da turma pelo módulo Turmas.');}x.events[date]={...(x.events[date]||{}),status};if(!await ccWrite(id,x)){select.value=previous;return;}select.dataset.status=status;const feedback=document.getElementById('crm-agenda-feedback');if(feedback)feedback.textContent='Status salvo no calendário de '+(s.full_name||s.email)+'.';const other=document.getElementById('crm-other-pending');if(other)other.innerHTML=crmOtherPending();const count=document.getElementById('crm-replacement-stat');if(count)count.textContent=students.filter(v=>!v.is_test_profile).reduce((a,v)=>a+ccPending(ccData(v)),0);if(currentView==='home')await renderHome();}catch(error){console.error(error);select.value=previous;portalAlert('Não foi possível salvar o status. Tente novamente.');}finally{if(select.isConnected)select.disabled=false}}
 async function ccOpenDate(id,date){await openStudent(id);ccDate=new Date(date+'T12:00:00');ccSelected=date;const existing=ccDrafts.get('student:'+id);if(existing){existing.date=ccDate;existing.selected=date;}ccActiveKey='';switchTab('calendario')}
 function ccGlobalView(){currentView='agenda';currentStudent=null;renderNav();let root=document.getElementById('main-content');root.innerHTML='<div class="topline"><h1>Agenda</h1></div><div class="box"><h3>Feriados e recessos</h3><div class="row"><label>Início<input type="date" id="cg-start"></label><label>Fim<input type="date" id="cg-end"></label><label>Tipo<select id="cg-type"><option value="holiday">Feriado</option><option value="break">Recesso</option></select></label><button class="btn-dark-sm" onclick="ccGlobalSave()">Adicionar</button></div>'+ccGlobal().map((e,i)=>'<p>'+ccEsc(e.start)+' a '+ccEsc(e.end)+' · '+ccEsc(ccStatus[e.status])+(e.name?' · '+ccEsc(e.name):'')+' <button class="btn-ghost" onclick="ccGlobalRemove('+i+')">Excluir</button></p>').join('')+'</div><div class="box"><h3>Agenda de hoje</h3>'+crmGroupDailyAgenda(ccAgenda(adminToday())).map(s=>'<p>'+ccEsc(s.lesson_time.slice(0,5)||'Sem horário')+' · '+crmStudentProfileLinks(s)+' · '+ccEsc(s.ccType)+' <button class="btn-ghost" onclick="'+(s.ccGroupId?'tgOpenDate':'ccOpenDate')+'(&quot;'+ccEsc(s.ccGroupId||s.id)+'&quot;,&quot;'+s.ccDate+'&quot;)">Calendário</button></p>').join('')+'</div>'}
-async function ccGlobalSave(){let a=document.getElementById('cg-start').value,b=document.getElementById('cg-end').value||a;if(!a||b<a)return alert('Informe um período válido.');if(await ccSaveCloud('global',[...ccGlobalRaw(),{start:a,end:b,status:document.getElementById('cg-type').value}]))ccGlobalView()}
+async function ccGlobalSave(){let a=document.getElementById('cg-start').value,b=document.getElementById('cg-end').value||a;if(!a||b<a)return portalAlert('Informe um período válido.');if(await ccSaveCloud('global',[...ccGlobalRaw(),{start:a,end:b,status:document.getElementById('cg-type').value}]))ccGlobalView()}
 async function ccGlobalRemove(i){const selected=ccGlobal()[i];if(!selected)return;let a=ccGlobalRaw();if(selected.preset)a.push({...selected,disabled:true});else {const index=a.findIndex(e=>JSON.stringify(e)===JSON.stringify(selected));if(index>=0)a.splice(index,1);}if(await ccSaveCloud('global',a))ccGlobalView()}
 function ccRoster(){let root=document.getElementById('main-content');currentStudent=null;currentView='alunos';renderNav();root.innerHTML='<div class="topline"><h1>Alunos</h1></div><div class="box"><div class="row"><input id="crm-search" placeholder="Buscar aluno" oninput="ccRosterRows()"><select id="crm-filter" onchange="ccRosterRows()"><option value="">Todos os planos</option><option value="48">Essencial</option><option value="96">Intensivo</option><option value="pending">Com reposições</option><option value="inbox">Com envios pendentes</option></select></div><div id="crm-roster"></div></div>';ccRosterRows()}
 async function ccRosterRows(){let el=document.getElementById('crm-roster');if(!el)return;let q=document.getElementById('crm-search').value.toLowerCase(),f=document.getElementById('crm-filter').value;let list=students.filter(s=>!s.is_test_profile&&String(s.full_name||s.email).toLowerCase().includes(q));el.innerHTML='<p>Carregando...</p>';let {data,error}=await sb.from('lessons').select('id,student_id,lesson_date').gte('lesson_date',adminToday().date.slice(0,4)+'-01-01').lte('lesson_date',adminToday().date.slice(0,4)+'-12-31');if(!el.isConnected)return;let rows=list.map(s=>{let x=ccData(s),l=(data||[]).filter(v=>v.student_id===s.id),by={};l.forEach(v=>by[v.lesson_date]=[v]);return {s,x,l,p:ccPending(x,by)}}).filter(r=>!f||(f==='pending'?r.p>0:f==='inbox'?crmInboxCount(r.s.id)>0:r.x.plan===f));el.innerHTML=(error?'<p>Não foi possível consultar aulas.</p>':'')+'<div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Aluno</th><th>Plano</th><th>Horário</th><th>Aulas cadastradas / meta</th><th>Reposições</th><th>Notificações</th><th>Ações</th></tr></thead><tbody>'+rows.map(({s,x,l,p})=>'<tr><td><button type="button" class="crm-student-name" style="background:none;border:0;padding:0;color:var(--crm-blue);font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer" onclick="openStudent(&quot;'+ccEsc(s.id)+'&quot;)">'+ccEsc(s.full_name||s.email)+'</button></td><td>'+ (x.plan==='48'?'Essencial':x.plan==='96'?'Intensivo':'Não definido')+'</td><td>'+ccEsc((s.lesson_time||'').slice(0,5))+'</td><td>'+(error?'—':l.length)+' / '+(ccTarget(x,Number(adminToday().date.slice(0,4)))??'—')+'</td><td>'+p+'</td><td><button class="crm-icon-btn" title="Consultar envios e dúvidas" onclick="openStudent(&quot;'+s.id+'&quot;)">'+crmIcon('bell')+'<span data-crm-inbox="'+ccEsc(s.id)+'">'+crmCountBadge(crmInboxCount(s.id),'Envios e dúvidas')+'</span></button></td><td><button class="btn-ghost" onclick="ccOpen(&quot;'+s.id+'&quot;)">Calendário</button></td></tr>').join('')+'</tbody></table></div>'}
@@ -716,7 +716,7 @@ function crmPlan(x){return x.plan==='48'?'Essencial':x.plan==='96'?'Intensivo':'
 function crmStudentMetrics(s,lessons){const x=ccData(s),y=Number(adminToday().date.slice(0,4)),prefix=y+'-',by={};lessons.filter(l=>l.lesson_date).forEach(l=>(by[l.lesson_date]??=[]).push(l));const rows=Object.entries(x.events),used=new Set(rows.filter(([d,e])=>e.original&&!e.skip&&(['done','absent'].includes(e.status)||ccRegisteredClosed(by[d]||[],d))).map(([d,e])=>e.original));const real=lessons.filter(l=>l.lesson_date?.startsWith(prefix)&&(!l.calendar_status||l.calendar_status==='done')).length+rows.filter(([d,e])=>d.startsWith(prefix)&&e.status==='done'&&!by[d]).length;const absent=rows.filter(([d,e])=>d.startsWith(prefix)&&e.status==='absent'&&!by[d]?.some(l=>!l.calendar_status||l.calendar_status==='done')&&!used.has(d)).length;const missed=rows.filter(([d,e])=>d.startsWith(prefix)&&['owed','absent'].includes(e.status)&&!by[d]?.some(l=>!l.calendar_status||l.calendar_status==='done')).length;return {count:real+absent,target:ccTarget(x,y),pending:ccPending(x,by),frequency:real+missed?Math.round(real/(real+missed)*100)+'%':'—'}}
 function crmDismissed(id,key){return !!ccRead(id).dismissedAlerts?.[key];}
 async function crmDismissAlert(id,key){
- if(!confirm('Descartar somente este aviso? O registro original será preservado.'))return;
+ if(!await portalConfirm('Descartar somente este aviso? O registro original será preservado.'))return;
  const payload=ccRead(id);payload.dismissedAlerts={...payload.dismissedAlerts,[key]:true};
  if(await ccWrite(id,payload)&&currentView==='home')await renderHome();
 }

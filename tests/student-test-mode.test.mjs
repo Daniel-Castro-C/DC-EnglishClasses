@@ -18,7 +18,7 @@ function setup(){
   const context = vm.createContext({
     localStorage, sessionStorage,
     console,
-    alert() {},
+    portalAlert(){},
     document: { addEventListener() {}, write() {}, body: { classList: { toggle() {} } } },
     window: { location: { href: '', reload() {} } },
     sb: { auth: { async getUser() { return { data: { user: { id: 'teacher-uid' } }, error: null }; } } },
