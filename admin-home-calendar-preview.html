@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal DC — Visão geral (prévia)</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin-crm.css"><link rel="icon" href="logo.png"><link rel="stylesheet" href="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal DC — Visão geral (prévia)</title><link rel="stylesheet" href="style.css" data-portal-styles="style.css"><link rel="stylesheet" href="admin-crm.css" data-portal-styles="admin-crm.css"><link rel="icon" href="logo.png"><link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
 <body class="admin-crm"><script>if(new URLSearchParams(location.search).get('theme')==='dark')document.body.classList.add('dark-mode');</script>
 <div class="app-shell">
- <aside class="sidebar"><div class="side-brand"><img class="logo" src="logo.png" alt="Logo"><div><span>D.C English Classes</span><small>Painel do professor</small></div></div><div class="nav-label">GESTÃO</div><div id="preview-nav"></div><button type="button" class="theme-toggle-btn" onclick="document.body.classList.toggle('dark-mode')">Alternar tema</button></aside>
+ <aside class="sidebar"><div class="side-brand"><img class="logo" src="logo.png" alt="Logo"><div><span>D.C English Classes</span><small>Painel do professor</small></div></div><div class="nav-label">GESTÃO</div><div id="preview-nav"></div><div id="theme-toggle-container"><button type="button" class="theme-toggle-btn" onclick="document.body.classList.toggle('dark-mode')">Alternar tema</button></div></aside>
  <main class="main" id="main-content">
   <header class="crm-heading"><div><h1>Visão geral</h1><p>Painel de gestão acadêmica</p></div><span class="crm-avatar crm-avatar-small">DC</span></header>
   <p class="crm-muted">Prévia isolada · Dados fictícios, sem conexão com o banco de produção.</p>
@@ -44,7 +44,7 @@ const demoWords=[
  {answer:'nao_uso',updated_at:'2026-11-25T15:00:00Z',word_of_day:{term:'reliable',definition:'Someone you can depend on.',example:'He is a reliable teammate.'}},
  {answer:'uso',updated_at:'2026-11-24T15:00:00Z',word_of_day:{term:'confidence',definition:'Belief in your ability to succeed.',example:'Practice builds confidence.'}}
 ];
-const sb={from(){return {select(){return this},eq(_,id){this.id=id;return this},async order(){return {data:this.id==='rafael'?[]:this.id==='laura'?demoWords.slice(1):demoWords}}}}};
+const sb={from(){return {select(){return this},eq(_,id){this.id=id;return this},async maybeSingle(){return {data:{value:"2026"}}},async order(){return {data:this.id==='rafael'?[]:this.id==='laura'?demoWords.slice(1):demoWords}}}}};
 const previewPlans=new Map(),previewFiles=new Map();
 const previewPlan={subject_type:'student',subject_id:'marina',lesson_date:'2026-12-03',topic:'Managing different personalities',notes:'Debate e vocabulário sobre liderança.',ready:true,files:[],revision:1};
 previewPlans.set(crmPlanKey(previewPlan),previewPlan);
@@ -128,4 +128,4 @@ const openTodayClassCall=previewAction;
 const requestedStudent=new URLSearchParams(location.search).get('student');
 if(requestedStudent&&students.some(s=>s.id===requestedStudent))openStudent(requestedStudent);else previewHome();
 </script>
-</body></html>
+<script src="js/portal-brand-colors.js"></script><script src="js/portal-brand.js"></script></body></html>

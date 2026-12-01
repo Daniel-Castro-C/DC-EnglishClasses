@@ -777,6 +777,7 @@ function translateStaticChrome(){
     el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
   });
   document.documentElement.lang = (getLang() === 'en') ? 'en-US' : 'pt-BR';
+  window.PortalBrand?.renderShortcut?.();
 }
 
 // Formata uma data ISO (YYYY-MM-DD ou timestamp) no idioma ativo

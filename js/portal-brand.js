@@ -1,4 +1,4 @@
-/* Global identity; preview is local to the professor's current tab. */
+/* Global identity; preview is local to each user's current tab. */
 (function(){
  'use strict';
  if(location.pathname.includes('/visit/'))return;
@@ -19,6 +19,25 @@
  }
  
  try{const value=sessionStorage.getItem(key);if(['2026','2027'].includes(value))preview=value;}catch(_){}
+ function renderShortcut(){
+  const anchor=document.querySelector('.sidebar #theme-toggle-container');
+  if(!anchor)return;
+  let button=document.querySelector('#portal-brand-preview-shortcut');
+  // Once 2027 is the published identity, there is no future preview to offer.
+  if((!loaded&&!preview)||(active==='2027'&&!preview)){button?.remove();return;}
+  if(!button){
+   button=document.createElement('button');button.type='button';button.id='portal-brand-preview-shortcut';
+   button.className='theme-toggle-btn portal-brand-preview-shortcut';
+   button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span></span>';
+   button.addEventListener('click',()=>{setPreview(preview?null:'2027');window.PortalYearEnd?.refreshBrandView?.();});
+   anchor.after(button);
+  }
+  const en=(document.documentElement.lang||'').toLowerCase().startsWith('en')&&!document.body.classList?.contains('admin-crm');
+  const label=preview?(en?'Exit '+preview+' preview':'Sair da prévia '+preview):(en?'Preview 2027 identity':'Prévia da identidade 2027');
+  button.querySelector('span').textContent=label;
+  button.setAttribute('aria-pressed',String(!!preview));
+  button.title=en?'Only changes the appearance in this tab.':'Altera apenas a aparência nesta aba.';
+ }
  function apply(){
   const identity=preview||active,modern=identity==='2027';
   document.body.dataset.portalIdentity=identity;
@@ -40,6 +59,7 @@
   }
   const favicon=document.querySelector('link[rel="icon"]');
   if(favicon){if(!favicon.dataset.originalBrandSrc)favicon.dataset.originalBrandSrc=favicon.getAttribute('href');favicon.href=modern?'landing/favicon.svg':favicon.dataset.originalBrandSrc;}
+  renderShortcut();
   document.dispatchEvent(new CustomEvent('portal-brand-updated',{detail:{active,preview,loaded}}));
  }
  async function refresh(){
@@ -55,6 +75,6 @@
   apply();
  }
  async function activate(value){const {data,error}=await sb.rpc('portal_set_visual_identity',{p_identity:value,p_confirm:true});if(error)throw error;active=data;loaded=true;setPreview(null);}
- window.PortalBrand={refresh,setPreview,activate,state:()=>({active,preview,loaded})};
+ window.PortalBrand={refresh,setPreview,activate,renderShortcut,state:()=>({active,preview,loaded})};
  refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 })();
