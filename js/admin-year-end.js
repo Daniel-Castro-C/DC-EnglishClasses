@@ -117,5 +117,5 @@
   id('ye-test-student').onclick=()=>enterStudentTestMode();
   id('ye-brand-activate').onclick=async()=>{const next=state.active==='2027'?'2026':'2027';if(!await portalConfirm('Confirmar a alteração GLOBAL para a identidade '+next+'? Todos os alunos e o professor serão afetados.'))return;const button=id('ye-brand-activate');button.disabled=true;try{await PortalBrand.activate(next);renderBrand();notice('Identidade '+next+' ativada globalmente.');}catch(e){notice(errorText(e));button.disabled=false;}};
  }
- window.PortalYearEnd={load,checkpointFor,isClosed,closedContext,storage,history,brand,get ready(){return ready;}};
+ window.PortalYearEnd={load,checkpointFor,isClosed,closedContext,storage,history,brand,refreshBrandView(){if(currentView==='brand')renderBrand();},get ready(){return ready;}};
 })();
