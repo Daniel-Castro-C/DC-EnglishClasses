@@ -121,6 +121,7 @@ function renderNav(){
    ['materiais-busca','Banco de Aulas e Materiais','file','crmMaterialSearch()']
   ]],
   ['FERRAMENTAS',[
+   ['student-registration','Adicionar aluno','plus','openStudentRegistration()'],
    ['comunicados','Comunicados','megaphone','openComunicados()'],
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
    ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],

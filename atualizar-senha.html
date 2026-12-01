@@ -21,8 +21,8 @@
       <span>D.C English Classes</span>
     </div>
     <div class="brand-text-wrap">
-      <h1>Vamos criar sua nova senha.</h1>
-      <p>Escolha uma senha nova para voltar a acessar suas aulas.</p>
+      <h1 id="password-heading">Vamos criar sua nova senha.</h1>
+      <p id="password-description">Escolha uma senha nova para voltar a acessar suas aulas.</p>
     </div>
   </div>
 
@@ -35,13 +35,13 @@
 
       <div id="form-fields">
         <label for="pass-1">Nova senha</label>
-        <input id="pass-1" type="password" placeholder="Mínimo 6 caracteres">
+        <input id="pass-1" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
         <label for="pass-2">Confirmar nova senha</label>
-        <input id="pass-2" type="password" placeholder="Repita a nova senha">
+        <input id="pass-2" type="password" autocomplete="new-password" placeholder="Repita a nova senha">
         <button id="save-btn" class="btn-primary" onclick="savePassword()">Salvar nova senha</button>
       </div>
 
-      <div class="small-note"><a href="index.html" style="color:var(--link);">← Voltar para o login</a></div>
+      <div class="small-note"><a id="password-back" href="index.html" style="color:var(--link);">← Voltar para o login</a></div>
     </div>
   </div>
 </div>
@@ -49,6 +49,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabaseClient.js"></script><script src="js/portal-brand-colors.js"></script><script src="js/portal-brand.js"></script><script src="js/diagnostics.js"></script>
 <script>
+let firstAccess=false;
 function showMsg(msg, ok){
   const el = document.getElementById('msg-box');
   el.textContent = msg;
@@ -60,6 +61,15 @@ function showMsg(msg, ok){
 // de recuperação automaticamente. Verificamos se ela existe.
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
+  if (session && portalNeedsPasswordChange(session.user)) {
+    firstAccess=true;
+    document.getElementById('password-heading').textContent='Bem-vindo ao seu portal!';
+    document.getElementById('password-description').textContent='Por segurança, substitua a senha inicial por uma senha que só você conhece.';
+    document.getElementById('sub-text').textContent='Primeiro acesso · crie sua senha pessoal';
+    document.getElementById('pass-1').placeholder='Mínimo 8 caracteres';
+    const back=document.getElementById('password-back');back.textContent='← Sair e voltar para o login';
+    back.onclick=async e=>{e.preventDefault();await signOutAndRedirect();};
+  }
   if (!session) {
     document.getElementById('form-fields').style.display = 'none';
     document.getElementById('sub-text').textContent = '';
@@ -71,14 +81,16 @@ async function savePassword(){
   const p1 = document.getElementById('pass-1').value;
   const p2 = document.getElementById('pass-2').value;
 
-  if (p1.length < 6) { showMsg('A senha precisa ter pelo menos 6 caracteres.', false); return; }
+  const minimum=firstAccess?8:6;
+  if (p1.length < minimum || new TextEncoder().encode(p1).length>72) { showMsg('A senha precisa ter pelo menos '+minimum+' caracteres e até 72 bytes.', false); return; }
   if (p1 !== p2) { showMsg('As senhas não coincidem.', false); return; }
 
   const btn = document.getElementById('save-btn');
   btn.disabled = true;
   btn.textContent = 'Salvando...';
 
-  const { error } = await sb.auth.updateUser({ password: p1 });
+  let error;
+  try { ({error}=await sb.auth.updateUser({ password: p1 })); } catch(err) { error=err; }
 
   if (error) {
     btn.disabled = false;
@@ -87,6 +99,19 @@ async function savePassword(){
     return;
   }
 
+  if(firstAccess){
+    // Ensure the new JWT no longer carries the initial-password restriction.
+    try {
+      const {data,error:refreshError}=await sb.auth.refreshSession();
+      if(refreshError||!data?.user||portalNeedsPasswordChange(data.user))throw Error('Refresh unavailable');
+      document.getElementById('pass-1').value='';document.getElementById('pass-2').value='';
+      window.location.replace('home.html');return;
+    } catch {
+      document.getElementById('form-fields').style.display='none';
+      showMsg('Senha atualizada. Saia e entre novamente com sua nova senha para continuar.',true);
+      return;
+    }
+  }
   document.getElementById('form-fields').style.display = 'none';
   showMsg('Senha atualizada com sucesso! Redirecionando para o login...', true);
   setTimeout(() => { window.location.href = 'index.html'; }, 2000);

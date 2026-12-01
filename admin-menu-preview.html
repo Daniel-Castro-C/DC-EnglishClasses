@@ -23,17 +23,24 @@ const sb={
 };
 </script>
 <script src="js/common.js"></script>
-<script src="js/admin-calendar-test.js"></script><script src="js/admin-turmas-preview.js"></script><script src="js/admin-material-search.js"></script><script src="js/admin.js"></script>
+<script src="js/admin-calendar-test.js"></script><script src="js/admin-turmas-preview.js"></script><script src="js/admin-material-search.js"></script><script src="js/admin-student-registration.js"></script><script src="js/admin.js"></script>
 <script>
 const previewNav=document.getElementById('nav-container');
 previewNav.addEventListener('click',event=>{
  const button=event.target.closest('button.nav-item');if(!button)return;
  if(button.getAttribute('onclick')==='crmDiagnostics()')return;
+ if(button.getAttribute('onclick')==='openStudentRegistration()'){event.preventDefault();event.stopImmediatePropagation();previewRegistration();return;}
  event.preventDefault();event.stopImmediatePropagation();
  const label=button.querySelector('.nav-item-label').textContent;
  document.querySelectorAll('#nav-container .nav-item').forEach(el=>{el.classList.toggle('active',el===button);el.removeAttribute('aria-current');});button.setAttribute('aria-current','page');
  document.getElementById('main-content').innerHTML='<div class="topline"><h1>'+escapeHtml(label)+'</h1></div><section class="box">Esta prévia demonstra a organização do menu. O módulo completo continua disponível no painel autenticado.</section>';
 },true);
-crmDiagnostics();
+function previewRegistration(){
+ currentView='student-registration';renderNav();
+ renderStudentRegistration(document.getElementById('main-content'),{
+  async create(email){return {id:'preview-student',email};},async refresh(){},open(){portalAlert('Prévia isolada: o perfil não foi criado no Supabase.');}
+ });
+}
+if(new URLSearchParams(location.search).get('view')==='registration')previewRegistration();else crmDiagnostics();
 </script>
 </body></html>

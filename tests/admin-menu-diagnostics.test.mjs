@@ -13,7 +13,7 @@ function fixture(){
 test('teacher nav has exactly four groups in requested order and a single text correction entry',()=>{
  const {run,nav}=fixture();run('renderNav()');
  const labels=[...nav.innerHTML.matchAll(/class="nav-label">([^<]+)|class="nav-item-label">([^<]+)/g)].map(m=>m[1]||m[2]);
- assert.deepEqual(labels,['GESTÃO','Visão Geral','Alunos','Turmas','Agenda','PEDAGÓGICO','Guias de Gramática','Pergunte ao Daniel','Textos para Correção','Banco de Aulas e Materiais','FERRAMENTAS','Comunicados','Modo de Aluno de Teste','Perfil de Teste','Gerenciamento de Armazenamento','Atividades Recentes','Encerramento do Ano Letivo','Diagnóstico Técnico','Identidade Visual','LANDING PAGE','Site','Administração']);
+ assert.deepEqual(labels,['GESTÃO','Visão Geral','Alunos','Turmas','Agenda','PEDAGÓGICO','Guias de Gramática','Pergunte ao Daniel','Textos para Correção','Banco de Aulas e Materiais','FERRAMENTAS','Adicionar aluno','Comunicados','Modo de Aluno de Teste','Perfil de Teste','Gerenciamento de Armazenamento','Atividades Recentes','Encerramento do Ano Letivo','Diagnóstico Técnico','Identidade Visual','LANDING PAGE','Site','Administração']);
  assert.equal((nav.innerHTML.match(/onclick="openTextosModule\(\)"/g)||[]).length,1);
  assert.doesNotMatch(readFileSync('js/textos-module.js','utf8'),/MutationObserver|anchor\.after/);
 });
