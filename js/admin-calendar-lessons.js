@@ -373,10 +373,25 @@ async function ccPrepareLessonMaterials(ctx,entry,targets){
   }
  return materials;
 }
+// Search the stored lesson name and topic, not dates or unrelated materials.
+function ccHistoryNormalize(value){
+ return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+}
+function ccHistoryDates(ctx,query=''){
+ const term=ccHistoryNormalize(query);
+ const rows=ccCollectiveRows(ctx).filter(l=>l.lesson_date&&!ccPendingLessonDeletion(ctx,l.lesson_date));
+ return [...new Set(rows.filter(l=>!term||[l.title,l.topic].some(value=>ccHistoryNormalize(value).includes(term))).map(l=>l.lesson_date))].sort().reverse();
+}
 function ccLessonHistory(){
  const ctx=ccContext();if(!ctx)return;
- const rows=ccCollectiveRows(ctx).filter(l=>!ccPendingLessonDeletion(ctx,l.lesson_date)),dates=[...new Set(rows.map(l=>l.lesson_date).filter(Boolean))].sort().reverse();
  const box=document.getElementById('cc-history');if(!box)return;
  box.hidden=!box.hidden;if(box.hidden)return;
- box.innerHTML='<h3>Histórico de aulas</h3>'+(!ctx.group&&!ctx.members[0].is_test_profile&&typeof notifyStudentAboutLesson==='function'?'<button class="btn-ghost" onclick="notifyStudentAboutLesson()">Enviar e-mail ao aluno</button>':'')+dates.map(date=>'<div class="resource-row"><div class="resource-info">'+ccPublishedDetails(ctx,date)+'<small>'+ccEsc(formatDate(date))+'</small></div><button class="btn-ghost" onclick="ccJump(&quot;'+date+'&quot;)">Abrir aula</button></div>').join('');
+ box.innerHTML='<h3>Histórico de aulas</h3>'+(!ctx.group&&!ctx.members[0].is_test_profile&&typeof notifyStudentAboutLesson==='function'?'<button class="btn-ghost" onclick="notifyStudentAboutLesson()">Enviar e-mail ao aluno</button>':'')+'<label for="cc-history-search">Buscar aula pelo nome<input type="search" id="cc-history-search" placeholder="Ex.: Conversation ou Class #12" autocomplete="off"></label><p id="cc-history-count" class="small-note" role="status" aria-live="polite"></p><div id="cc-history-results"></div>';
+ const input=document.getElementById('cc-history-search'),count=document.getElementById('cc-history-count'),results=document.getElementById('cc-history-results');
+ const render=()=>{
+  const dates=ccHistoryDates(ctx,input.value);
+  count.textContent=dates.length+' aula(s) encontrada(s)';
+  results.innerHTML=dates.length?dates.map(date=>'<div class="resource-row"><div class="resource-info">'+ccPublishedDetails(ctx,date)+'<small>'+ccEsc(formatDate(date))+'</small></div><button class="btn-ghost" onclick="ccJump(&quot;'+date+'&quot;)">Abrir aula</button></div>').join(''):'<p class="small-note">'+(input.value.trim()?'Nenhuma aula encontrada com esse nome.':'Nenhuma aula cadastrada no histórico.')+'</p>';
+ };
+ input.addEventListener('input',render);render();
 }
