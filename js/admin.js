@@ -165,7 +165,14 @@ function studentDashboardLabel(student){
 
 let crmRegisteredDates=new Set();
 async function loadReportPendencies(){
-  const pending=[], registered=new Set();
+  const pending=[], registered=new Set(), nativeReports=new Set();
+  // Older installations can still use PDF reports before the additive migration.
+  for(let offset=0;;offset+=500){
+    const {data,error}=await sb.from('performance_reports').select('lesson_id').order('lesson_id').range(offset,offset+499);
+    if(error){console.warn('Native report pendencies unavailable',error);break;}
+    for(const r of data||[])nativeReports.add(r.lesson_id);
+    if((data||[]).length<500)break;
+  }
   const studentById=new Map(students.filter(s=>!s.is_test_profile).map(s=>[s.id,s]));
   for(let offset=0;;offset+=500){
     const {data,error}=await sb.from('lessons').select('id,student_id,group_id,lesson_date,title,calendar_status,report_pending_dismissed,resources(type)').order('id',{ascending:true}).range(offset,offset+499);
@@ -177,7 +184,7 @@ async function loadReportPendencies(){
       if(lesson.lesson_date&&(!lesson.calendar_status||lesson.calendar_status==='done'))registered.add(lesson.student_id+'|'+lesson.lesson_date);
       // Apenas aulas realizadas geram pendência de relatório de desempenho.
       if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
-      if(lesson.report_pending_dismissed||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
+      if(lesson.report_pending_dismissed||nativeReports.has(lesson.id)||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
       pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false});
     }
     if(batch.length<500)break;
