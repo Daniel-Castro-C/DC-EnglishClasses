@@ -133,7 +133,12 @@ async function showVocab(){
     return;
   }
   vocab = rows;
-
+  let reportWords=[];
+  if(document.body.dataset.portalIdentity==='2027'){
+    const {data,error}=await sb.from('report_saved_vocabulary').select('term,definition,example').eq('student_id',myProfile.id).order('created_at',{ascending:false});
+    if(!error)reportWords=data||[];
+  }
+  const reportCards=reportWords.map(r=>`<article class="student-vocab-card"><h2 class="vocab-term">${escapeHtml(r.term)}</h2><p class="vocab-def">${escapeHtml(r.definition)}</p><blockquote class="vocab-ex">${escapeHtml(r.example)}</blockquote><button type="button" class="btn-ghost" data-report-word="${escapeHtml(r.term)}">${t('word_use')} ✓</button></article>`).join('');
   const cards = vocab.map(r => `
     <article class="student-vocab-card">
       <h2 class="vocab-term">${escapeHtml(r.word_of_day.term)}</h2>
@@ -150,14 +155,22 @@ async function showVocab(){
         <h1>${t('recursos_vocab')}</h1>
         <p>${t('recursos_vocab_sub')}</p>
       </header>
-      ${vocab.length ? `
-        <div class="student-resource-count"><span>${t('recursos_count',{n:vocab.length})}</span></div>
-        <div class="student-vocab-grid">${cards}</div>
+      ${vocab.length+reportWords.length ? `
+        <div class="student-resource-count"><span>${t('recursos_count',{n:vocab.length+reportWords.length})}</span></div>
+        <div class="student-vocab-grid">${cards}${reportCards}</div>
       ` : `<div class="student-empty-card">${t('recursos_empty')}</div>`}
     </div>
   `;
 }
 
+document.addEventListener('click',async e=>{
+  const button=e.target.closest('[data-report-word]');
+  if(!button)return;
+  button.disabled=true;
+  const {error}=await sb.from('report_saved_vocabulary').delete().eq('student_id',myProfile.id).eq('term',button.dataset.reportWord);
+  if(error){button.disabled=false;portalAlert(t('word_save_error'));return;}
+  await showVocab();
+});
 // Aluno passou a usar a palavra: ela sai da lista
 async function markAsUsed(dayIndex){
   const { error } = await sb.from('word_of_day_answers')
@@ -390,7 +403,7 @@ function submissionItemHtml(s){
         </span>
         ${pill}
       </summary>
-      <div class="sub-text">${escapeHtml(s.content)}</div>
+      ${s.report_writing_prompt?`<p><strong>Writing Practice:</strong> ${escapeHtml(s.report_writing_prompt)}<br><small>${escapeHtml(s.report_lesson_context)}</small></p>`:''}<div class="sub-text">${escapeHtml(s.content)}</div>
       ${correction}
     </details>
   `;
