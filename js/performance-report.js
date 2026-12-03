@@ -8,7 +8,27 @@
  const list=(v,max)=>{if(v==null)return [];if(!Array.isArray(v)||v.length>max)throw Error('Too many items (max '+max+')');return v};
  const unitCode=s=>String(s??'').match(/^(?:Unit\s+)?(\d+\.\d+)(?:\s|$)/i)?.[1]||'';
  function blank(){return {schema_version:1,highlight:'',review:[],vocabulary:[],pronunciation:[],assessment:Object.fromEntries(criteria.map(k=>[k,null])),next_step:'',homework:[],manual_homework:'',writing:null};}
- function highlightFor(r){if(r.highlight?.trim())return r.highlight.trim();let high=criteria.filter(k=>r.assessment[k]>=4).sort((a,b)=>r.assessment[b]-r.assessment[a]);if(high.length&&(!high[1]||r.assessment[high[0]]>r.assessment[high[1]]))return high[0]+' was your strongest area in today’s assessment. Keep building on that strength.';return 'Every class is an opportunity to build confidence in English. Keep practicing and applying what you learn.'}
+ // A Highlight is praise, never just a general reminder. Legacy generated copy
+ // is recognized so existing test reports benefit without overwriting teacher observations.
+ function highlightFor(r){
+  const entered=r.highlight?.trim();
+  const legacy='Every class is an opportunity to build confidence in English. Keep practicing and applying what you learn.';
+  const legacyScore=criteria.some(k=>entered===k+' was your strongest area in today’s assessment. Keep building on that strength.');
+  if(entered&&entered!==legacy&&!legacyScore)return entered;
+  const scores=r.assessment||{};
+  const high=criteria.filter(k=>scores[k]>=4);
+  if(high.length===4&&high.every(k=>scores[k]===scores[high[0]])){
+   return scores[high[0]]===5?'Excellent work! You demonstrated strong performance across all four assessed skills.':'Well done! You demonstrated consistent performance across all four assessed skills.';
+  }
+  if(high.length){
+   const top=Math.max(...high.map(k=>scores[k])),best=high.filter(k=>scores[k]===top);
+   if(best.length===1)return 'Well done! '+best[0]+' was your strongest area in today’s assessment.';
+   const names=best.map(k=>k.toLowerCase());
+   const joined=names.length===2?names.join(' and '):names.slice(0,-1).join(', ')+' and '+names.at(-1);
+   return 'Great job with your '+joined+'! These were your strongest areas in today’s assessment.';
+  }
+  return 'Well done for taking the time to practise your English today!';
+ }
  function normalize(raw,materials,{manual=false}={}){
   if(!raw||raw.schema_version!==1)throw Error('Unsupported report format (schema_version must be 1).');
   const r=blank();r.highlight=clean(raw.highlight,600);
