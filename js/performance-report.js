@@ -35,6 +35,26 @@
   let writing='';if(r.writing){writing=section('writing','Writing Practice',`<p>${esc(r.writing.prompt)}</p>${r.writing.instruction?'<p>'+esc(r.writing.instruction)+'</p>':''}${r.writing.word_of_day?`<p class="pr-challenge"><small>Challenge: use the word of the day in your text.</small><br><a target="_blank" rel="noopener" href="https://www.thefreedictionary.com/${encodeURIComponent(r.writing.word_of_day)}">${esc(r.writing.word_of_day)}</a></p>`:''}${submission?`<p>${submission.status==='corrected'?'Correction ready — view in Aprimorando a Escrita.':'Awaiting correction'}</p><a href="recursos.html?s=texto">My submitted texts</a>`:`<details><summary>Write your response</summary><textarea data-pr-writing maxlength="2000" placeholder="Write here..." ${preview?'disabled':''}></textarea><p class="small-note">30–2,000 characters</p>${btn('Submit to Daniel','submit-writing')}</details>`}`)}
   return `<div class="pr-report"><div class="pr-label">Class feedback</div>${section('highlight','Highlight','<p>'+esc(highlightFor(r))+'</p>')}${section('review','Review',reviews)}<div class="pr-cluster">${section('vocabulary','Vocabulary',vocab)}${section('pronunciation','Pronunciation',pro)}</div>${section('performance','Performance Overview',assessment)}<div class="pr-label">After class</div>${r.next_step?section('next','Your Next Step','<p>'+esc(r.next_step)+'</p>'):''}${section('homework','Homework',hw)}${writing}<div class="pr-actions">${btn(progress.reviewed?'Reviewed ✓':'Mark as reviewed','reviewed')}</div></div>`;
  }
- const api={criteria,ranks,esc,blank,normalize,highlightFor,unitCode,enabled,render};
+ // Native dialog clicks on the backdrop are retargeted to the dialog itself.
+ // Require both start and end outside the actual box, so dragging text out or
+ // clicking the dialog's own padding never closes it.
+ function bindBackdrop(dialog,onClose){
+  let beganOutside=false;
+  const outside=e=>{const b=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)};
+  dialog.addEventListener('pointerdown',e=>{beganOutside=outside(e)});
+  dialog.addEventListener('pointercancel',()=>{beganOutside=false});
+  dialog.addEventListener('click',e=>{const close=beganOutside&&outside(e);beganOutside=false;if(close)onClose()});
+ }
+ function printReport(dialog){
+  if(!dialog?.open||!dialog.querySelector('.pr-report'))return;
+  const body=document.body,oldTitle=document.title,heading=dialog.querySelector('.pr-editor-head p')?.textContent.trim();
+  const cleanup=()=>{body.classList.remove('pr-printing');dialog.classList.remove('pr-print-target');document.title=oldTitle;window.removeEventListener('afterprint',cleanup)};
+  body.classList.add('pr-printing');dialog.classList.add('pr-print-target');
+  document.title='Performance Report'+(heading?' - '+heading:'');
+  window.addEventListener('afterprint',cleanup,{once:true});
+  try{window.print()}catch(error){cleanup();throw error}
+ }
+ const api={criteria,ranks,esc,blank,normalize,highlightFor,unitCode,enabled,render,bindBackdrop,printReport};
  global.PortalPerformance=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
+
