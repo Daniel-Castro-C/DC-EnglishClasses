@@ -1,8 +1,9 @@
-/* Global identity; preview is local to each user's current tab. */
+/* Global identity; preview is restricted to the authenticated teacher and teacher test mode. */
 (function(){
  'use strict';
  if(location.pathname.includes('/visit/'))return;
- let active='2026',preview=null,loaded=false,request;
+ let active='2026',preview=null,loaded=false,request,previewUserId=null;
+ let authRevision=0,observedAuthUserId;
  const key='dc-portal-brand-preview';
  const savedStyles=new WeakMap();
  let observer=null;
@@ -18,13 +19,36 @@
   }
  }
  
- try{const value=sessionStorage.getItem(key);if(['2026','2027'].includes(value))preview=value;}catch(_){}
+ function hasPreviewContext(userId){
+  if(!userId||!document.querySelector('.sidebar #theme-toggle-container'))return false;
+  if(document.body.classList.contains('admin-crm')&&location.pathname.endsWith('/admin.html'))return true;
+  try{return sessionStorage.getItem('dc_teacher_student_test_id')===userId;}catch(_){return false;}
+ }
+ function clearPreview(){
+  preview=null;
+  try{sessionStorage.removeItem(key);}catch(_){}
+ }
+ async function verifyPreviewAccess(){
+  if(!document.querySelector('.sidebar #theme-toggle-container'))return null;
+  try{
+   const testId=sessionStorage.getItem('dc_teacher_student_test_id');
+   if(!hasPreviewContext(testId)&&!(document.body.classList.contains('admin-crm')&&location.pathname.endsWith('/admin.html')))return null;
+   const {data:{user},error}=await sb.auth.getUser();
+   if(error||!user||!hasPreviewContext(user.id))return null;
+   const {data:profile,error:profileError}=await sb.from('profiles').select('role').eq('id',user.id).single();
+   return !profileError&&profile?.role==='admin'?user.id:null;
+  }catch(_){return null;}
+ }
+ function restorePreview(){
+  if(!hasPreviewContext(previewUserId)){clearPreview();return;}
+  try{const value=sessionStorage.getItem(key);preview=['2026','2027'].includes(value)?value:null;}catch(_){preview=null;}
+ }
  function renderShortcut(){
   const anchor=document.querySelector('.sidebar #theme-toggle-container');
   if(!anchor)return;
   let button=document.querySelector('#portal-brand-preview-shortcut');
   // Once 2027 is the published identity, there is no future preview to offer.
-  if((!loaded&&!preview)||(active==='2027'&&!preview)){button?.remove();return;}
+  if(!hasPreviewContext(previewUserId)||(!loaded&&!preview)||(active==='2027'&&!preview)){button?.remove();return;}
   if(!button){
    button=document.createElement('button');button.type='button';button.id='portal-brand-preview-shortcut';
    button.className='theme-toggle-btn portal-brand-preview-shortcut';
@@ -39,6 +63,7 @@
   button.title=en?'Only changes the appearance in this tab.':'Altera apenas a aparência nesta aba.';
  }
  function apply(){
+  if(!hasPreviewContext(previewUserId))clearPreview();
   const identity=preview||active,modern=identity==='2027';
   document.body.dataset.portalIdentity=identity;
   if(observer){observer.disconnect();observer=null;}
@@ -64,17 +89,35 @@
  }
  async function refresh(){
   if(request)return request;
-  request=(async()=>{try{
-   const {data,error}=await sb.from('app_settings').select('value').eq('key','portal_visual_identity').maybeSingle();
-   if(error)throw error;active=data?.value==='2027'?'2027':'2026';loaded=true;apply();
-  }catch(error){console.warn('Identidade visual indisponível',error);}finally{request=null;}})();return request;
+  const revision=authRevision;
+  request=(async()=>{
+   try{
+    const [permission,setting]=await Promise.all([verifyPreviewAccess(),sb.from('app_settings').select('value').eq('key','portal_visual_identity').maybeSingle()]);
+    if(revision!==authRevision)return;
+    previewUserId=permission;restorePreview();
+    if(setting.error)console.warn('Identidade visual indisponível',setting.error);
+    else{active=setting.data?.value==='2027'?'2027':'2026';loaded=true;}
+    apply();
+   }catch(error){if(revision===authRevision){previewUserId=null;clearPreview();apply();}console.warn('Identidade visual indisponível',error);}
+   finally{request=null;if(revision!==authRevision)refresh();}
+  })();return request;
  }
  function setPreview(value){
-  preview=['2026','2027'].includes(value)?value:null;
+  preview=hasPreviewContext(previewUserId)&&['2026','2027'].includes(value)?value:null;
   try{if(preview)sessionStorage.setItem(key,preview);else sessionStorage.removeItem(key);}catch(_){}
   apply();
  }
  async function activate(value){const {data,error}=await sb.rpc('portal_set_visual_identity',{p_identity:value,p_confirm:true});if(error)throw error;active=data;loaded=true;setPreview(null);}
  window.PortalBrand={refresh,setPreview,activate,renderShortcut,state:()=>({active,preview,loaded})};
+ // Auth changes invalidate previous authorization; never trust a cached preview alone.
+ sb.auth.onAuthStateChange((event,session)=>{
+  const userId=session?.user?.id||null;
+  const changed=observedAuthUserId!==undefined&&observedAuthUserId!==userId;
+  observedAuthUserId=userId;
+  if(event==='SIGNED_OUT'||changed||(previewUserId&&userId!==previewUserId)){
+   authRevision++;previewUserId=null;clearPreview();apply();
+   setTimeout(refresh,0);
+  }
+ });
  refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 })();
