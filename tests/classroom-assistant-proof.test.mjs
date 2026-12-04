@@ -75,7 +75,7 @@ test('self-test source requires explicit trusted activation and creates a separa
   assert.match(source,/!e\.isTrusted\|\|!accept\.checked/);
   assert.match(source,/new MediaRecorder\(destination\.stream/);
   assert.match(source,/createMediaStreamSource\(new MediaStream\(\[active\]\)/);
-  assert.match(source,/local\.size!==1\|\|remote\.size!==1/);
+  assert.match(source,/localActive\.length!==1\|\|remoteActive\.length!==1/);
   assert.match(source,/30000/);
   assert.match(source,/pagehide/);
   assert.match(source,/!currentPair\(\)/);
@@ -97,6 +97,14 @@ test('muting and re-enabling either microphone keeps two independent recording d
   const pc=new window.RTCPeerConnection();
   const teacher={id:'teacher',kind:'audio',readyState:'live',enabled:true,muted:false},student={id:'student',kind:'audio',readyState:'live',enabled:true,muted:false};
   pc.senders=[{track:teacher}];pc.receivers=[{track:student}];
+  const standby=new window.RTCPeerConnection();
+  const standbyAudio={id:'standby',kind:'audio',readyState:'live',enabled:true,muted:true};
+  standby.receivers=[{track:standbyAudio}];
+  assert.equal(window.__dcTrackStatus().remoteTotal,2);
+  assert.equal(window.__dcTrackStatus().remoteActive,1);
+  standbyAudio.muted=false;
+  assert.equal(window.__dcPrepareSelfTest(),'tracks-unavailable');
+  standbyAudio.muted=true;
   assert.equal(window.__dcPrepareSelfTest(),'opened');
   await nodes.start.click({isTrusted:true});assert.equal(recorders.length,0);
   nodes.accept.checked=true;nodes.accept.change({isTrusted:true});await nodes.start.click({isTrusted:true});

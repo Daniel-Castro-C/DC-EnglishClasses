@@ -40,13 +40,20 @@
     const {activeConnections,local,remote}=snapshot();
     return {activeConnections,localTracks:local.size,remoteTracks:remote.size};
   }});
+  const activeTracks = tracks => [...tracks.values()].filter(t=>t.enabled!==false&&!t.muted);
+  Object.defineProperty(window,'__dcTrackStatus',{value:()=>{
+    const p=snapshot(true);
+    return {activeConnections:p.activeConnections,localTotal:p.local.size,remoteTotal:p.remote.size,localActive:activeTracks(p.local).length,remoteActive:activeTracks(p.remote).length};
+  }});
   const isSelfTestRoom = () => /^\/dc-classroom-selftest-[a-z0-9-]{8,80}\/?$/i.test(window.location.pathname);
   function uniquePair() {
     const {local,remote,senders,receivers,peers}=snapshot(true);
-    if(local.size!==1||remote.size!==1)return null;
-    const teacher=[...local.values()][0],student=[...remote.values()][0];
+    // Jitsi may retain muted standby receivers alongside the actual P2P audio.
+    const localActive=activeTracks(local),remoteActive=activeTracks(remote);
+    if(localActive.length!==1||remoteActive.length!==1)return null;
+    const [teacher]=localActive,[student]=remoteActive;
     if(teacher===student||teacher.id===student.id||!teacher.enabled||teacher.muted||!student.enabled||student.muted)return null;
-    return {teacher,student,senders,receivers,peers};
+    return {teacher,student,senders,receivers,peers,teacherSenders:new Set([...senders].filter(sender=>sender.track===teacher))};
   }
   // Manual, finite self-test: never enabled in ordinary classrooms.
   Object.defineProperty(window, '__dcPrepareSelfTest', {value:()=>{
@@ -70,9 +77,12 @@
       if(!isSelfTestRoom()||window.location.pathname!==room||!pair||!document.contains(panel))return null;
       const p=snapshot(true);
       if(!p.peers.size||[...p.peers].some(pc=>!pair.peers.has(pc))||[...pair.peers].some(pc=>!p.peers.has(pc)))return null;
-      if(p.local.size>1||p.remote.size>1||[...p.receivers].some(r=>!pair.receivers.has(r))||[...p.senders].some(r=>!pair.senders.has(r)))return null;
-      const teacher=[...p.local.values()][0]||null,student=[...p.remote.values()][0]||null;
-      if(student&&student!==pair.student)return null;
+      if([...p.receivers].some(r=>!pair.receivers.has(r))||[...p.senders].some(r=>!pair.senders.has(r)))return null;
+      const localActive=activeTracks(p.local),remoteActive=activeTracks(p.remote);
+      // Never switch to a standby remote receiver, even when the chosen remote is silent.
+      if(localActive.length>1||remoteActive.some(t=>t!==pair.student))return null;
+      const teacher=localActive[0]||null,student=remoteActive[0]||null;
+      if(teacher&&teacher!==pair.teacher&&![...pair.teacherSenders].some(sender=>p.senders.has(sender)&&sender.track===teacher))return null;
       if(teacher&&student&&teacher.id===student.id)return null;
       return {teacher,student};
     }
