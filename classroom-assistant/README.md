@@ -28,15 +28,15 @@ O diagnóstico observa apenas metadados WebRTC (não captura som). O ideal é um
 - O Jitsi público segue sujeito às próprias condições; não acrescentar JaaS ou serviços pagos.
 
 ## Fase 1 — captura curta e transcrição (somente teste próprio)
-A extensão 0.2.0 mantém o diagnóstico passivo de antes. Não há captura automática nem autorização real integrada ao portal.
+A extensão 0.3.0 mantém o diagnóstico passivo de antes. Não há captura automática nem autorização real integrada ao portal.
 
 1. Atualize a extensão apontando para a pasta edge-diagnostic da nova branch ZIP (remova a versão anterior, se estiver em outra pasta). Reabra a aba do Jitsi.
 2. Crie uma sala nova e imprevisível: nome começando com `dc-classroom-selftest-`, seguido de pelo menos 8 letras/números aleatórios. Use apenas seu computador e seu próprio celular; não compartilhe o link com terceiros. Mantenha a reunião com acesso restrito e confirme que só seus dois dispositivos estão presentes.
-3. Mantenha os dois microfones ativos. Para reduzir eco, use o fone no computador e volume mínimo no celular, posicionando-os separados.
+3. Comece com os dois microfones ativos. Para reduzir eco, use o fone no computador e volume mínimo no celular, posicionando-os separados.
 4. Na extensão, escolha Teste de áudio. Na aba da chamada, leia o aviso, marque a confirmação e clique Iniciar teste.
-5. Fale no computador: "Yesterday I went to the supermarket." Em seguida, fale no celular: "Last week I visited my sister." O teste termina em 15 segundos. Não silencie nem desconecte os dispositivos durante a captura.
+5. O teste dura 30 segundos, com instruções no painel. De 0 a 10 s, silencie o celular e fale no computador: "Yesterday I went to the supermarket." De 10 a 20 s, silencie o computador e reative o celular: "Last week I visited my sister." De 20 a 30 s, reative os dois microfones e permaneça em silêncio por alguns segundos. Não desconecte os dispositivos.
 6. Baixe os dois WebM nos links do painel; ouça-os localmente para confirmar a separação. Nenhum conteúdo é enviado pelo assistente.
 7. Na pasta local-test, execute TESTAR_TRANSCRICAO.cmd. Requer Python 3.10–3.12, com Tkinter. Na primeira vez baixa bibliotecas gratuitas e, mediante confirmação, o modelo Base (sem API de IA). Selecione primeiro teacher e depois student.
 8. Envie somente o print do resultado, sem compartilhar áudio. Apague os dois arquivos baixados quando terminar. O painel mantém os dados em memória até cancelar/descartar ou fechar a aba; nenhum arquivo é salvo automaticamente.
 
-A transcrição de teste usa faster-whisper 1.2.1 (CPU / INT8) para simplificar a validação inicial; o motor final ainda será avaliado, incluindo Whisper.cpp com Vulkan. A captura só é permitida em sala de teste, após confirmação manual; uma alteração de trilha detectada invalida o teste. Este limite NÃO é uma autenticação do participante e não substitui o consentimento real. Não use com alunos.
+A transcrição de teste usa faster-whisper 1.2.1 (CPU / INT8) para simplificar a validação inicial; o motor final ainda será avaliado, incluindo Whisper.cpp com Vulkan. A captura só é permitida em sala de teste, após confirmação manual; silenciar e reativar os microfones preserva os dois canais separados e os períodos de silêncio. Uma mudança inesperada de conexão, receptor remoto ou novo emissor invalida o teste. Este limite NÃO é uma autenticação do participante e não substitui o consentimento real. Não use com alunos.
