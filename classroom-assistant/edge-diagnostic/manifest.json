@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "DC Classroom Assistant — Track Diagnostic",
+  "version": "0.1.0",
+  "description": "Detects local and remote WebRTC audio track metadata. Does not access, record or transmit audio.",
+  "action": {"default_popup": "popup.html"},
+  "permissions": ["activeTab", "scripting"],
+  "content_scripts": [{
+    "matches": ["https://meet.jit.si/*"],
+    "js": ["observe.js"],
+    "run_at": "document_start",
+    "world": "MAIN"
+  }]
+}

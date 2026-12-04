@@ -1,0 +1,18 @@
+document.getElementById('check').addEventListener('click', async () => {
+  const output = document.getElementById('result');
+  try {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    if (!tab?.url || new URL(tab.url).origin !== 'https://meet.jit.si') {
+      output.textContent = 'Abra a aba externa do meet.jit.si.'; return;
+    }
+    const [entry] = await chrome.scripting.executeScript({
+      target:{tabId:tab.id}, world:'MAIN',
+      func: () => typeof window.__dcTrackDiagnostic === 'function' ? window.__dcTrackDiagnostic() : null
+    });
+    const r = entry?.result;
+    if (!r) { output.textContent = 'Recarregue a aba do Jitsi antes de entrar na chamada.'; return; }
+    output.textContent = 'Conexões ativas: ' + r.activeConnections + '\nTrilhas locais: ' + r.localTracks +
+      '\nTrilhas remotas: ' + r.remoteTracks + '\n\n' +
+      (r.localTracks === 1 && r.remoteTracks === 1 ? 'Duas trilhas detectadas. Ainda é necessário validar identidade e consentimento.' : 'Aguardando duas trilhas inequívocas. Nenhuma captura habilitada.');
+  } catch (_) { output.textContent = 'Não foi possível verificar a aba. Reabra o Jitsi e tente novamente.'; }
+});
