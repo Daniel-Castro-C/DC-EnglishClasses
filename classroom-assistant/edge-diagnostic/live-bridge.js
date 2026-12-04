@@ -27,8 +27,8 @@
   if(!token||e.source!==window||e.origin!==location.origin||location.pathname!==room||e.data?.dcLive!=='audio-v1')return;
   const d=e.data;
   if(d.kind==='cancel'&&!active){reset();return;}
-  if(d.kind==='start'&&!active){active=true;queue.push({kind:'start'});}
-  else if(d.kind==='chunk'&&active&&['teacher','student'].includes(d.role)&&Number.isInteger(d.seq)&&d.seq>=0&&d.seq<40&&typeof d.pcm==='string'&&d.pcm.length<=174764){queue.push({kind:'chunk',role:d.role,seq:d.seq,pcm:d.pcm});}
+  if(d.kind==='start'&&!active){active=true;queue.push({kind:'start',protocol:2});}
+  else if(d.kind==='chunk'&&active&&['teacher','student'].includes(d.role)&&Number.isInteger(d.seq)&&d.seq>=0&&d.seq<140&&typeof d.pcm==='string'&&d.pcm.length<=43692){queue.push({kind:'chunk',role:d.role,seq:d.seq,pcm:d.pcm});}
   else if(['stop','abort'].includes(d.kind)&&active){active=false;if(d.kind==='abort')queue=[];queue.push({kind:d.kind});}
   else return;
   if(queue.length>12){queue=[{kind:'abort'}];active=false;tellError();}

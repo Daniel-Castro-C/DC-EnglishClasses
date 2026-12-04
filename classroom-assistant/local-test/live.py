@@ -15,9 +15,9 @@ from tkinter import messagebox
 
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["DO_NOT_TRACK"] = "1"
-os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
 PORT = 8765
-SAMPLES = 65536
+SAMPLES = 16384
 MAX_SECONDS = 120
 ROLES = ("teacher", "student")
 
@@ -26,7 +26,7 @@ class Session:
     def __init__(self):
         self.token = secrets.token_hex(16)
         self.lock = threading.RLock()
-        self.tasks = queue.Queue(maxsize=12)
+        self.tasks = queue.Queue(maxsize=40)
         self.events = queue.Queue()
         self.state = "ready"
         self.started = self.last = 0
@@ -50,7 +50,7 @@ class Session:
         with self.lock:
             kind = data.get("kind")
             now = time.monotonic()
-            if kind == "start" and self.state == "ready":
+            if kind == "start" and data.get("protocol") == 2 and self.state == "ready":
                 self.state = "running"
                 self.started = self.last = now
                 self.events.put(("status", "Ao vivo — teste autorizado"))
@@ -75,10 +75,10 @@ class Session:
             if kind != "chunk":
                 return False
             role, seq, encoded = data.get("role"), data.get("seq"), data.get("pcm")
-            if role not in ROLES or type(seq) is not int or seq != self.expected[role] or seq >= 40:
+            if role not in ROLES or type(seq) is not int or seq != self.expected[role] or seq >= 140:
                 self.abort("Sequência de áudio inválida.")
                 return False
-            if not isinstance(encoded, str) or not 4 <= len(encoded) <= 174764:
+            if not isinstance(encoded, str) or not 4 <= len(encoded) <= 43692:
                 self.abort("Bloco de áudio inválido.")
                 return False
             try:
@@ -120,7 +120,7 @@ def handler_for(session):
                     and self.headers.get("Content-Type") == "application/json"):
                 try:
                     size = int(self.headers.get("Content-Length", "0"))
-                    if not 0 < size <= 180000:
+                    if not 0 < size <= 48000:
                         raise ValueError("Invalid size")
                     data = json.loads(self.rfile.read(size))
                     status = 200 if isinstance(data, dict) and session.receive(data) else 409
@@ -135,34 +135,46 @@ def handler_for(session):
 
 def transcribe_worker(session, model):
     import numpy as np
-    while True:
-        task = session.tasks.get()
-        if task is None:
+    from utterance import UtteranceBuffer
+    buffers = {role: UtteranceBuffer() for role in ROLES}
+
+    def infer(role, utterances):
+        for offset, audio in utterances:
             with session.lock:
-                if session.state == "draining":
-                    session.state = "finished"
-                    session.events.put(("status", "Teste concluído. Texto apenas nesta janela."))
-            return
-        role, seq, pcm = task
-        with session.lock:
-            if session.state == "aborted":
+                if session.state == "aborted":
+                    return
+            segments, _ = model.transcribe(
+                audio, language="en", beam_size=5, vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 250},
+                condition_on_previous_text=False, temperature=0.0,
+            )
+            segments = [s for s in segments if s.text.strip()]
+            if segments:
+                row = (offset + segments[0].start, role, " ".join(s.text.strip() for s in segments))
+                with session.lock:
+                    if session.state != "aborted":
+                        session.events.put(("rows", [row]))
+
+    try:
+        while True:
+            task = session.tasks.get()
+            with session.lock:
+                if session.state == "aborted":
+                    return
+            if task is None:
+                for role in ROLES:
+                    infer(role, buffers[role].finish())
+                with session.lock:
+                    if session.state == "draining":
+                        session.state = "finished"
+                        session.events.put(("status", "Teste concluído. Texto apenas nesta janela."))
                 return
-        try:
+            role, seq, pcm = task
             audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-            # Skip pure silence; Whisper VAD handles quiet/non-speech input.
-            if np.max(np.abs(audio)) < 0.001:
-                continue
-            segments, _ = model.transcribe(audio, language="en", beam_size=3,
-                                           vad_filter=True, condition_on_previous_text=False)
-            rows = [(seq * SAMPLES / 16000 + s.start, role, s.text.strip())
-                    for s in segments if s.text.strip()]
-            with session.lock:
-                if session.state != "aborted" and rows:
-                    session.events.put(("rows", rows))
-        except Exception as exc:
-            print("Falha na inferência:", type(exc).__name__, flush=True)
-            session.abort("Falha no Whisper. Reinicie o teste.")
-            return
+            infer(role, buffers[role].feed(audio))
+    except Exception as exc:
+        print("Falha na inferência:", type(exc).__name__, flush=True)
+        session.abort("Falha no Whisper. Reinicie o teste.")
 
 
 def main():
@@ -171,12 +183,29 @@ def main():
     if not messagebox.askyesno("DC Classroom Assistant", "Este teste é somente para você, nos seus dois dispositivos. Sem alunos ou terceiros. Continuar?"):
         root.destroy()
         return
-    model_dir = Path(os.environ["LOCALAPPDATA"]) / "DCClassroomAssistant" / "selftest" / "model-base"
-    if not (model_dir / ".ready").exists():
-        messagebox.showerror("Modelo local", "Execute TESTAR_TRANSCRICAO.cmd primeiro para preparar o modelo.")
+    home = Path(os.environ["LOCALAPPDATA"]) / "DCClassroomAssistant" / "selftest"
+    small = messagebox.askyesnocancel(
+        "Modelo de transcrição",
+        "SIM: Whisper Small.en (recomendado, maior precisão em inglês; primeiro download gratuito de cerca de 485 MB).\n"
+        "NÃO: Whisper Base já instalado (mais rápido, para comparação).\n"
+        "CANCELAR: sair."
+    )
+    if small is None:
         root.destroy()
         return
-    print("Carregando Whisper Base localmente...", flush=True)
+    model_name = "small.en" if small else "base"
+    model_dir = home / ("model-small-en" if small else "model-base")
+    if not (model_dir / ".ready").exists():
+        if not small:
+            messagebox.showerror("Modelo local", "Execute TESTAR_TRANSCRICAO.cmd primeiro para preparar o modelo Base.")
+            root.destroy()
+            return
+        print("Baixando Whisper Small.en — apenas o modelo, nenhum áudio...", flush=True)
+        from faster_whisper.utils import download_model
+        model_dir.mkdir(parents=True, exist_ok=True)
+        download_model("small.en", output_dir=str(model_dir))
+        (model_dir / ".ready").touch()
+    print(f"Carregando Whisper {model_name} localmente...", flush=True)
     from faster_whisper import WhisperModel
     model = WhisperModel(str(model_dir), device="cpu", compute_type="int8", cpu_threads=4, local_files_only=True)
     session = Session()
@@ -189,7 +218,7 @@ def main():
     root.minsize(580, 400)
     root.configure(bg="#e9eee8")
     tk.Label(root, text="Transcrição ao vivo", bg="#e9eee8", fg="#1e3d2f", font=("Segoe UI", 20, "bold")).pack(pady=(15, 3))
-    status = tk.StringVar(value="Pronto — aguardando confirmação na sala de teste")
+    status = tk.StringVar(value=f"Pronto — Whisper {model_name} — aguardando confirmação")
     tk.Label(root, textvariable=status, bg="#e9eee8", fg="#1e3d2f", wraplength=650, font=("Segoe UI", 11)).pack(pady=6)
     codebar = tk.Frame(root, bg="#e9eee8")
     codebar.pack(pady=8)
@@ -203,7 +232,7 @@ def main():
         root.clipboard_append(session.token)
         root.update_idletasks()
     tk.Button(codebar, text="Copiar código", command=copy).pack(side="left")
-    tk.Label(root, text="Cole o código na extensão do Edge. Teste de até 2 minutos.", bg="#e9eee8").pack()
+    tk.Label(root, text="Cole o código na extensão do Edge. As falas aparecem após uma pausa.", bg="#e9eee8").pack()
     body = tk.Frame(root, bg="#e9eee8")
     body.pack(fill="both", expand=True, padx=18, pady=12)
     scroll = tk.Scrollbar(body)

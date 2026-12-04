@@ -222,7 +222,7 @@
         for(const role of ['teacher','student']){
           const processor=ctx.createScriptProcessor(4096,1,1),silence=ctx.createConstantSource(),gain=ctx.createGain();
           silence.offset.value=0;gain.gain.value=0;silence.connect(processor);processor.connect(gain);gain.connect(ctx.destination);silence.start();
-          const ch={processor,silence,gain,source:null,track:null,samples:new Int16Array(65536),used:0,seq:0};channels[role]=ch;
+          const ch={processor,silence,gain,source:null,track:null,samples:new Int16Array(16384),used:0,seq:0};channels[role]=ch;
           processor.onaudioprocess=ev=>{
             if(!running)return;
             if(!current()){finish(true,'Conexão alterada; teste descartado.');return;}
