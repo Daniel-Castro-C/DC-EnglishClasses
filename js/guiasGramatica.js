@@ -41,6 +41,15 @@ function levelLabel(level){
   }
 
   await loadMyStatusMap();
+  const target=new URLSearchParams(location.search).get('unit');
+  if(target&&/^[0-9a-f-]{36}$/i.test(target)){
+    const {data:material,error}=await sb.from('grammar_materials').select('*').eq('id',target).maybeSingle();
+    if(!error&&material){
+      currentMaterials=[material];
+      document.getElementById('main-content').innerHTML='<div class="topline"><h1>'+t('nav_gramatica')+'</h1><button class="btn-ghost" onclick="renderLevelSelection()">'+t('back_to_levels')+'</button></div><div class="lesson-card">'+materialItemHtml(material,true)+'</div>';
+      return;
+    }
+  }
   renderLevelSelection();
 })();
 
@@ -290,3 +299,4 @@ async function renderGrammarBookStudent(){
   }catch{portalAlert(t('download_error_alert'));}finally{button.disabled=false;}
  };
 }
+

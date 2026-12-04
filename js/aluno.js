@@ -63,6 +63,8 @@ async function loadLessons(){
   notifCounts=await getNotificationCounts(myProfile.id);
   myLessons = sortLessonsByDate(data || [], false);
   currentResources = myLessons.flatMap(l => l.resources || []);
+  await window.PortalBrand?.refresh();
+  await window.PortalReportStudent?.load(myLessons,myProfile);
   lessonsPage = 0;
   renderNav();
   renderLessonsPage();
@@ -155,7 +157,7 @@ function renderLessonsList(){
             <button type="button" onclick="downloadLessonResourceById('${r.id}')">${t('lessons_download')}</button>
           </div>
         </details>`;
-    }).join('');
+    }).join('') + (window.PortalReportStudent?.tile(lesson)||'');
     return `
       <article class="student-lesson-item">
         <div class="student-lesson-summary">
