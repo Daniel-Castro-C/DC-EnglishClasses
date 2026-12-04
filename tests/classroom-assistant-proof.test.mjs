@@ -55,3 +55,27 @@ test('WebRTC diagnostic counts only live connected audio tracks without reading 
   a.receivers[0].track.muted=true;
   assert.equal(window.__dcTrackDiagnostic().remoteTracks,0);
 });
+
+test('audio self-test cannot open in an ordinary meeting and requires two tracks',()=>{
+  class PC {
+    constructor(){this.connectionState='connected';}
+    getSenders(){return []}
+    getReceivers(){return []}
+    addEventListener(){}
+  }
+  const window={RTCPeerConnection:PC,location:{pathname:'/ordinary-lesson'}};
+  const ctx=vm.createContext({window,document:{getElementById:()=>null}});
+  vm.runInContext(read('classroom-assistant/edge-diagnostic/observe.js'),ctx);
+  assert.equal(window.__dcPrepareSelfTest(),'wrong-room');
+  window.location.pathname='/dc-classroom-selftest-12345678';
+  assert.equal(window.__dcPrepareSelfTest(),'tracks-unavailable');
+});
+test('self-test source requires explicit trusted activation and creates a separate recorder per unique track',()=>{
+  const source=read('classroom-assistant/edge-diagnostic/observe.js');
+  assert.match(source,/!e\.isTrusted\|\|!accept\.checked/);
+  assert.match(source,/new MediaRecorder\(new MediaStream\(\[track\]\)/);
+  assert.match(source,/local\.size!==1\|\|remote\.size!==1/);
+  assert.match(source,/15000/);
+  assert.match(source,/pagehide/);
+  assert.match(source,/!valid\(\)/);
+});

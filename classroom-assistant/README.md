@@ -1,6 +1,6 @@
-# DC Classroom Assistant — fase 0 (diagnóstico)
+# DC Classroom Assistant — provas de conceito
 
-Sem custos adicionais, sem API de IA, sem conta de serviço adicional. Esta fase não grava, transcreve, nem salva áudio; não é o MVP final.
+Sem custos adicionais, sem API de IA, sem conta de serviço adicional. O diagnóstico inicial não grava áudio; a fase 1 é um teste manual e isolado. Ainda não é o MVP final.
 
 ## Testar consentimento (portal)
 Na prévia da branch, entre como professor e acesse Aluno de Teste. Simule dia de aula, clique em Entrar na videochamada.
@@ -20,9 +20,23 @@ O idioma e tema seguem o portal. O estado vale somente durante a página de test
 7. Remova ou desative a extensão quando terminar.
 O diagnóstico observa apenas metadados WebRTC (não captura som). O ideal é uma trilha local e uma remota; a identificação por participante ainda não está garantida. O Jitsi pode usar conexões simultâneas P2P/SFU; mais de uma trilha significa que a captura futura deve permanecer bloqueada até identificação inequívoca.
 
-## Próximo incremento (não implementado)
+## Próximo incremento para aulas reais (não implementado)
 - Consentimento real no portal, vinculado à conta autenticada e à sessão específica, com versão do aviso, aceite/revogação e revogação fácil. Sem upload de áudio ou transcrições.
 - O acesso à chamada segue o endereço externo atual; acesso direto sem identidade/autorização confirmadas não autoriza captura. Um link permanente e nome de exibição não comprovam identidade. Precisamos validar um vínculo seguro entre sessão autorizada e participante da conferência; se não houver vínculo confiável, manter sem transcrição.
 - Aviso por aula e opção de revogar durante a chamada no portal. Interromper ao mudar participantes, perder a verificação ou a autorização. O docente não pode autorizar pelo aluno.
 - Somente após validar esses requisitos, implementar Native Messaging e captura das trilhas, Whisper.cpp local, LanguageTool local, histórico SQLite e revisão/exportação TSV (Aluno, Tema, Highlight, Review, Vocabulary, Pronunciation, Homework).
 - O Jitsi público segue sujeito às próprias condições; não acrescentar JaaS ou serviços pagos.
+
+## Fase 1 — captura curta e transcrição (somente teste próprio)
+A extensão 0.2.0 mantém o diagnóstico passivo de antes. Não há captura automática nem autorização real integrada ao portal.
+
+1. Atualize a extensão apontando para a pasta edge-diagnostic da nova branch ZIP (remova a versão anterior, se estiver em outra pasta). Reabra a aba do Jitsi.
+2. Crie uma sala nova e imprevisível: nome começando com `dc-classroom-selftest-`, seguido de pelo menos 8 letras/números aleatórios. Use apenas seu computador e seu próprio celular; não compartilhe o link com terceiros. Mantenha a reunião com acesso restrito e confirme que só seus dois dispositivos estão presentes.
+3. Mantenha os dois microfones ativos. Para reduzir eco, use o fone no computador e volume mínimo no celular, posicionando-os separados.
+4. Na extensão, escolha Teste de áudio. Na aba da chamada, leia o aviso, marque a confirmação e clique Iniciar teste.
+5. Fale no computador: "Yesterday I went to the supermarket." Em seguida, fale no celular: "Last week I visited my sister." O teste termina em 15 segundos. Não silencie nem desconecte os dispositivos durante a captura.
+6. Baixe os dois WebM nos links do painel; ouça-os localmente para confirmar a separação. Nenhum conteúdo é enviado pelo assistente.
+7. Na pasta local-test, execute TESTAR_TRANSCRICAO.cmd. Requer Python 3.10–3.12, com Tkinter. Na primeira vez baixa bibliotecas gratuitas e, mediante confirmação, o modelo Base (sem API de IA). Selecione primeiro teacher e depois student.
+8. Envie somente o print do resultado, sem compartilhar áudio. Apague os dois arquivos baixados quando terminar. O painel mantém os dados em memória até cancelar/descartar ou fechar a aba; nenhum arquivo é salvo automaticamente.
+
+A transcrição de teste usa faster-whisper 1.2.1 (CPU / INT8) para simplificar a validação inicial; o motor final ainda será avaliado, incluindo Whisper.cpp com Vulkan. A captura só é permitida em sala de teste, após confirmação manual; uma alteração de trilha detectada invalida o teste. Este limite NÃO é uma autenticação do participante e não substitui o consentimento real. Não use com alunos.

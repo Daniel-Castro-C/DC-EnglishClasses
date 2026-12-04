@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "DC Classroom Assistant — Track Diagnostic",
-  "version": "0.1.0",
-  "description": "Detects local and remote WebRTC audio track metadata. Does not access, record or transmit audio.",
+  "version": "0.2.0",
+  "description": "Passive track diagnostic and explicitly authorized, short two-device self-test. No capture in ordinary rooms.",
   "action": {"default_popup": "popup.html"},
   "permissions": ["activeTab", "scripting"],
   "content_scripts": [{
