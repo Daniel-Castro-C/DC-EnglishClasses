@@ -58,7 +58,7 @@
   // Manual, finite self-test: never enabled in ordinary classrooms.
   Object.defineProperty(window, '__dcPrepareSelfTest', {value:()=>{
     if(!isSelfTestRoom())return 'wrong-room';
-    if(document.getElementById('dc-selftest-panel'))return 'already-open';
+    if(document.getElementById('dc-selftest-panel')||document.getElementById('dc-live-panel'))return 'already-open';
     if(!uniquePair())return 'tracks-unavailable';
     const panel=document.createElement('section');
     panel.id='dc-selftest-panel';
@@ -152,6 +152,93 @@
       }catch(_){discard('Não foi possível iniciar o teste. Nenhum arquivo será disponibilizado.');}
     });
     const finished=new Set();
+    return 'opened';
+  }});
+
+  // Isolated two-device live proof; no ordinary-room capture.
+  Object.defineProperty(window,'__dcPrepareLiveTest',{value:()=>{
+    if(!isSelfTestRoom())return 'wrong-room';
+    if(document.getElementById('dc-selftest-panel')||document.getElementById('dc-live-panel'))return 'already-open';
+    if(!uniquePair())return 'tracks-unavailable';
+    const panel=document.createElement('section');panel.id='dc-live-panel';
+    panel.style.cssText='position:fixed;top:18px;right:18px;width:330px;max-width:calc(100vw - 36px);z-index:2147483647;background:white;color:#1e3d2f;font:14px system-ui;padding:18px;box-shadow:0 4px 25px #0007;border-radius:12px';
+    panel.innerHTML='<h2>Transcrição ao vivo — teste</h2><p>Exclusivamente seus dois dispositivos, em sala privada. Nenhum aluno ou terceiro. Áudio enviado apenas ao aplicativo deste computador, sem arquivos.</p><label><input type="checkbox"> Confirmo que sou o único participante nos dois dispositivos e autorizo o teste.</label><p role="status">Aguardando confirmação.</p><button disabled>Iniciar (2 min)</button> <button>Encerrar teste</button>';
+    document.body.append(panel);
+    const accept=panel.querySelector('input'),status=panel.querySelector('[role=status]'),[start,stop]=panel.querySelectorAll('button');
+    const room=location.pathname,channels={};let pair,ctx,guard,timer,running=false,closed=false,began=false,started=0;
+    const send=(kind,extra={})=>window.postMessage({dcLive:'audio-v1',kind,...extra},location.origin);
+    function current(){
+      if(!pair||!isSelfTestRoom()||location.pathname!==room||!document.contains(panel))return null;
+      const p=snapshot(true);
+      if(!p.peers.size||[...p.peers].some(pc=>!pair.peers.has(pc))||[...pair.peers].some(pc=>!p.peers.has(pc)))return null;
+      if([...p.receivers].some(r=>!pair.receivers.has(r))||[...p.senders].some(s=>!pair.senders.has(s)))return null;
+      const a=activeTracks(p.local),b=activeTracks(p.remote);
+      if(a.length>1||b.some(t=>t!==pair.student))return null;
+      const teacher=a[0]||null,student=b[0]||null;
+      if(teacher&&teacher!==pair.teacher&&![...pair.teacherSenders].some(s=>p.senders.has(s)&&s.track===teacher))return null;
+      if(teacher&&student&&teacher.id===student.id)return null;
+      return {teacher,student};
+    }
+    function sync(){
+      const p=current();if(!p)return false;
+      for(const role of ['teacher','student']){
+        const ch=channels[role],track=p[role];
+        if(ch.track===track)continue;
+        ch.source?.disconnect();ch.source=null;ch.track=track;
+        if(track){ch.source=ctx.createMediaStreamSource(new MediaStream([track]));ch.source.connect(ch.processor);}
+      }return true;
+    }
+    function emit(role,ch){
+      if(!ch.used)return;
+      const bytes=new Uint8Array(ch.used*2),view=new DataView(bytes.buffer);
+      for(let i=0;i<ch.used;i++)view.setInt16(i*2,ch.samples[i],true);
+      let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      send('chunk',{role,seq:ch.seq++,pcm:btoa(binary)});ch.used=0;
+    }
+    function finish(abort,message){
+      if(closed)return;closed=true;
+      if(running&&!abort&&current())for(const [role,ch] of Object.entries(channels))emit(role,ch);
+      else if(running)abort=true;
+      running=false;clearTimeout(timer);clearInterval(guard);
+      for(const ch of Object.values(channels)){ch.processor.onaudioprocess=null;ch.source?.disconnect();ch.processor.disconnect();ch.silence.disconnect();try{ch.silence.stop();}catch(_){}ch.gain.disconnect();ch.samples.fill(0);}
+      if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});
+      if(began)send(abort?'abort':'stop');else send('cancel');
+      window.removeEventListener('message',onBridge);window.removeEventListener('pagehide',onHide);
+      status.textContent=message;start.disabled=true;accept.disabled=true;stop.textContent='Fechar';
+    }
+    function onBridge(e){if(e.source===window&&e.origin===location.origin&&e.data?.dcLive==='bridge-v1'&&e.data.kind==='error')finish(true,'Aplicativo desconectado ou teste recusado. Captura interrompida.');}
+    function onHide(){finish(true,'Aba fechada.');}
+    window.addEventListener('message',onBridge);window.addEventListener('pagehide',onHide,{once:true});
+    accept.addEventListener('change',e=>{if(e.isTrusted&&!closed&&!running)start.disabled=!accept.checked;});
+    stop.addEventListener('click',e=>{if(!e.isTrusted)return;if(closed){panel.remove();return;}finish(!running,'Teste encerrado.');});
+    start.addEventListener('click',async e=>{
+      if(!e.isTrusted||!accept.checked||running||closed)return;
+      start.disabled=true;accept.disabled=true;pair=uniquePair();
+      if(!pair||!current()){finish(true,'Trilhas indisponíveis.');return;}
+      try{
+        ctx=new AudioContext({sampleRate:16000});await ctx.resume();
+        if(closed){if(ctx.state!=='closed')void ctx.close();return;}
+        if(ctx.sampleRate!==16000)throw Error('sample rate');
+        for(const role of ['teacher','student']){
+          const processor=ctx.createScriptProcessor(4096,1,1),silence=ctx.createConstantSource(),gain=ctx.createGain();
+          silence.offset.value=0;gain.gain.value=0;silence.connect(processor);processor.connect(gain);gain.connect(ctx.destination);silence.start();
+          const ch={processor,silence,gain,source:null,track:null,samples:new Int16Array(65536),used:0,seq:0};channels[role]=ch;
+          processor.onaudioprocess=ev=>{
+            if(!running)return;
+            if(!current()){finish(true,'Conexão alterada; teste descartado.');return;}
+            const input=ev.inputBuffer.getChannelData(0);
+            for(const sample of input){
+              ch.samples[ch.used++]=Math.round(Math.max(-1,Math.min(1,sample))*32767);
+              if(ch.used===ch.samples.length)emit(role,ch);
+            }
+          };
+        }
+        if(!sync())throw Error('tracks');
+        began=true;send('start');running=true;started=performance.now();
+        guard=setInterval(()=>{try{if(!sync()){finish(true,'Conexão ou trilha inesperada. Teste descartado.');return;}status.textContent='TRANSCREVENDO TESTE AUTORIZADO — '+Math.floor((performance.now()-started)/1000)+' / 120 s';}catch(_){finish(true,'Falha nas trilhas.');}},100);
+        timer=setTimeout(()=>finish(false,'Teste de dois minutos concluído.'),120000);
+      }catch(_){finish(true,'Não foi possível iniciar a captura.');}
+    });
     return 'opened';
   }});
 })();

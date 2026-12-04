@@ -40,3 +40,16 @@ A extensão 0.3.0 mantém o diagnóstico passivo de antes. Não há captura auto
 8. Envie somente o print do resultado, sem compartilhar áudio. Apague os dois arquivos baixados quando terminar. O painel mantém os dados em memória até cancelar/descartar ou fechar a aba; nenhum arquivo é salvo automaticamente.
 
 A transcrição de teste usa faster-whisper 1.2.1 (CPU / INT8) para simplificar a validação inicial; o motor final ainda será avaliado, incluindo Whisper.cpp com Vulkan. A captura só é permitida em sala de teste, após confirmação manual; silenciar e reativar os microfones preserva os dois canais separados e os períodos de silêncio. Uma mudança inesperada de conexão, receptor remoto ou novo emissor invalida o teste. Este limite NÃO é uma autenticação do participante e não substitui o consentimento real. Não use com alunos.
+
+## Fase 1B — teste de transcrição contínua (0.4.0)
+
+Somente seus dois dispositivos, sala privada de autoteste; não utilizar com alunos. O consentimento real ainda não está integrado. Nenhum áudio ou texto é persistido.
+
+1. Extraia o ZIP e substitua a extensão anterior em edge://extensions por classroom-assistant/edge-diagnostic. Recarregue a aba do Jitsi.
+2. Execute local-test/TESTAR_AO_VIVO.cmd. Reutiliza o ambiente Python e modelo Base preparados no teste anterior. Não precisa baixar modelo novamente.
+3. Copie o código da janela do aplicativo. Entre com seus próprios dispositivos em uma sala privada e imprevisível dc-classroom-selftest-... e ative ambos os microfones.
+4. Na extensão, cole o código e clique Abrir teste ao vivo. Na própria aba leia, confirme e inicie. Observe o aplicativo no segundo monitor.
+5. Fale alternadamente, silencie e reative os microfones. O texto deve surgir em blocos de cerca de 4,1 s mais inferência. Encerre no painel ou aguarde 2 min. Para outro teste, feche e reabra o aplicativo e o painel.
+6. Fechar a aba, alterar conexão de forma inesperada ou perder comunicação pode descartar o teste. Encerrar normalmente preserva a transcrição na janela até fechar. Não há histórico ainda.
+
+Arquitetura provisória: duas trilhas WebRTC separadas, Web Audio PCM mono 16 kHz, blocos de 65536 amostras, extensão MV3 e transporte HTTP apenas para 127.0.0.1:8765 com código aleatório de uso único. O aplicativo não expõe servidor à rede externa; a chave não vai para o contexto da página. A ponte do autoteste não autentica identidade de participantes, e o contexto da página não é uma fronteira contra scripts da própria página. Não é autorização para uso real. O ScriptProcessor é provisório (API depreciada); futura versão deve usar AudioWorklet e transporte endurecido. Blocos fixos podem cortar palavras; ainda não há sobreposição ou reconstituição de frases.
