@@ -41,7 +41,7 @@ A extensão 0.3.0 mantém o diagnóstico passivo de antes. Não há captura auto
 
 A transcrição de teste usa faster-whisper 1.2.1 (CPU / INT8) para simplificar a validação inicial; o motor final ainda será avaliado, incluindo Whisper.cpp com Vulkan. A captura só é permitida em sala de teste, após confirmação manual; silenciar e reativar os microfones preserva os dois canais separados e os períodos de silêncio. Uma mudança inesperada de conexão, receptor remoto ou novo emissor invalida o teste. Este limite NÃO é uma autenticação do participante e não substitui o consentimento real. Não use com alunos.
 
-## Fase 1B — teste de transcrição contínua (0.4.1)
+## Fase 1B — teste de transcrição contínua (0.4.2)
 
 Somente seus dois dispositivos, sala privada de autoteste; não utilizar com alunos. O consentimento real ainda não está integrado. Nenhum áudio ou texto é persistido.
 
@@ -53,3 +53,5 @@ Somente seus dois dispositivos, sala privada de autoteste; não utilizar com alu
 6. Fechar a aba, alterar conexão de forma inesperada ou perder comunicação pode descartar o teste. Encerrar normalmente preserva a transcrição na janela até fechar. Não há histórico ainda.
 
 Arquitetura provisória: duas trilhas WebRTC separadas, Web Audio PCM mono 16 kHz, pacotes de 16384 amostras (~1 s), extensão MV3 e transporte HTTP apenas para 127.0.0.1:8765 com código aleatório de uso único. O aplicativo não expõe servidor à rede externa; a chave não vai para o contexto da página. A ponte do autoteste não autentica identidade de participantes, e o contexto da página não é uma fronteira contra scripts da própria página. Não é autorização para uso real. O ScriptProcessor é provisório (API depreciada); futura versão deve usar AudioWorklet e transporte endurecido. O aplicativo reúne pacotes por falante, com pré-roll de 400 ms, detecção de pausa por energia, limite de 20 s e Silero VAD na inferência. Não altera a gramática da transcrição. A segmentação e o reconhecimento ainda precisam de validação real. Na abertura, selecione Whisper Small.en (download inicial gratuito de aproximadamente 485 MB) ou Base para comparar. Small.en é voltado ao inglês; futuramente avaliar modelo multilíngue para português. Não compartilhe código de conexão ou áudio.
+
+Na versão 0.4.2, o aplicativo e a extensão verificam código e protocolo antes de abrir o painel de captura. Após atualizar a extensão, feche e reabra a aba Jitsi. Se falhar, consulte a mensagem detalhada na extensão e o CMD (sem divulgar o código).

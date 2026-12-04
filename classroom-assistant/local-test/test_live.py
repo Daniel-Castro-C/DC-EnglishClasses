@@ -19,7 +19,7 @@ class LiveTest(unittest.TestCase):
     def test_roles_and_finish(self):
         s = Session()
         self.assertFalse(s.receive(chunk()))
-        self.assertTrue(s.receive({"kind": "start", "protocol": 2}))
+        self.assertTrue(s.receive({"kind": "start", "protocol": 3}))
         self.assertTrue(s.receive(chunk("teacher")))
         self.assertTrue(s.receive(chunk("student", count=SAMPLES)))
         self.assertEqual(s.tasks.get_nowait()[:2], ("teacher", 0))
@@ -27,11 +27,11 @@ class LiveTest(unittest.TestCase):
         self.assertTrue(s.receive({"kind": "stop"}))
         self.assertIsNone(s.tasks.get_nowait())
         self.assertFalse(s.receive(chunk("teacher", 1)))
-        self.assertFalse(s.receive({"kind": "start", "protocol": 2}))
+        self.assertFalse(s.receive({"kind": "start", "protocol": 3}))
 
     def test_sequence_failure(self):
         s = Session()
-        s.receive({"kind": "start", "protocol": 2})
+        s.receive({"kind": "start", "protocol": 3})
         s.receive(chunk())
         self.assertFalse(s.receive(chunk()))
         self.assertEqual(s.state, "aborted")
@@ -39,14 +39,14 @@ class LiveTest(unittest.TestCase):
 
     def test_timeout(self):
         s = Session()
-        s.receive({"kind": "start", "protocol": 2})
+        s.receive({"kind": "start", "protocol": 3})
         s.last -= 16
         s.watchdog()
         self.assertEqual(s.state, "aborted")
 
     def test_queue_limit(self):
         s = Session()
-        s.receive({"kind": "start", "protocol": 2})
+        s.receive({"kind": "start", "protocol": 3})
         for i in range(40):
             self.assertTrue(s.receive(chunk(seq=i)))
         self.assertFalse(s.receive(chunk(seq=40)))
@@ -55,7 +55,7 @@ class LiveTest(unittest.TestCase):
     def test_invalid_data(self):
         for value in [{"role": []}, {"seq": True}, {"pcm": "!!!!"}, {"pcm": "AA=="}]:
             s = Session()
-            s.receive({"kind": "start", "protocol": 2})
+            s.receive({"kind": "start", "protocol": 3})
             data = chunk()
             data.update(value)
             self.assertFalse(s.receive(data))
@@ -79,9 +79,13 @@ class LiveTest(unittest.TestCase):
                 c.close()
         try:
             with patch("live.PORT", port):
-                self.assertEqual(post("wrong", {"kind": "start", "protocol": 2}), 403)
+                self.assertEqual(post("wrong", {"kind": "start", "protocol": 3}), 403)
                 self.assertEqual(s.state, "ready")
-                self.assertEqual(post(s.token, {"kind": "start", "protocol": 2}), 200)
+                self.assertEqual(post(s.token, {"kind": "probe", "protocol": 2}), 409)
+                self.assertEqual(post(s.token, {"kind": "probe", "protocol": 3}), 200)
+                self.assertEqual(s.state, "ready")
+                self.assertEqual(post(s.token, {"kind": "start", "protocol": 3}), 200)
+                self.assertEqual(post(s.token, {"kind": "probe", "protocol": 3}), 409)
                 self.assertEqual(post(s.token, chunk("student")), 200)
                 self.assertEqual(post(s.token, {"kind": "abort"}), 200)
                 self.assertEqual(s.state, "aborted")

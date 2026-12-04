@@ -156,6 +156,7 @@
   }});
 
   // Isolated two-device live proof; no ordinary-room capture.
+  Object.defineProperty(window,'__dcLiveProtocol',{value:3});
   Object.defineProperty(window,'__dcPrepareLiveTest',{value:()=>{
     if(!isSelfTestRoom())return 'wrong-room';
     if(document.getElementById('dc-selftest-panel')||document.getElementById('dc-live-panel'))return 'already-open';
@@ -206,7 +207,11 @@
       window.removeEventListener('message',onBridge);window.removeEventListener('pagehide',onHide);
       status.textContent=message;start.disabled=true;accept.disabled=true;stop.textContent='Fechar';
     }
-    function onBridge(e){if(e.source===window&&e.origin===location.origin&&e.data?.dcLive==='bridge-v1'&&e.data.kind==='error')finish(true,'Aplicativo desconectado ou teste recusado. Captura interrompida.');}
+    function onBridge(e){
+      if(e.source!==window||e.origin!==location.origin||e.data?.dcLive!=='bridge-v1'||e.data.kind!=='error')return;
+      const reasons={'code-or-host':'Código de conexão recusado.',unreachable:'Aplicativo desktop inacessível.',protocol:'Versões incompatíveis.','session-aborted':'Teste descartado pelo aplicativo. Veja a janela desktop.','session-ready':'Início do teste não reconhecido.','session-finished':'Teste já encerrado.','session-draining':'Teste anterior em finalização.','session-running':'Bloco ou início recusado.','bad-request':'Formato de dados recusado.',queue:'Fila de comunicação excedida.',extension:'Extensão desconectada.'};
+      finish(true,(reasons[e.data.reason]||'Falha de comunicação local.')+' Captura interrompida. Reinicie o teste.');
+    }
     function onHide(){finish(true,'Aba fechada.');}
     window.addEventListener('message',onBridge);window.addEventListener('pagehide',onHide,{once:true});
     accept.addEventListener('change',e=>{if(e.isTrusted&&!closed&&!running)start.disabled=!accept.checked;});

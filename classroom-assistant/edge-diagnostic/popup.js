@@ -45,8 +45,11 @@ document.getElementById('live').addEventListener('click',async()=>{
   if(url.origin!=='https://meet.jit.si'||!/^\/dc-classroom-selftest-[a-z0-9-]{8,80}\/?$/i.test(url.pathname))throw Error('Abra apenas sua sala privada de teste.');
   if(!/^[a-f0-9]{32}$/.test(token))throw Error('Cole o código de 32 caracteres mostrado no aplicativo.');
   const arm=await chrome.tabs.sendMessage(tab.id,{dcLiveArm:token});
-  if(!arm?.ok)throw Error('Não foi possível preparar a conexão. Recarregue a aba.');
-  const [entry]=await chrome.scripting.executeScript({target:{tabId:tab.id},world:'MAIN',func:()=>window.__dcPrepareLiveTest?.()||'reload'});
+  if(!arm?.ok||arm?.protocol!==3){
+   const reasons={'code-or-host':'Código incorreto. Copie novamente da janela do aplicativo.',unreachable:'Aplicativo desktop indisponível. Abra TESTAR_AO_VIVO.cmd e aguarde o código.',protocol:'Versões incompatíveis. Atualize também o aplicativo.', 'session-running':'Já há um teste ativo. Reinicie o aplicativo.', 'session-aborted':'Teste descartado. Reinicie o aplicativo.', 'session-finished':'Teste concluído. Reinicie o aplicativo.', 'session-draining':'Finalizando teste anterior. Reinicie o aplicativo.',extension:'Extensão desconectada. Feche e reabra a aba do Jitsi.'};
+   throw Error(reasons[arm?.reason]||'Não foi possível confirmar a versão do aplicativo e da extensão. Feche os dois, atualize e abra novamente.');
+  }
+  const [entry]=await chrome.scripting.executeScript({target:{tabId:tab.id},world:'MAIN',func:()=>window.__dcLiveProtocol===3?(window.__dcPrepareLiveTest?.()||'reload'):'reload'});
   if(entry?.result!=='opened'){await chrome.tabs.sendMessage(tab.id,{dcLiveDisarm:true});throw Error(entry?.result==='tracks-unavailable'?'Ative os dois microfones antes de iniciar.':'Feche painéis de teste e recarregue a aba.');}
   window.close();
  }catch(e){output.textContent=e.message||'Recarregue o Jitsi após atualizar a extensão.';}

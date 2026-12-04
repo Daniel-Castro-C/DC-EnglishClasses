@@ -50,7 +50,9 @@ class Session:
         with self.lock:
             kind = data.get("kind")
             now = time.monotonic()
-            if kind == "start" and data.get("protocol") == 2 and self.state == "ready":
+            if kind == "probe":
+                return data.get("protocol") == 3 and self.state == "ready"
+            if kind == "start" and data.get("protocol") == 3 and self.state == "ready":
                 self.state = "running"
                 self.started = self.last = now
                 self.events.put(("status", "Ao vivo — teste autorizado"))
@@ -115,6 +117,7 @@ def handler_for(session):
 
         def do_POST(self):
             status = 403
+            reason = "code-or-host"
             if (self.path == "/live" and self.headers.get("Host") == f"127.0.0.1:{PORT}"
                     and hmac.compare_digest(self.headers.get("X-DC-Test-Token", "").encode(), session.token.encode())
                     and self.headers.get("Content-Type") == "application/json"):
@@ -123,10 +126,20 @@ def handler_for(session):
                     if not 0 < size <= 48000:
                         raise ValueError("Invalid size")
                     data = json.loads(self.rfile.read(size))
-                    status = 200 if isinstance(data, dict) and session.receive(data) else 409
+                    if not isinstance(data, dict):
+                        status, reason = 400, "bad-request"
+                    elif data.get("kind") in ("start", "probe") and data.get("protocol") != 3:
+                        status, reason = 409, "protocol"
+                    elif session.receive(data):
+                        status, reason = 200, "ok"
+                    else:
+                        status, reason = 409, "session-" + session.state
                 except (ValueError, UnicodeError, OSError, TypeError):
-                    status = 400
+                    status, reason = 400, "bad-request"
+            if status != 200:
+                print(f"Conexao local: HTTP {status} ({reason})", flush=True)
             self.send_response(status)
+            self.send_header("X-DC-Status", reason)
             self.send_header("Content-Length", "0")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -209,11 +222,12 @@ def main():
     from faster_whisper import WhisperModel
     model = WhisperModel(str(model_dir), device="cpu", compute_type="int8", cpu_threads=4, local_files_only=True)
     session = Session()
+    print("Versao 0.4.2 — protocolo 3 — porta local 8765", flush=True)
     server = ThreadingHTTPServer(("127.0.0.1", PORT), handler_for(session))
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=transcribe_worker, args=(session, model), daemon=True).start()
-    root.title("DC Classroom Assistant — Teste ao vivo")
+    root.title("DC Classroom Assistant 0.4.2 — Teste ao vivo")
     root.geometry("760x550")
     root.minsize(580, 400)
     root.configure(bg="#e9eee8")
