@@ -827,7 +827,8 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
   let html = '<div class="nav-label">' + t('menu_label') + '</div>' + studentNotificationCenter(notifCounts.center||{});
   items.forEach(it => {
     const active = it.key === activeKey;
-    html += '<a class="nav-item' + (active ? ' active' : '') + '" href="' + it.href + '"' + (active ? ' aria-current="page"' : '') + '>' + portalNavIcon(it.key) + '<span class="nav-item-label">' + escapeHtml(it.label) + '</span>' + (notifCounts[it.key] ? NOTIF_BELL_SVG : '') + '</a>';
+    const newBadge = it.key === 'assuntos' ? '<span class="nav-new-badge" style="display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding:3px 5px;border-radius:5px;background:var(--amber,#C98A2E);color:var(--ink,#16213E);font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap" title="'+(getLang()==='en'?'New feature':'Nova funcionalidade')+'"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 0.5 9.8 6.2 15.5 8 9.8 9.8 8 15.5 6.2 9.8 0.5 8 6.2 6.2Z"/></svg>'+(getLang()==='en'?'NEW':'NOVO')+'</span>' : '';
+    html += '<a class="nav-item' + (active ? ' active' : '') + '" href="' + it.href + '"' + (active ? ' aria-current="page"' : '') + '>' + portalNavIcon(it.key) + '<span class="nav-item-label">' + escapeHtml(it.label) + '</span>' + newBadge + (notifCounts[it.key] ? NOTIF_BELL_SVG : '') + '</a>';
   });
 
   const resourcesActive = activeKey === 'recursos';
