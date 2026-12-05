@@ -12,6 +12,11 @@
  function badge(status,lang){const covered=status==='covered';return '<span style="display:inline-flex;align-items:center;gap:6px;color:'+(covered?'var(--sage)':'var(--text-soft)')+'"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/>'+(covered?'<path d="m8 12 3 3 5-6"/>':'<path d="M12 7v5l3 2"/>')+'</svg>'+esc(statusText(status,lang))+'</span>';}
  async function list(db,id){const {data,error}=await db.from('lesson_topic_suggestions').select('id,topic,status,created_at').eq('student_id',id).order('created_at',{ascending:false});if(error)throw error;return data||[];}
  async function submit(db,id,topic){if(!valid(topic))throw Error('invalid topic');const {error}=await db.from('lesson_topic_suggestions').insert({student_id:id,topic:normalize(topic)});if(error)throw error;}
+ async function markSeen(db,profile){
+  if(profile.lesson_topics_seen_at)return;
+  const {error}=await db.from('profiles').update({lesson_topics_seen_at:new Date().toISOString()}).eq('id',profile.id).is('lesson_topics_seen_at',null);
+  if(error)throw error;
+ }
  async function classify(db,studentId,id,status){if(!['pending','covered'].includes(status))throw Error('invalid status');const {data,error}=await db.from('lesson_topic_suggestions').update({status}).eq('id',id).eq('student_id',studentId).select('id,status').single();if(error||!data||data.status!==status)throw error||Error('status not saved');}
  function date(value,lang){const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleDateString(lang==='en'?'en-US':'pt-BR');}
  function rowsMarkup(rows,lang,teacher=false){const t=copy[lang];return rows.length?rows.map((row,i)=>'<article style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding:15px 0"><div style="flex:1;min-width:160px"><strong style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(row.topic)+'</strong><div class="small-note">'+esc(date(row.created_at,lang))+'</div></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+badge(row.status,lang)+(teacher?'<select aria-label="Status da sugestão" data-topic-index="'+i+'" style="width:auto;margin:0"><option value="pending" '+(row.status==='pending'?'selected':'')+'>Pendente</option><option value="covered" '+(row.status==='covered'?'selected':'')+'>Trabalhado em aula</option></select>':'')+'</div></article>').join(''):'<p class="small-note">'+esc(teacher?'Este aluno ainda não enviou sugestões.':t.empty)+'</p>';}
@@ -33,13 +38,16 @@
  async function initStudent(){
   try{const session=await requireSession();if(!session)return;const authProfile=await getMyProfile(session.user.id);
    if(!authProfile){await signOutAndRedirect();return;}if(!canAccessStudentPortal(authProfile)){location.href='admin.html';return;}
-   const profile=studentPortalProfile(authProfile);await syncLanguageFromProfile(profile);translateStaticChrome();document.getElementById('lang-switcher-container').innerHTML=buildLanguageSwitcher(profile.id);
+   const profile=studentPortalProfile(authProfile);
+   // Mark only the authenticated user's first visit; the badge is already absent on this page.
+   try{await markSeen(sb,profile);g.__dcLessonTopicsSeen=true;}catch(error){console.warn('Could not record first lesson-topic visit',error);}
+   await syncLanguageFromProfile(profile);translateStaticChrome();document.getElementById('lang-switcher-container').innerHTML=buildLanguageSwitcher(profile.id);
    await syncThemeFromProfile(profile);document.getElementById('theme-toggle-container').innerHTML=buildThemeToggle(profile.id);
    const [grammar,notifications]=await Promise.all([isGrammarUnlocked(),getNotificationCounts(profile.id)]);
    document.getElementById('nav-container').innerHTML=buildStudentTopNav('assuntos',grammar,notifications);
    await mountStudent(document.getElementById('main-content'),profile.id,getLang()==='en'?'en':'pt');
   }catch(error){console.error('Lesson topic suggestions unavailable',error);const root=document.getElementById('main-content');if(root)root.textContent=copy.pt.error;}
  }
- const api={initStudent,mountStudent,mountTeacher,valid,normalize,statusText,rowsMarkup,list,submit,classify};
+ const api={initStudent,mountStudent,mountTeacher,valid,normalize,statusText,rowsMarkup,list,submit,classify,markSeen};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else g.PortalLessonTopics=api;
 })(typeof window!=='undefined'?window:globalThis);
