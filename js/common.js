@@ -800,6 +800,7 @@ const PORTAL_NAV_PATHS = {
   perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   recursos: '<path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/>',
   comunicados: '<path d="M3 11v3a2 2 0 0 0 2 2h2l2 5 9 3V6L7 9H5a2 2 0 0 0-2 2z"/>',
+  assuntos: '<path d="M9 18h6M10 22h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7"/>',
   alunos: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.5a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/>'
 };
 function portalNavIcon(name){
@@ -815,7 +816,8 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
   const items = [
     { key:'home', label:t('nav_home'), href:'home.html' },
     { key:'perfil', label:t('nav_perfil'), href:'perfil.html' },
-    { key:'aulas', label:t('nav_aulas'), href:'aluno.html' }
+    { key:'aulas', label:t('nav_aulas'), href:'aluno.html' },
+    { key:'assuntos', label:getLang()==='en'?'Choose your lesson topic':'Escolha o assunto da sua aula', href:'assuntos.html' }
   ];
   if (showGrammarGuides) items.push({ key:'gramatica', label:t('nav_gramatica'), href:'guias-gramatica.html' });
   items.push(
