@@ -800,6 +800,7 @@ const PORTAL_NAV_PATHS = {
   perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   recursos: '<path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/>',
   comunicados: '<path d="M3 11v3a2 2 0 0 0 2 2h2l2 5 9 3V6L7 9H5a2 2 0 0 0-2 2z"/>',
+  assuntos: '<path d="M9 18h6M10 22h4M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7"/>',
   alunos: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.5a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/>'
 };
 function portalNavIcon(name){
@@ -815,7 +816,8 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
   const items = [
     { key:'home', label:t('nav_home'), href:'home.html' },
     { key:'perfil', label:t('nav_perfil'), href:'perfil.html' },
-    { key:'aulas', label:t('nav_aulas'), href:'aluno.html' }
+    { key:'aulas', label:t('nav_aulas'), href:'aluno.html' },
+    { key:'assuntos', label:getLang()==='en'?'Choose your lesson topic':'Escolha o assunto da sua aula', href:'assuntos.html' }
   ];
   if (showGrammarGuides) items.push({ key:'gramatica', label:t('nav_gramatica'), href:'guias-gramatica.html' });
   items.push(
@@ -825,7 +827,8 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
   let html = '<div class="nav-label">' + t('menu_label') + '</div>' + studentNotificationCenter(notifCounts.center||{});
   items.forEach(it => {
     const active = it.key === activeKey;
-    html += '<a class="nav-item' + (active ? ' active' : '') + '" href="' + it.href + '"' + (active ? ' aria-current="page"' : '') + '>' + portalNavIcon(it.key) + '<span class="nav-item-label">' + escapeHtml(it.label) + '</span>' + (notifCounts[it.key] ? NOTIF_BELL_SVG : '') + '</a>';
+    const newBadge = it.key === 'assuntos' && activeKey !== 'assuntos' && !window.__dcLessonTopicsSeen ? '<span class="nav-new-badge" style="display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding:3px 5px;border-radius:5px;background:var(--amber,#C98A2E);color:var(--ink,#16213E);font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap" title="'+(getLang()==='en'?'New feature':'Nova funcionalidade')+'"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 0.5 9.8 6.2 15.5 8 9.8 9.8 8 15.5 6.2 9.8 0.5 8 6.2 6.2Z"/></svg>'+(getLang()==='en'?'NEW':'NOVO')+'</span>' : '';
+    html += '<a class="nav-item' + (active ? ' active' : '') + '" href="' + it.href + '"' + (active ? ' aria-current="page"' : '') + '>' + portalNavIcon(it.key) + '<span class="nav-item-label">' + escapeHtml(it.label) + '</span>' + newBadge + (notifCounts[it.key] ? NOTIF_BELL_SVG : '') + '</a>';
   });
 
   const resourcesActive = activeKey === 'recursos';
