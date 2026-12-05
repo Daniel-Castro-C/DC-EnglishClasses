@@ -47,6 +47,9 @@ async function getMyProfile(userId) {
     return null;
   }
 
+  // Sincroniza o selo de novidade com o perfil autenticado, inclusive em outro dispositivo.
+  if (typeof window !== 'undefined') window.__dcLessonTopicsSeen = !!data?.lesson_topics_seen_at;
+
   // Registra o acesso do aluno (mesmo quando a sessão já estava ativa),
   // no máximo uma vez a cada 30 minutos por aparelho.
   if (data && data.role === 'student' && typeof logActivity === 'function') {
