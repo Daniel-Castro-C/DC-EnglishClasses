@@ -1,6 +1,8 @@
 -- Lesson topic suggestions: students may insert and read their own suggestions.
 -- Only a verified teacher (existing is_admin() helper) may update the status.
 begin;
+-- Store the first visit on the authenticated profile so the new badge is per account.
+alter table public.profiles add column lesson_topics_seen_at timestamptz;
 create table public.lesson_topic_suggestions (
  id uuid primary key default gen_random_uuid(),
  student_id uuid not null references public.profiles(id) on delete cascade,
