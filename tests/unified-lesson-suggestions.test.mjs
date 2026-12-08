@@ -26,3 +26,24 @@ test('history includes safe material text and teacher controls only for teacher'
  const student=api.rowsMarkup(rows,'pt');assert.match(student,/Próxima aula/);assert.match(student,/&lt;file&gt;/);assert.doesNotMatch(student,/<select|data-delete-index/);
  assert.match(api.rowsMarkup(rows,'pt',true),/data-download-index/);
 });
+
+test('both visual identities use the same lesson suggestion form, styles and teacher logic',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+ for(const page of ['assuntos.html','enviar-material.html']){
+  const html=read(page);
+  assert.match(html,/data-portal-styles="style.css"/);
+  assert.match(html,/data-portal-styles="ui-quality.css"/);
+  assert.match(html,/js\/portal-brand.js/);
+  assert.match(html,/js\/lesson-topics.js/);
+  assert.match(html,/PortalLessonTopics.initStudent\(\)/);
+ }
+ for(const name of ['style.css','style-2027.css']){
+  const css=read(name);
+  for(const selector of ['student-page','student-section-grid','student-grid-main','student-panel','student-upload-zone','student-primary-action','resource-row','small-note','btn-dark-sm'])assert.ok(css.includes('.'+selector),name+': '+selector);
+  for(const variable of ['--line','--sage','--text-soft'])assert.ok(css.includes(variable),name+': '+variable);
+ }
+ const js=read('js/lesson-topics.js');
+ assert.doesNotMatch(js,/portalIdentity|PortalBrand|style-2027/);
+ assert.match(read('js/admin.js'),/PortalLessonTopics.mountTeacher/);
+});
