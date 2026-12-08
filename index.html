@@ -4,13 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D.C English Classes — Entrar</title>
-<link rel="stylesheet" href="style.css?v=pr6-login-visual-20261119">
+<link rel="stylesheet" href="style.css" data-portal-styles="style.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16213E">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
+<link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script>
+<style>
+/* Shared geometry for both portal identities; colors inherit the active palette. */
+#login-screen .brand-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:620px;align-items:start;gap:0;}
+#login-screen .brand-features > span{align-items:flex-start;gap:10px;padding:0 15px;min-height:44px;}
+#login-screen .brand-features > span:first-child{padding-left:0;}
+#login-screen .brand-features > span:last-child{padding-right:0;}
+#login-screen .brand-features svg{width:32px;height:32px;flex:none;}
+#login-screen .brand-feature-copy{min-width:0;display:flex;flex-direction:column;gap:4px;}
+#login-screen .brand-feature-copy strong{font-size:clamp(13px,1.15vw,17px);font-weight:600;line-height:1.3;}
+#login-screen .brand-feature-copy small{font-size:clamp(11px,.85vw,13px);line-height:1.4;opacity:.86;}
+@media (max-width:1100px){
+ #login-screen .brand-features > span{gap:7px;padding:0 10px;}
+ #login-screen .brand-features svg{width:26px;height:26px;}
+}
+@media (max-width:420px){
+ #login-screen .brand-features > span{flex-direction:column;gap:6px;padding:0 9px;}
+ #login-screen .brand-features svg{width:24px;height:24px;}
+ #login-screen .brand-feature-copy strong{font-size:12px;}
+ #login-screen .brand-feature-copy small{font-size:11px;}
+}
+</style>
+</head>
 <body>
 <script>(function(){try{if(localStorage.getItem('portal_theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}})();</script>
 
@@ -22,13 +44,13 @@
       <span>D.C English Classes</span>
     </div>
     <div class="brand-text-wrap">
-      <h1>Seu espaço para aprender, praticar e evoluir.</h1>
+      <h1>Seu aprendizado vai além da aula.</h1>
       <div class="brand-accent" aria-hidden="true"></div>
-      <p>Tudo o que você precisa para aproveitar melhor suas aulas de inglês e continuar avançando.</p>
+      <p>Revise o conteúdo das suas aulas, pratique o que aprendeu e acompanhe sua evolução em um espaço pensado para você.</p>
       <div class="brand-features" aria-label="Recursos do portal">
-        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5.5C9.1 3.9 6.2 3.9 3 4.5v14.3c3-.6 6.1-.6 9 1.2 2.9-1.8 6-1.8 9-1.2V4.5c-3.2-.6-6.1-.6-9 1zM12 5.5V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Materiais</span>
-        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Exercícios</span>
-        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Recursos</span>
+        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5.5C9.1 3.9 6.2 3.9 3 4.5v14.3c3-.6 6.1-.6 9 1.2 2.9-1.8 6-1.8 9-1.2V4.5c-3.2-.6-6.1-.6-9 1zM12 5.5V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><div class="brand-feature-copy"><strong>Materiais</strong><small>Revise e consulte</small></div></span>
+        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="brand-feature-copy"><strong>Exercícios</strong><small>Pratique e consolide</small></div></span>
+        <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="brand-feature-copy"><strong>Recursos</strong><small>Explore e desenvolva</small></div></span>
       </div>
     </div>
   </div>
