@@ -79,13 +79,14 @@ function sortStudentsBySchedule(){
 async function refreshPendingCounts(){
   const queries=await Promise.all([
     sb.from('daniel_questions').select('id,student_id').is('answer',null),
-    sb.from('material_requests').select('id,student_id'),
-    sb.from('text_submissions').select('id,student_id').eq('status','pending')
+    sb.from('material_requests').select('id,student_id').eq('status','pending'),
+    sb.from('text_submissions').select('id,student_id').eq('status','pending'),
+    sb.from('lesson_topic_suggestions').select('id,student_id').eq('status','pending')
   ]);
   crmInboxError=queries.some(q=>q.error);
   const next={},counts={};
-  const kinds=['questions','materials','texts'];
-  queries.forEach((q,i)=>{if(q.error)return;(q.data||[]).forEach(r=>{const entry=next[r.student_id]??=( {questions:[],materials:[],texts:[]} );entry[kinds[i]].push(r.id);if(i<2)counts[r.student_id]=(counts[r.student_id]||0)+1;});});
+  const kinds=['questions','materials','texts','materials'];
+  queries.forEach((q,i)=>{if(q.error)return;(q.data||[]).forEach(r=>{const entry=next[r.student_id]??=( {questions:[],materials:[],texts:[]} );entry[kinds[i]].push(r.id);if(i<2||i===3)counts[r.student_id]=(counts[r.student_id]||0)+1;});});
   crmInbox=next;
   pendingCountsByStudent=counts;
   if(!queries[2].error)textPendingTotal=(queries[2].data||[]).length;
@@ -783,7 +784,7 @@ function renderStudentDetail(){
     <section class="crm-profile-head crm-dossier-head"><span class="crm-avatar">${s.avatar_url?'<img src="'+escapeAttr(s.avatar_url)+'" alt="" class="crm-dossier-photo">':escapeHtml((s.full_name||s.email||'A').charAt(0).toUpperCase())}</span><div class="crm-dossier-identity"><h1>${escapeHtml(s.full_name||s.email)}</h1><p>${crmPlan(ccData(s))} · ${escapeHtml(s.email||'')}</p><small class="crm-muted">${s.is_test_profile?'Perfil de teste':(s.lesson_weekday?WEEKDAY_LABELS[s.lesson_weekday-1]+' · '+escapeHtml((s.lesson_time||'').slice(0,5)):'Horário habitual não definido')}</small></div><button class="btn-ghost" onclick="openTodayClassCall(currentStudent.id)">${crmIcon('video')} Videochamada</button></section>
     <section class="crm-kpis crm-kpis-three">${crmKpi('Carga anual',metrics.count+'/'+(metrics.target??'—'),'chart')}${crmKpi('Reposições',metrics.pending,'refresh')}${crmKpi('Frequência',metrics.frequency,'calendar')}</section>
     <div class="crm-dossier-layout"><nav class="crm-dossier-nav" aria-label="Ficha do aluno">
-    ${[['ACOMPANHAMENTO',[['resumo','Resumo','dashboard'],['calendario','Calendário e aulas','calendar'],['atividade','Atividades','chart'],['estudos','Estudos e conquistas','graduation'],['vocab','Vocabulário','book']]],['CAIXA DE ENTRADA',[['pedidos','Material do Aluno','file','materials'],['duvidas','Perguntas','message','questions'],['textos-aluno','Textos para correção','file','texts'],['assuntos','Sugestões de assunto','message']]],['CONFIGURAÇÕES',[['perfil','Cadastro','settings']]]].map(([group,items])=>'<div class="crm-dossier-label">'+group+'</div>'+items.map(([k,label,icon,kind])=>'<button class="'+(currentTab===k?'active':'')+'" onclick="switchTab(&quot;'+k+'&quot;)">'+crmIcon(icon)+'<span>'+label+'</span>'+(kind?'<span data-crm-inbox="'+escapeAttr(s.id)+'" data-crm-kind="'+kind+'">'+crmCountBadge(crmInboxFor(s.id)[kind].length,label)+'</span>':'')+'</button>').join('')).join('')}
+    ${[['ACOMPANHAMENTO',[['resumo','Resumo','dashboard'],['calendario','Calendário e aulas','calendar'],['atividade','Atividades','chart'],['estudos','Estudos e conquistas','graduation'],['vocab','Vocabulário','book']]],['CAIXA DE ENTRADA',[['assuntos','Temas e materiais','message','materials'],['duvidas','Perguntas','message','questions'],['textos-aluno','Textos para correção','file','texts']]],['CONFIGURAÇÕES',[['perfil','Cadastro','settings']]]].map(([group,items])=>'<div class="crm-dossier-label">'+group+'</div>'+items.map(([k,label,icon,kind])=>'<button class="'+(currentTab===k?'active':'')+'" onclick="switchTab(&quot;'+k+'&quot;)">'+crmIcon(icon)+'<span>'+label+'</span>'+(kind?'<span data-crm-inbox="'+escapeAttr(s.id)+'" data-crm-kind="'+kind+'">'+crmCountBadge(crmInboxFor(s.id)[kind].length,label)+'</span>':'')+'</button>').join('')).join('')}
     </nav><div class="crm-dossier-content">
     <div id="tab-content"></div></div></div></div>
   `;
@@ -796,7 +797,7 @@ function renderStudentDetail(){
     crmStudyTab();
   } else if (currentTab === 'duvidas' || currentTab === 'textos-aluno') {
     crmStudentInboxTab(currentTab);
-  } else if (currentTab === 'assuntos') {
+  } else if (currentTab === 'assuntos' || currentTab === 'pedidos') {
     PortalLessonTopics.mountTeacher(document.getElementById('tab-content'),s.id);
   } else if (currentTab === 'perfil') {
     renderPerfilTab();
@@ -806,8 +807,6 @@ function renderStudentDetail(){
     renderNovaAulaTab();
   } else if (currentTab === 'cadastradas') {
     renderAulasCadastradasTab(lessonsHtml);
-  } else if (currentTab === 'pedidos') {
-    renderPedidosTab();
   } else {
     renderAtividadeTab();
   }
