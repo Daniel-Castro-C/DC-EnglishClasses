@@ -4,7 +4,6 @@ alter table public.material_requests
   add column if not exists topic text,
   add column if not exists date_preference text not null default 'none',
   add column if not exists status text not null default 'pending';
-update public.material_requests set date_preference='specific' where requested_date is not null and date_preference='none';
 alter table public.material_requests
   add constraint material_requests_topic_length check (topic is null or char_length(btrim(topic)) between 1 and 500),
   add constraint material_requests_preference_valid check (date_preference in ('none','next','specific')),
@@ -27,4 +26,5 @@ grant update(status) on public.material_requests to authenticated;
 create policy material_requests_teacher_status on public.material_requests for update to authenticated
  using ((select public.is_admin())) with check ((select public.is_admin()));
 alter policy material_requests_insert on public.material_requests to authenticated with check (student_id=(select auth.uid()) and status='pending');
+update public.material_requests set date_preference='specific' where requested_date is not null and date_preference='none';
 commit;
