@@ -59,7 +59,7 @@
 <section class="card" id="testimonials-admin" data-admin-page="testimonials-admin" hidden><h2>Depoimentos de alunos</h2><p class="muted">Compartilhe o formulário com seus alunos. Os comentários ficam aguardando aprovação. Apenas depoimentos autorizados e aprovados são publicados.</p><div class="share-line"><a href="depoimento.html" target="_blank" rel="noopener noreferrer">Abrir formulário de depoimento ↗</a><button class="alt" type="button" id="copy-testimonial-link">Copiar link para enviar aos alunos</button></div><p class="muted">Ao aprovar, você autoriza a exibição pública do comentário, nome e profissão. Também é possível retirar publicações.</p><div class="row"><h3>Avaliações recebidas</h3><button type="button" class="alt" id="refresh-testimonials">Atualizar depoimentos</button></div><div id="testimonials-admin-list" aria-live="polite">Carregando comentários...</div></section>
 <section class="card" id="demo-files-panel" data-admin-page="demo-files-panel" hidden>
  <h2>Materiais do portal visitante</h2>
- <p class="muted">Publique os PDFs da aula Music and Concerts e o exemplo de texto corrigido. Os materiais da aula só aparecem após o envio. Para relatórios e correções, use apenas arquivos fictícios e sem nome ou data do aluno. A alteração aparece na demonstração sem novo deploy.</p>
+ <p class="muted">Publique os PDFs da aula Music and Concerts, a amostra do Grammar Guide e o exemplo de texto corrigido. O Grammar Guide será exibido no card da landing page; envie somente a amostra que deseja tornar pública (PDF de até 15 MB). Os materiais da aula só aparecem após o envio. Para relatórios e correções, use apenas arquivos fictícios e sem nome ou data do aluno. A alteração aparece na demonstração sem novo deploy.</p>
  <div id="demo-file-slots">Carregando materiais...</div>
 </section>
 <div id="agenda" data-admin-page="agenda" hidden><p class="muted">Apenas os horários publicados como disponíveis aparecem na landing page. O calendário considera as próximas três semanas. Horários de Brasília.</p>
@@ -171,6 +171,7 @@ const DEMO_BUCKET='landing-demo-materials';
 const DEMO_SLOTS=[
  ['music_slides','Music and Concerts · Slides'],
  ['music_report','Music and Concerts · Relatório de desempenho'],
+ ['grammar_guide','Grammar Guide · Amostra para a landing page'],
  ['teamwork_correction','Teamwork · Exemplo de texto corrigido']
 ];
 let demoPaths={};
@@ -208,12 +209,12 @@ document.addEventListener('click',async event=>{
      const save=await db.from('landing_demo_assets').upsert({asset_key:key,file_path:path,updated_at:new Date().toISOString()},{onConflict:'asset_key'}).select('file_path').single();
      if(save.error){await db.storage.from(DEMO_BUCKET).remove([path]);throw save.error}
      if(old)await db.storage.from(DEMO_BUCKET).remove([old]);
-     notice('Material atualizado no modo visitante.');
+     notice(key==='grammar_guide'?'Amostra do Grammar Guide publicada na landing page.':'Material atualizado no modo visitante.');
      await refreshDemoFiles();
    }catch(error){notice('Falha ao publicar PDF: '+(error?.message||'tente novamente'))}
    finally{upload.disabled=false}
  }else{
-   if(!confirm(key==='teamwork_correction'?'Restaurar o PDF demonstrativo neste item?':'Remover este PDF da aula demonstrativa?'))return;
+   if(!confirm(key==='teamwork_correction'?'Restaurar o PDF demonstrativo neste item?':key==='grammar_guide'?'Remover a amostra pública do Grammar Guide?':'Remover este PDF da aula demonstrativa?'))return;
    remove.disabled=true;
    const deleted=await db.from('landing_demo_assets').delete().eq('asset_key',key);
    if(deleted.error){notice('Não foi possível remover o PDF.');remove.disabled=false;return}
