@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script>
 <style>
 /* Shared geometry for both portal identities; colors inherit the active palette. */
+#login-screen .login-brand{padding-top:clamp(24px,3vw,52px);}
+#login-screen .brand-text-wrap{padding-top:clamp(48px,5vw,80px);}
 #login-screen .brand-top{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;}
 #login-screen .brand-top img.logo{display:block;margin:0 auto;}
 #login-screen .brand-top > span:last-child{display:block;text-align:center;}
@@ -27,6 +29,10 @@
 @media (max-width:1100px){
  #login-screen .brand-features > span{gap:7px;padding:0 10px;}
  #login-screen .brand-features svg{width:26px;height:26px;}
+}
+@media (max-width:760px){
+ #login-screen .login-brand{padding-top:18px;}
+ #login-screen .brand-text-wrap{padding-top:68px;}
 }
 @media (max-width:420px){
  #login-screen .brand-features > span{flex-direction:column;gap:6px;padding:0 9px;}
