@@ -13,6 +13,9 @@
 <link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script>
 <style>
 /* Shared geometry for both portal identities; colors inherit the active palette. */
+#login-screen .brand-top{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;}
+#login-screen .brand-top img.logo{display:block;margin:0 auto;}
+#login-screen .brand-top > span:last-child{display:block;text-align:center;}
 #login-screen .brand-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:620px;align-items:start;gap:0;}
 #login-screen .brand-features > span{align-items:flex-start;gap:10px;padding:0 15px;min-height:44px;}
 #login-screen .brand-features > span:first-child{padding-left:0;}
@@ -40,7 +43,6 @@
   <div class="login-brand">
     <div class="brand-top">
       <img class="logo" src="logo.png" alt="D.C English Classes">
-      <span class="brand-divider" aria-hidden="true"></span>
       <span>D.C English Classes</span>
     </div>
     <div class="brand-text-wrap">
