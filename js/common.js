@@ -160,7 +160,7 @@ const I18N = {
     nav_home: 'Início',
     nav_perfil: 'Perfil',
     nav_aulas: 'Minhas aulas',
-    nav_enviar: 'Enviar material',
+    nav_enviar: 'Sugira o tema para sua aula',
     nav_gramatica: 'Guias de Gramática',
     nav_daniel: 'Pergunte ao Daniel',
     area_aluno: 'Portal do aluno',
@@ -346,7 +346,7 @@ const I18N = {
     nav_home: 'Home',
     nav_perfil: 'Profile',
     nav_aulas: 'My lessons',
-    nav_enviar: 'Send material',
+    nav_enviar: 'Suggest a topic for your lesson',
     nav_gramatica: 'Grammar Guides',
     nav_daniel: 'Ask Daniel',
     area_aluno: 'Student portal',
@@ -817,12 +817,11 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
     { key:'home', label:t('nav_home'), href:'home.html' },
     { key:'perfil', label:t('nav_perfil'), href:'perfil.html' },
     { key:'aulas', label:t('nav_aulas'), href:'aluno.html' },
-    { key:'assuntos', label:getLang()==='en'?'Choose your lesson topic':'Escolha o assunto da sua aula', href:'assuntos.html' }
+    { key:'assuntos', label:t('nav_enviar'), href:'assuntos.html' }
   ];
   if (showGrammarGuides) items.push({ key:'gramatica', label:t('nav_gramatica'), href:'guias-gramatica.html' });
   items.push(
-    { key:'daniel', label:t('nav_daniel'), href:'pergunte-ao-daniel.html' },
-    { key:'enviar', label:t('nav_enviar'), href:'enviar-material.html' }
+    { key:'daniel', label:t('nav_daniel'), href:'pergunte-ao-daniel.html' }
   );
   let html = '<div class="nav-label">' + t('menu_label') + '</div>' + studentNotificationCenter(notifCounts.center||{});
   items.forEach(it => {
