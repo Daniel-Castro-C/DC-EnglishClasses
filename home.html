@@ -385,7 +385,7 @@ function previewBadgeCelebration(){
       </div>
 
       <div class="dashboard-quick-links">
-        <a href="enviar-material.html">${portalNavIcon('enviar')}${t('dashboard_send_short')} <span aria-hidden="true">→</span></a>
+        <a href="assuntos.html">${portalNavIcon('assuntos')}${t('dashboard_send_short')} <span aria-hidden="true">→</span></a>
         <a href="perfil.html">${portalNavIcon('perfil')}${t('dashboard_profile_short')} <span aria-hidden="true">→</span></a>
       </div>
 
@@ -488,7 +488,7 @@ const welcomeSteps=[
  ['.dashboard-hero-action[href="aluno.html"]','Minhas aulas','Acesse os slides, relatórios e exercícios das nossas aulas.'],
  ['.nav-item[href="perfil.html"]','Perfil','Gerencie seus dados e preferências.'],
  ['.nav-item[href="pergunte-ao-daniel.html"]','Pergunte ao Daniel','Envie suas dúvidas diretamente ao professor.'],
- ['.nav-item[href="enviar-material.html"]','Enviar material','Compartilhe materiais para nossas aulas.'],
+ ['.nav-item[href="assuntos.html"]','Sugira o tema para sua aula','Sugira temas e compartilhe materiais para nossas aulas.'],
  ['.nav-resource-trigger','Recursos','Explore vocabulário e aprimore sua escrita.']
 ];
 function startWelcomeTour(){document.getElementById('onboarding-modal').classList.remove('show');welcomeTourIndex=0;document.documentElement.classList.add('welcome-tour-active');document.getElementById('welcome-tour').hidden=false;renderWelcomeTour();document.getElementById('welcome-tour-next').focus({preventScroll:true});}
