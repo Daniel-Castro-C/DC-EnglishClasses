@@ -3,7 +3,6 @@
   'use strict';
   const titles={
     inicio:'Administração da landing page',
-    'enrollment-settings':'Matrículas',
     agenda:'Agenda de horários',
     disponibilidade:'Leads e lista de interesse',
     analytics:'Estatísticas',
@@ -11,7 +10,7 @@
     'testimonials-admin':'Depoimentos',
     'landing-photo-panel':'Foto da landing page'
   };
-  const aliases={'home':'inicio','weekly-items':'agenda','exception-items':'agenda','weekly-form':'agenda','exception-form':'agenda','lead-items':'disponibilidade'};
+  const aliases={'enrollment-settings':'disponibilidade','home':'inicio','weekly-items':'agenda','exception-items':'agenda','weekly-form':'agenda','exception-form':'agenda','lead-items':'disponibilidade'};
   function resolve(hash){
     const key=String(hash||'').replace(/^#/,'');
     const route=Object.hasOwn(aliases,key)?aliases[key]:key;

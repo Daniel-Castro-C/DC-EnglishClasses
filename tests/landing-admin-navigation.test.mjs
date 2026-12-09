@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync('landing/admin-navigation.js','utf8');
 const html=fs.readFileSync('landing/admin.html','utf8');
-const routes=['inicio','enrollment-settings','agenda','disponibilidade','analytics','demo-files-panel','testimonials-admin','landing-photo-panel'];
+const routes=['inicio','agenda','disponibilidade','analytics','demo-files-panel','testimonials-admin','landing-photo-panel'];
 function setup(){
   const pages=routes.map(adminPage=>({dataset:{adminPage},hidden:true}));
   const heading=()=>({hidden:true,textContent:'',focused:0,focus(){this.focused++}});
@@ -35,7 +35,7 @@ test('direct links and browser history work after login and remain hidden on log
   a.go('#weekly-items');assert.deepEqual(a.visible(),['agenda']);
   a.go('#lead-items');assert.deepEqual(a.visible(),['disponibilidade']);
   for(const hash of ['#not-a-route','#__proto__','#constructor','']){a.go(hash);assert.deepEqual(a.visible(),['inicio']);}
-  a.go('#enrollment-settings');a.logout();assert.deepEqual(a.visible(),[]);
+  a.go('#enrollment-settings');assert.deepEqual(a.visible(),['disponibilidade']);a.logout();assert.deepEqual(a.visible(),[]);
   a.go('#analytics');assert.deepEqual(a.visible(),[]);
   a.login();assert.deepEqual(a.visible(),['analytics']);
 });
@@ -47,7 +47,7 @@ test('all home shortcuts and existing functionality remain reachable with unique
   const markup=html.split('</main>')[0];
   const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
-  for(const id of ['enrollment-settings-form','analytics-chart','analytics-exclude-browser','weekly-form','exception-form','weekly-items','exception-items','lead-items','demo-file-slots','testimonials-admin-list','landing-photo-form'])assert.ok(ids.includes(id),id);
+  for(const id of ['analytics-chart','analytics-exclude-browser','weekly-form','exception-form','weekly-items','exception-items','lead-items','demo-file-slots','testimonials-admin-list','landing-photo-form'])assert.ok(ids.includes(id),id);
   const agenda=markup.slice(markup.indexOf('id="agenda"'),markup.indexOf('id="disponibilidade"'));
   for(const id of ['weekly-form','exception-form','weekly-items','exception-items'])assert.match(agenda,new RegExp('id="'+id+'"'));
   assert.match(html,/navigation\?\.show\(\)/);assert.match(html,/navigation\?\.clear\(\)/);

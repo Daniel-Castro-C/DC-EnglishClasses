@@ -28,7 +28,7 @@
     doc.getElementById('interest-enrollment').hidden=!interest;
     doc.getElementById('open-enrollment').hidden=interest;
     doc.getElementById('interest-message').textContent=state.interest_message;
-    const labels=interest?['Entrar na lista de interesse →','Indicar disponibilidade →','Tenho interesse','Tenho interesse']:['Encontrar meu horário →','Encontrar um horário →','Consultar horários','Consultar horários'];
+    const labels=interest?['Entrar na lista de interesse →','Indicar disponibilidade →','Tenho interesse','Tenho interesse']:['Indicar minha disponibilidade →','Indicar disponibilidade →','Tenho interesse','Tenho interesse'];
     [...doc.querySelectorAll('a.btn[href="#horarios"]')].forEach((a,i)=>{if(labels[i])a.textContent=labels[i]});
     return interest;
   }
