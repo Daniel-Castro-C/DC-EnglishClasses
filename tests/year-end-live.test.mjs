@@ -19,8 +19,10 @@ test('checkpoint retains history and only open-period titles are renumbered',()=
 });
 test('brand preview remains local; activation writes through confirmed admin RPC',async()=>{
  const map=new Map(),calls=[],styles=[{dataset:{portalStyles:'style.css'},href:'style.css',getAttribute(){return this.href},setAttribute(k,v){this.href=v}}];
- const doc={body:{dataset:{}},documentElement:{matches:false},querySelectorAll:s=>s==='link[data-portal-styles]'?styles:[],querySelector:()=>null,dispatchEvent(){},addEventListener(){}};
- const sb={from(){return {select(){return this},eq(){return this},async maybeSingle(){return {data:{value:'2026'}}}}},async rpc(n,p){calls.push([n,p]);return {data:p.p_identity}}};
+ const anchor={after(){}};
+ const doc={body:{dataset:{},classList:{contains:k=>k==='admin-crm'}},documentElement:{matches:false},querySelectorAll:s=>s==='link[data-portal-styles]'?styles:[],querySelector:s=>s==='.sidebar #theme-toggle-container'?anchor:s==='#portal-brand-preview-shortcut'?button:null,createElement(){button={querySelector:()=>({}),setAttribute(){},addEventListener(){},remove(){button=null}};return button},dispatchEvent(){},addEventListener(){}};
+ let button=null;
+ const sb={auth:{onAuthStateChange(){},async getUser(){return {data:{user:{id:'teacher'}}}}},from(){return {select(){return this},eq(){return this},async single(){return {data:{role:'admin'}}},async maybeSingle(){return {data:{value:'2026'}}}}},async rpc(n,p){calls.push([n,p]);return {data:p.p_identity}}};
  const window={addEventListener(){}};
  vm.runInNewContext(fs.readFileSync('js/portal-brand.js','utf8'),{window,sb,document:doc,location:{pathname:'/admin.html'},sessionStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},CustomEvent:class{},console});
  await window.PortalBrand.refresh();
