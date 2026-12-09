@@ -14,10 +14,10 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  execFileSync(process.execPath,['landing/build.mjs'],{cwd:root});
  const index=fs.readFileSync('landing/dist/index.html','utf8');
  const standalone=fs.readFileSync('landing/dist/disponibilidade.html','utf8');
- assert.match(index,/data-enrollment-mode="interest"/);
+ assert.doesNotMatch(index,/data-enrollment-mode=/);
  assert.match(index,/id="availability-form" data-source="landing"/);
- assert.match(index,/id="open-enrollment" hidden/);
- assert.match(index,/if\(!interestMode\)loadSchedule\(\)/);
+ assert.doesNotMatch(index,/id="(?:open-enrollment|interest-enrollment)"/);
+ assert.match(index,/Indique sua disponibilidade e entraremos em contato para apresentar as possibilidades de aulas\. O preenchimento é sem compromisso\./);
  assert.match(index,/<script src="availability.js"><\/script>/);
  assert.match(standalone,/id="availability-form"/);
  assert.doesNotMatch(standalone,/data-source="landing"/);
