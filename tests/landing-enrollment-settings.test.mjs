@@ -19,7 +19,7 @@ function setup(initial={mode:'interest',interest_message:currentMessage}){
  vm.runInNewContext(source,{window,document:doc});
  return {api:window.LandingEnrollment,db,nodes,doc,links,get record(){return record},get writes(){return writes},denyConfirm:()=>confirm=false,allowConfirm:()=>confirm=true,failRead:()=>readError=true,failWrite:()=>writeError=true};
 }
-test('public setting hides the inactive section, updates CTA and renders literal message text',async()=>{
+test('public setting changes only the enrollment notice and CTA, with literal message text',async()=>{
  const a=setup({mode:'interest',interest_message:'  <b>Texto</b>\nNovo período  '});
  const s=await a.api.load(a.db);
  assert.equal(a.api.applyPublic(s,a.doc),true);
@@ -30,7 +30,7 @@ test('public setting hides the inactive section, updates CTA and renders literal
  assert.equal(a.api.applyPublic({mode:'open',interest_message:s.interest_message},a.doc),false);
  assert.equal(a.nodes['interest-enrollment'].hidden,true);
  assert.equal(a.nodes['open-enrollment'].hidden,false);
- assert.equal(a.links[0].textContent,'Encontrar meu horário →');
+ assert.equal(a.links[0].textContent,'Indicar minha disponibilidade →');
 });
 test('admin can edit the suspended message, open enrollment, and return without losing message',async()=>{
  const a=setup();let admin=false;
@@ -64,10 +64,13 @@ test('invalid text and load/save failures cannot silently overwrite the configur
  assert.equal(a.record.interest_message,currentMessage);assert.equal(n['enrollment-save'].disabled,true);assert.equal(n['enrollment-retry'].hidden,false);
  a.failRead();await panel.refresh();assert.equal(n['enrollment-save'].disabled,true);assert.equal(n['enrollment-retry'].hidden,false);
 });
-test('public initialization defaults to interest and reads configuration before loading schedule',()=>{
+test('public initialization defaults to interest and retains the shared form outside both notice blocks',()=>{
  const index=fs.readFileSync('landing/index.html','utf8'),admin=fs.readFileSync('landing/admin.html','utf8');
  assert.match(index,/let interestMode=true/);
- assert.match(index,/interestMode=window.LandingEnrollment.applyPublic\(settings,document\);\s*if\(!interestMode\)loadSchedule\(\)/);
+ assert.match(index,/interestMode=window.LandingEnrollment.applyPublic\(settings,document\);/);
+ assert.match(index,/<div id="open-enrollment" hidden>[^\n]+<\/div>\n<div class="availability-form-shell"><!-- SHARED_AVAILABILITY_FORM -->/);
+ assert.doesNotMatch(index,/id="availability-grid"|function loadSchedule\(/);
+ assert.equal((index.match(/<!-- SHARED_AVAILABILITY_FORM -->/g)||[]).length,1);
  assert.match(index,/loadEnrollment\(\);loadProfessorPhoto\(\)/);
  assert.match(index,/id="interest-message"/);
  assert.match(admin,/enrollment\?\.refresh\(\)/);
