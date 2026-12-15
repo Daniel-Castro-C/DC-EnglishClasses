@@ -74,7 +74,7 @@ function ccCalendarMaterialAction(button,action){
  const path=button.dataset.path;
  if(!path)return;
  if(action==='preview'&&typeof previewFile==='function')previewFile(path);
- if(action==='download'&&typeof downloadLessonResource==='function')downloadLessonResource(path);
+ if(action==='download'&&typeof downloadLessonResource==='function')downloadLessonResource(path,button.dataset.filename);
 }
 function ccLessonConsultation(ctx,date,existing,manage=true,materialManage=manage){
  if(!existing.length)return '';
@@ -86,7 +86,9 @@ function ccLessonConsultation(ctx,date,existing,manage=true,materialManage=manag
   const key=collective?JSON.stringify([r.type,r.file_path]):r.id;
   if(seen.has(key))continue;seen.add(key);
   const name=typeof materialDisplayName==='function'?materialDisplayName(r):r.name;
-  const actions=r.file_path?(typeof previewFile==='function'&&/\.pdf$/i.test(r.file_path)?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" onclick="ccCalendarMaterialAction(this,&quot;preview&quot;)">Visualizar</button>':'')+(typeof downloadLessonResource==='function'?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" onclick="ccCalendarMaterialAction(this,&quot;download&quot;)">Baixar</button>':''):'';
+  const downloadRecipient=collective?ctx.group.name:ctx.members.find(s=>s.id===l.student_id)?.full_name;
+  const downloadFilename=typeof BulkMaterials!=='undefined'?BulkMaterials.lessonMaterialFilename(l,r,downloadRecipient):'';
+  const actions=r.file_path?(typeof previewFile==='function'&&/\.pdf$/i.test(r.file_path)?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" onclick="ccCalendarMaterialAction(this,&quot;preview&quot;)">Visualizar</button>':'')+(typeof downloadLessonResource==='function'?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" data-filename="'+ccLessonAttr(downloadFilename)+'" onclick="ccCalendarMaterialAction(this,&quot;download&quot;)">Baixar</button>':''):'';
   const editable=materialManage&&l.archived_year==null&&r.file_path&&r.id;
   const controls=editable?'<button type="button" class="btn-ghost" data-material-id="'+ccLessonAttr(r.id)+'" onclick="ccManageMaterial(this,&quot;edit&quot;)">Editar</button><button type="button" class="resource-action cc-danger-action" data-material-id="'+ccLessonAttr(r.id)+'" onclick="ccManageMaterial(this,&quot;delete&quot;)">Excluir</button>':'';
   resources.push('<div class="cc-material-card"><div class="cc-material-info"><small>'+ccEsc(ccMaterialLabels[r.type]||'Material')+(recipient?' · '+ccEsc(recipient):collective?' · Compartilhado com a turma':'')+'</small><strong>'+ccEsc(name)+'</strong></div><div class="cc-material-actions">'+actions+controls+'</div><div data-material-editor hidden></div></div>');
