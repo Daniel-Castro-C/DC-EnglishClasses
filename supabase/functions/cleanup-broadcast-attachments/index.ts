@@ -1,7 +1,7 @@
 // Automatic retention of expired communication attachments. No arbitrary
 // deletion endpoint: database selects the only eligible paths.
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
-Deno.serve(async(req:Request)=>{
+const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+Deno.serve(async(req)=>{
  if(req.method!=="POST")return json({error:"method"},405);
  const token=req.headers.get("x-cleanup-token");
  if(!token||token.length!==72)return json({error:"unauthorized"},401);
@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
   if(!candidates.ok)return json({error:"candidate check failed"},candidates.status===401||candidates.status===403?401:502);
   const rows=await candidates.json();
   if(!Array.isArray(rows)||rows.some(r=>typeof r.path!=="string"||!/^comunicados\/(?:v20\/[^/]+|[0-9]+_[^/]+)$/.test(r.path)))return json({error:"invalid candidates"},500);
-  const paths=[...new Set<string>(rows.map(r=>r.path))];
+  const paths=[...new Set(rows.map(r=>r.path))];
   if(dryRun||!paths.length)return json({eligible:paths.length,removed:0,dry_run:dryRun});
   const removed=await fetch(url+"/storage/v1/object/materiais",{method:"DELETE",headers,body:JSON.stringify({prefixes:paths})});
   if(!removed.ok)return json({error:"storage cleanup failed",eligible:paths.length},502);
