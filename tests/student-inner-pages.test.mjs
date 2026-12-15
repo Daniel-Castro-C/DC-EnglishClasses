@@ -85,7 +85,7 @@ test('preview creates a signed link and download delegates to the existing funct
   vm.runInContext("myProfile={id:'student-uid'};currentResources=[{id:'resource-1',name:'Slides',file_path:'a.pptx'}];logActivity=()=>{};",ctx);
   await vm.runInContext("previewLessonResource('resource-1')",ctx);
   assert.equal(tab.url,'https://files.example/signed');
-  assert.match(readFileSync('js/aluno.js','utf8'),/downloadResource\(resource\.file_path\)/);
+  assert.match(readFileSync('js/aluno.js','utf8'),/downloadResource\(resource\.file_path,lesson,resource\)/);
 });
 
 test('security is the last profile card; teacher test account remains protected',()=>{

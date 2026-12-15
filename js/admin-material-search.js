@@ -13,9 +13,9 @@ async function crmRenderMaterialSearch(root,profiles,studentId,loadRows,openLess
  const zipButton=root.querySelector('#crm-download-all');
  if(zipButton&&typeof BulkMaterials!=='undefined')zipButton.onclick=async()=>{
   if(!loaded)return;
-  const id=target.value,student=byId.get(id),names=Object.fromEntries([...byId].map(([key,s])=>[key,s.full_name||s.email]));
+  const id=target.value,student=byId.get(id),names=Object.fromEntries([...byId].map(([key,s])=>[key,s.full_name||'Aluno']));
   if(!id&&!await portalConfirm('Baixar os materiais de todos os alunos, incluindo relatórios individuais? Guarde o ZIP em um local seguro.'))return;
-  return BulkMaterials.download(zipButton,BulkMaterials.lessonEntries(all.filter(l=>byId.has(l.student_id)),{studentId:id||undefined,studentNames:id?undefined:names}),student?'Materiais - '+(student.full_name||student.email):'Materiais - Todos os alunos',{storage:sb.storage.from(STORAGE_BUCKET)});
+  return BulkMaterials.download(zipButton,BulkMaterials.lessonEntries(all.filter(l=>byId.has(l.student_id)),{studentId:id||undefined,studentNames:id?undefined:names,studentName:student?.full_name}),student?'Materiais - '+(student.full_name||student.email):'Materiais - Todos os alunos',{storage:sb.storage.from(STORAGE_BUCKET)});
  };
 
  function render(){

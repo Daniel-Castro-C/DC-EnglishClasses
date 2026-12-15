@@ -153,15 +153,19 @@ body.admin-crm .crm-quick-status{width:auto;min-width:145px;max-width:210px;marg
 .admin-crm .cc-lesson-summary p{color:var(--text-soft);margin:0}
 .admin-crm .cc-pending-label{color:var(--text-soft);display:block;margin:5px 0}
 .admin-crm .cc-material-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px}
-.admin-crm .cc-material-card{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:10px 12px}
-.admin-crm .cc-material-info{min-width:0;overflow-wrap:anywhere;flex:1}
+.admin-crm .cc-material-card{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:10px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:12px}
+.admin-crm .cc-material-info{min-width:0;overflow-wrap:anywhere;line-height:1.4}
 .admin-crm .cc-material-info small{display:block;color:var(--text-soft);font-size:11px;margin-bottom:3px}
-.admin-crm .cc-material-info strong{font-size:13px}
-.admin-crm .cc-material-actions{display:flex;gap:5px;flex-wrap:wrap}
+.admin-crm .cc-material-info strong{display:block;font-size:13px;line-height:1.4}
+.admin-crm .cc-material-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+.admin-crm .cc-material-actions>button{flex:0 0 auto;max-width:100%;white-space:normal;margin:0}
+.admin-crm .cc-material-card [data-material-editor]{min-width:0}
+.admin-crm .cc-material-card [data-material-editor][hidden]{display:none}
+.admin-crm .cc-material-card [data-material-editor] input{max-width:100%;min-width:0}
 .admin-crm .cc-lesson-edit-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .admin-crm .cc-lesson-edit-heading h3{margin:0}
 .admin-crm #cc-lesson-edit-fields[hidden]{display:none}
-@media(max-width:600px){.admin-crm .cc-settings-count{display:none}.admin-crm .cc-material-card{align-items:flex-start;flex-wrap:wrap}.admin-crm .cc-day-actions>*{flex:1 1 auto}}
+@media(max-width:600px){.admin-crm .cc-settings-count{display:none}.admin-crm .cc-day-actions>*{flex:1 1 auto}}
 
 /* Unavailable days remain selectable, including days with exceptional lessons. */
 .admin-crm .cc-month-grid .cc-day.cc-unavailable{background:#E5E7EB;border-color:#92B19C;color:#234534}

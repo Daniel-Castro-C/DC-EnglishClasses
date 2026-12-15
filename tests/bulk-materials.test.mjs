@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import vm from 'node:vm';
-const context=vm.createContext({window:{},Blob,TextEncoder,Uint32Array,Uint8Array,DataView,Set,Map,URL,console,crypto:globalThis.crypto});
+const context=vm.createContext({window:{},Blob,TextEncoder,Uint32Array,Uint8Array,DataView,Set,Map,URL,console,setTimeout,clearTimeout,crypto:globalThis.crypto});
 for(const file of ['bulk-materials','grammar-batch'])vm.runInContext(readFileSync('js/'+file+'.js','utf8'),context);
 const {BulkMaterials:B,GrammarBatch:G}=context.window;
 const plain=v=>JSON.parse(JSON.stringify(v));
@@ -81,7 +81,7 @@ test('ambiguous insert outcome is reconciled without deleting a published file',
 });
 test('real admin, lessons and unlocked grammar pages load the shared ZIP component',()=>{
  for(const file of ['admin.html','aluno.html','guias-gramatica.html'])assert.match(readFileSync(file,'utf8'),/js\/bulk-materials\.js/);
- assert.match(readFileSync('js/aluno.js','utf8'),/lessonEntries\(myLessons,\{studentId:id\}\)/);
+ assert.match(readFileSync('js/aluno.js','utf8'),/lessonEntries\(myLessons,\{studentId:id,studentName:myProfile.full_name\}\)/);
  assert.match(readFileSync('js/guiasGramatica.js','utf8'),/if\(!myProfile\?\.id\|\|!grammarUnlocked\)return/);
  assert.match(readFileSync('js/admin.js','utf8'),/GrammarBatch\.validation\(draft,existing\)/);
 });
@@ -163,4 +163,66 @@ test('official title punctuation and spelling are preserved across all levels',(
   const name='V1-CH'+unit.split('.')[0]+'-U'+unit+' - EN - STD.pdf';
   assert.equal(G.titleFromFile(name),'Unit '+unit+' - '+topic);
  }
+});
+
+test('student partial ZIP contains valid available files, explicit UTF-8 missing-file report and correct entry count',async()=>{
+ let missing;
+ const zip=await B.buildZip([{path:'one.pdf',title:'Slides',folders:['Aula 1']},{path:'gone.pdf',title:'Relatório',folders:['Aula 2']},{path:'two.pdf',title:'Exercícios',folders:['Aula 3']}],async path=>{if(path==='gone.pdf')throw Error('missing');return new Blob([path]);},()=>{},{allowPartial:true,onPartial:files=>missing=plain(files)});
+ assert.deepEqual(missing,['Aula 2/Relatório.pdf']);
+ const dir=mkdtempSync(join(tmpdir(),'portal-partial-')),file=join(dir,'partial.zip');
+ try{
+  writeFileSync(file,Buffer.from(await zip.arrayBuffer()));
+  const result=JSON.parse(execFileSync('python3',['-c','import zipfile,json,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.dumps({x:z.read(x).decode() for x in z.namelist()}))',file],{encoding:'utf8'}));
+  assert.equal(result['Aula 1/Slides.pdf'],'one.pdf');assert.equal(result['Aula 3/Exercícios.pdf'],'two.pdf');assert.match(result['ARQUIVOS NAO INCLUIDOS.txt'],/Aula 2\/Relatório.pdf/);
+  assert.equal(Object.keys(result).length,3);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+ await assert.rejects(B.buildZip([{path:'gone.pdf'}],async()=>{throw Error('missing');},()=>{},{allowPartial:true}),/failed-files/);
+});
+test('temporary storage failures retry but forbidden and missing objects do not',async()=>{
+ let calls=0;const pause=async()=>{};
+ const data=await B.fetchWithRetry({download:async()=>++calls===1?{error:{statusCode:'503'}}:{data:new Blob(['ok'])}},'file',{pause});
+ assert.equal(await data.text(),'ok');assert.equal(calls,2);
+ for(const statusCode of ['403','404']){calls=0;await assert.rejects(B.fetchWithRetry({download:async()=>{calls++;return {error:{statusCode}}}},'file',{pause}));assert.equal(calls,1);}
+ calls=0;await assert.rejects(B.fetchWithRetry({download:()=>{calls++;return new Promise(()=>{})}},'file',{timeoutMs:5,pause}),/timeout/);assert.equal(calls,2);
+});
+test('student download leaves a manual save link and never automatically saves an incomplete archive',async()=>{
+ let clicks=0,alerts=[],revoked=[],success=0,id=0;
+ const node=()=>({children:[],textContent:'',appendChild(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},removeAttribute(){},click(){clicks++}});
+ const ctx={window:{},Blob,TextEncoder,Uint32Array,Uint8Array,DataView,Set,Map,WeakMap,setTimeout,clearTimeout,URL:{createObjectURL:()=> 'blob:test-'+(++id),revokeObjectURL:x=>revoked.push(x)},document:{createElement:()=>node()},portalAlert:x=>alerts.push(x)};
+ vm.runInNewContext(readFileSync('js/bulk-materials.js','utf8'),ctx);
+ const api=ctx.window.BulkMaterials,button=node(),status=node();button.textContent='Download';
+ const storage={download:async path=>path==='gone'?{error:{statusCode:'404'}}:{data:new Blob(['ok'])}};
+ const options={storage,status,allowPartial:true,onSuccess:()=>success++};
+ assert.equal(await api.download(button,[{path:'one'},{path:'gone'}],'Lessons',options),true);
+ assert.equal(clicks,0);assert.equal(success,0);assert.match(status.children[0].textContent,/Alguns arquivos/);assert.match(status.children[1].download,/arquivos disponíveis\.zip$/);
+ status.children[1].click();assert.equal(clicks,1);
+ assert.equal(await api.download(button,[{path:'one'}],'Lessons',options),true);
+ assert.equal(clicks,2);assert.equal(success,1);assert.equal(status.children[1].textContent,'Salvar ZIP');assert.equal(revoked.length,1);assert.equal(button.disabled,false);assert.deepEqual(alerts,[]);
+ assert.equal(await api.download(button,[{path:'gone'}],'Lessons',options),false);assert.equal(status.children.length,0);assert.equal(alerts.length,1);
+});
+
+test('lesson download filenames use the registered title, material type and recipient',()=>{
+ const slides={id:'s',type:'ppt',name:'old name',file_path:'turmas/g/old.PDF'};
+ const report={id:'r',type:'rep',file_path:'a/l/old.docx'};
+ const lesson={title:'Class #040',student_id:'a',resources:[slides,report]};
+ assert.equal(B.lessonMaterialFilename(lesson,slides,'Ana Silva'),'Class #40 - Slides - Ana Silva.PDF');
+ assert.equal(B.lessonMaterialFilename(lesson,report,'Ana Silva'),'Class #40 - Relatório de desempenho - Ana Silva.docx');
+ assert.equal(B.lessonMaterialFilename({...lesson,title:'Aula 9'},slides,'Ana'),'Class #9 - Slides - Ana.PDF');
+ assert.equal(B.lessonMaterialFilename({...lesson,title:'Special lesson'},slides,'Ana'),'Special lesson - Slides - Ana.PDF');
+});
+test('ZIP names match individual names, with separate recipients and stable duplicate numbering',()=>{
+ const first={id:'a',type:'ppt',file_path:'turmas/g/a.pdf'},second={id:'b',type:'ppt',file_path:'turmas/g/b.pdf'};
+ const a={title:'Class #5',student_id:'a',group_id:'g',resources:[second,first]},b={title:'Class #5',student_id:'b',group_id:'g',resources:[first]};
+ const entries=B.lessonEntries([a,b],{groupId:'g',studentNames:{a:'Ana',b:'Bia'}});
+ assert.equal(entries[0].title,'Class #5 - Slides - Ana (2).pdf');
+ assert.equal(entries[1].title,'Class #5 - Slides - Ana.pdf');
+ assert.equal(entries[2].title,'Class #5 - Slides - Bia.pdf');
+ assert.equal(B.lessonMaterialFilename(a,second,'Ana'),entries[0].title);
+ assert.equal(B.lessonMaterialFilename({...a,resources:[first,second]},second,'Ana'),entries[0].title);
+ assert.equal(B.lessonEntries([a],{studentId:'a',studentName:'Ana'})[0].title,entries[0].title);
+});
+test('long filenames and reserved characters are sanitized without altering the file extension',()=>{
+ const r={type:'ex',file_path:'a/l/file.xlsx'},l={title:'Custom / '+ 'x'.repeat(200),resources:[r]};
+ const name=B.lessonMaterialFilename(l,r,'Ana / '+ 'y'.repeat(200));
+ assert.ok(!name.includes('/'));assert.ok(name.endsWith('.xlsx'));assert.ok(name.length<=150);
 });
