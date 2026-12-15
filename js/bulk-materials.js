@@ -62,7 +62,7 @@
   });
  }
  function grammarEntries(rows){
-  return (rows||[]).flatMap(m=>[m.file_path&&{path:m.file_path,title:m.title+(m.file_path_en?' - PT':''),folders:[m.sublevel||m.level]},m.file_path_en&&{path:m.file_path_en,title:m.title+' - EN',folders:[m.sublevel||m.level]}].filter(Boolean));
+  return (rows||[]).flatMap(m=>[m.file_path&&{path:m.file_path,title:m.title+(m.file_path_en?' - PT':''),folders:[m.sublevel==='C1'?'C1+':(m.sublevel||m.level)]},m.file_path_en&&{path:m.file_path_en,title:m.title+' - EN',folders:[m.sublevel==='C1'?'C1+':(m.sublevel||m.level)]}].filter(Boolean));
  }
  async function loadGrammar(client,level){
   const rows=[];
