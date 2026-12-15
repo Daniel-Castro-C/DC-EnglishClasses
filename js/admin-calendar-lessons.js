@@ -76,20 +76,65 @@ function ccCalendarMaterialAction(button,action){
  if(action==='preview'&&typeof previewFile==='function')previewFile(path);
  if(action==='download'&&typeof downloadLessonResource==='function')downloadLessonResource(path);
 }
-function ccLessonConsultation(ctx,date,existing,manage=true){
+function ccLessonConsultation(ctx,date,existing,manage=true,materialManage=manage){
  if(!existing.length)return '';
  const draft=ccLessonMap(ctx).get(date),first=existing[0],topic=draft?.topic??first.topic??'',title=draft?.automatic?ccLessonNumber(ctx,draft.newDate||date):draft?.title??first.title??'';
  const seen=new Set(),resources=[];
  for(const l of existing)for(const r of l.resources||[]){
-  const personal=ctx.group&&r.type==='rep',recipient=personal?(ctx.members.find(s=>s.id===l.student_id)?.full_name||'Aluno'):'';
-  const key=JSON.stringify([r.type,r.file_path||r.name,personal?l.student_id:null]);
+  const collective=Boolean(ctx.group&&l.group_id===ctx.group.id&&r.type!=='rep'&&r.file_path?.startsWith('turmas/'));
+  const personal=ctx.group&&!collective,recipient=personal?(ctx.members.find(s=>s.id===l.student_id)?.full_name||'Aluno'):'';
+  const key=collective?JSON.stringify([r.type,r.file_path]):r.id;
   if(seen.has(key))continue;seen.add(key);
   const name=typeof materialDisplayName==='function'?materialDisplayName(r):r.name;
   const actions=r.file_path?(typeof previewFile==='function'&&/\.pdf$/i.test(r.file_path)?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" onclick="ccCalendarMaterialAction(this,&quot;preview&quot;)">Visualizar</button>':'')+(typeof downloadLessonResource==='function'?'<button type="button" class="resource-action" data-path="'+ccLessonAttr(r.file_path)+'" onclick="ccCalendarMaterialAction(this,&quot;download&quot;)">Baixar</button>':''):'';
-  resources.push('<div class="cc-material-card"><div class="cc-material-info"><small>'+ccEsc(ccMaterialLabels[r.type]||'Material')+(recipient?' · '+ccEsc(recipient):'')+'</small><strong>'+ccEsc(name)+'</strong></div><div class="cc-material-actions">'+actions+'</div></div>');
+  const editable=materialManage&&l.archived_year==null&&r.file_path&&r.id;
+  const controls=editable?'<button type="button" class="btn-ghost" data-material-id="'+ccLessonAttr(r.id)+'" onclick="ccManageMaterial(this,&quot;edit&quot;)">Editar</button><button type="button" class="resource-action cc-danger-action" data-material-id="'+ccLessonAttr(r.id)+'" onclick="ccManageMaterial(this,&quot;delete&quot;)">Excluir</button>':'';
+  resources.push('<div class="cc-material-card" style="flex-wrap:wrap"><div class="cc-material-info"><small>'+ccEsc(ccMaterialLabels[r.type]||'Material')+(recipient?' · '+ccEsc(recipient):collective?' · Compartilhado com a turma':'')+'</small><strong>'+ccEsc(name)+'</strong></div><div class="cc-material-actions">'+actions+controls+'</div><div data-material-editor hidden style="width:100%"></div></div>');
  }
  for(const r of draft?.files||[])resources.push('<div class="cc-material-card"><div class="cc-material-info"><small>Arquivo no rascunho · '+ccEsc(ccMaterialLabels[r.type]||'Material')+'</small><strong>'+ccEsc(r.file.name)+'</strong></div></div>');
  return '<div class="cc-lesson-consultation"><div class="cc-lesson-header"><div class="cc-lesson-summary"><h3>'+ccEsc(topic||'Tema não cadastrado')+'</h3><p>'+ccEsc(title)+'</p>'+(draft?.newDate?'<p>Nova data: <strong>'+ccEsc(formatDate(draft.newDate))+'</strong> (ao salvar)</p>':'')+(draft?'<small class="cc-pending-label">Alterações não salvas</small>':'')+'</div>'+(manage?'<div class="cc-lesson-actions"><button type="button" class="btn-ghost" onclick="ccEditRegisteredLesson()">Editar aula</button><button type="button" class="resource-action cc-danger-action" onclick="ccStageLessonDelete()">Excluir aula</button></div>':'')+'</div>'+((draft?.grammar??first.grammar_content)?'<p><strong>Conteúdo gramatical:</strong> '+ccEsc(draft?.grammar??first.grammar_content)+'</p>':'')+'<h4>Materiais da aula</h4>'+(resources.length?'<div class="cc-material-list">'+resources.join('')+'</div>':'<p class="small-note">Nenhum material cadastrado.</p>')+'</div>';
+}
+let ccMaterialBusy=false;
+async function ccManageMaterial(button,mode){
+ if(ccMaterialBusy||ccSaving||!window.PortalCalendarMaterials)return;
+ const ctx=ccContext(),date=ccSelected;if(!ctx||window.PortalYearEnd?.closedContext(ctx,date))return;
+ const lesson=ctx.lessons.find(l=>l.lesson_date===date&&l.archived_year==null&&(l.resources||[]).some(r=>r.id===button.dataset.materialId));
+ const anchor=lesson?.resources.find(r=>r.id===button.dataset.materialId);
+ if(!anchor?.file_path||ccPendingLessonDeletion(ctx,date))return;
+ const scope={date,groupId:ctx.group&&lesson.group_id===ctx.group.id?ctx.group.id:null,studentId:lesson.student_id};
+ const collective=PortalCalendarMaterials.shared(scope.groupId,anchor);
+ const target=button.closest('.cc-material-card')?.querySelector('[data-material-editor]');
+ if(!target)return;
+ const contextKey=ctx.key;
+ const sameView=()=>ccContext()?.key===contextKey&&ccSelected===date;
+ let expected;
+ ccMaterialBusy=true;button.disabled=true;
+ try{expected=await PortalCalendarMaterials.readTargets(sb,anchor,scope);}
+ catch(e){portalAlert(e.message||'Não foi possível consultar os vínculos.');return;}
+ finally{ccMaterialBusy=false;button.disabled=false;}
+ if(!sameView()||!target.isConnected)return;
+ const scopeText=collective?'todos os '+expected.length+' vínculo(s) deste material na aula da turma':'somente o material deste aluno; os demais não serão alterados';
+ target.hidden=false;
+ target.innerHTML=mode==='edit'?'<div class="box"><p class="small-note">Alteração para '+ccEsc(scopeText)+'.</p><label>Nome do material<input data-material-name value="'+ccLessonAttr(anchor.name||'')+'"></label><label>Substituir arquivo (opcional)<input type="file" data-material-file></label><div class="row"><button type="button" class="btn-dark-sm" data-material-save>Salvar material</button><button type="button" class="btn-ghost" data-material-cancel>Cancelar</button></div><p role="status" data-material-feedback></p></div>':'<div class="box"><p>Excluir '+ccEsc(scopeText)+'?</p><p class="small-note">O arquivo físico só será removido se não houver outros vínculos.</p><div class="row"><button type="button" class="btn-ghost ye-danger" data-material-save>Confirmar exclusão</button><button type="button" class="btn-ghost" data-material-cancel>Cancelar</button></div><p role="status" data-material-feedback></p></div>';
+ target.querySelector('[data-material-cancel]').onclick=()=>{target.hidden=true;target.replaceChildren();};
+ target.querySelector('[data-material-save]').onclick=async()=>{
+  if(ccMaterialBusy||ccSaving||!sameView()||ccPendingLessonDeletion(ctx,date))return;
+  const name=target.querySelector('[data-material-name]')?.value.trim(),file=target.querySelector('[data-material-file]')?.files[0],feedback=target.querySelector('[data-material-feedback]');
+  if(mode==='edit'&&!name){feedback.textContent='Informe o nome do material.';return;}
+  if(!await portalConfirm((mode==='edit'?'Salvar alteração para ':'Excluir ')+scopeText+'? A alteração é imediata, independente de Salvar calendário.'))return;
+  if(!sameView()||ccMaterialBusy||ccSaving)return;
+  ccMaterialBusy=true;target.querySelectorAll('button,input').forEach(el=>el.disabled=true);feedback.textContent='Processando…';
+  try{
+   await PortalCalendarMaterials.change(sb,anchor,scope,expected,{mode,name,file});
+   await PortalYearEnd.flushDeletedFiles({silent:true});
+   window.PortalMaterialIntegrity?.invalidate();
+   await tgLoad();
+   if(currentView==='student'&&currentStudent?.id)await loadLessonsFor(currentStudent.id);
+   if(sameView())ccEditor();
+  }catch(e){
+   if(target.isConnected){feedback.textContent=e.message||'Não foi possível concluir. Confira os materiais antes de repetir.';target.querySelectorAll('button,input').forEach(el=>el.disabled=false);}
+  }finally{ccMaterialBusy=false;}
+ };
 }
 function ccLessonDeletionEntries(ctx){return [...ccLessonMap(ctx).values()].filter(e=>e.deleteIds);}
 function ccPendingLessonDeletion(ctx,date){return Boolean(ccLessonMap(ctx).get(date)?.deleteIds);}
@@ -231,7 +276,7 @@ function ccLessonForm(ctx,d,date,state){
  const value=draft?.title??(automatic?ccLessonNumber(ctx,date):first?.title||'');
  const topic=draft?.topic??first?.topic??'',grammar=draft?.grammar??first?.grammar_content??'';
  const targets=existing.length?existing.map(l=>l.student_id):state.rows.filter(r=>r.status==='done').map(r=>r.id);
- const resourceHtml=existing.map(l=>'<div class="box"><strong>'+ccEsc(ctx.group?(ctx.members.find(s=>s.id===l.student_id)?.full_name||'Aluno'):'Materiais cadastrados')+'</strong>'+(l.resources||[]).map(r=>typeof resourceRowWithEditHtml==='function'&&!ctx.group?resourceRowWithEditHtml(l,r):'<p>'+ccEsc(r.name)+' '+(r.file_path?'<button type="button" class="btn-ghost" onclick="previewFile(&quot;'+ccEsc(r.file_path)+'&quot;)">Visualizar</button>':'')+'</p>').join('')+'</div>').join('');
+ const resourceHtml=existing.length&&d.editLessonDate===date?ccLessonConsultation(ctx,date,existing,false,true):'';
  const editing=existing.length&&d.editLessonDate===date;
  return '<section class="box cc-lesson-form" id="cc-lesson-form">'+(existing.length&&!editing?ccLessonConsultation(ctx,date,existing):'')+'<div id="cc-lesson-edit-fields" '+(existing.length&&!editing?'hidden':'')+'><div class="cc-lesson-edit-heading"><h3>'+(existing.length?'Editar aula':'Cadastrar aula')+'</h3>'+(existing.length?'<button type="button" class="btn-ghost" onclick="ccCloseRegisteredLesson()">Concluir edição</button>':'')+'</div><p class="small-note">A numeração acompanha a ordem das datas. Materiais são opcionais; salve todas as alterações pelo botão Salvar calendário.</p><label>Título da aula<input id="cc-lesson-title" value="'+ccLessonAttr(value)+'" oninput="ccLessonTitleEdit()"></label><label class="cc-lesson-number-toggle"><input type="checkbox" id="cc-lesson-auto" '+(automatic?'checked':'')+' onchange="ccLessonAuto()"><span>Numeração automática</span></label><label>Tópico da aula<input id="cc-lesson-topic" value="'+ccLessonAttr(topic)+'" oninput="ccCaptureLesson()"></label><label>Conteúdo gramatical<input id="cc-lesson-grammar" maxlength="500" value="'+ccLessonAttr(grammar)+'" placeholder="Ex.: Present Perfect, conditionals" oninput="ccCaptureLesson()"></label>'+(existing.length?ccRegisteredReplacementFields(ctx,d,date,state)+'<label>Data da aula<input type="date" id="cc-lesson-date" value="'+ccLessonAttr(draft?.newDate||date)+'" onchange="ccChangeRegisteredDate(this)"></label><p class="small-note">A aula e seus materiais serão movidos para a nova data ao salvar o calendário.</p>':'<p>Data da aula: <strong>'+ccEsc(formatDate(date))+'</strong> · Para cadastrar em outra data, use o seletor acima ou clique no calendário.</p>')+resourceHtml+
  (!existing.length&&typeof crmImportLessonPlan==='function'?'<div class="cc-plan-import"><button type="button" class="btn-ghost" onclick="crmImportLessonPlan(this)">Usar planejamento semanal</button><span class="small-note">Carrega o tema e os materiais privados no rascunho.</span></div>':'')+
