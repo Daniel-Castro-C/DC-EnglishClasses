@@ -61,8 +61,15 @@
    return lessonMaterialEntries(l,recipient).map(({path,title})=>({path,title,folders}));
   });
  }
+ // Windows-compatible titles: replace punctuation unavailable in filenames without changing the catalog title.
+ function grammarFilename(material,path){
+  if(!material||!path||(path!==material.file_path&&path!==material.file_path_en))throw Error('Grammar material not found');
+  const title=String(material.title||'').trim();
+  if(!title)throw Error('Grammar title missing');
+  return fileName(title.replace(/:\s*/g,' - ').replace(/\//g,' - ')+(material.file_path_en?(path===material.file_path_en?' - EN':' - PT'):''),path);
+ }
  function grammarEntries(rows){
-  return (rows||[]).flatMap(m=>[m.file_path&&{path:m.file_path,title:m.title+(m.file_path_en?' - PT':''),folders:[m.sublevel==='C1'?'C1+':(m.sublevel||m.level)]},m.file_path_en&&{path:m.file_path_en,title:m.title+' - EN',folders:[m.sublevel==='C1'?'C1+':(m.sublevel||m.level)]}].filter(Boolean));
+  return (rows||[]).flatMap(m=>[m.file_path,m.file_path_en].filter(Boolean).map(path=>({path,title:grammarFilename(m,path),folders:[m.sublevel==='C1'?'C1+':(m.sublevel||m.level)]})));
  }
  async function loadGrammar(client,level){
   const rows=[];
@@ -150,5 +157,5 @@
   }catch(error){portalAlert(error.message==='empty'?copy.empty:error.message==='too-large'?copy.large:copy.failed+(error.files?.length?' ('+error.files.length+')':''));return false;}
   finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original;}
  }
- global.BulkMaterials={safePart,fileName,distinct,lessonMaterialFilename,lessonEntries,grammarEntries,loadGrammar,buildZip,download,display,fetchWithRetry};
+ global.BulkMaterials={safePart,fileName,distinct,lessonMaterialFilename,lessonEntries,grammarFilename,grammarEntries,loadGrammar,buildZip,download,display,fetchWithRetry};
 })(window);
