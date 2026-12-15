@@ -140,6 +140,9 @@ html[data-brand-surface="landing"] .testimonial-card {
 html[data-brand-surface="landing"] .card h3,
 html[data-brand-surface="landing"] .detail h3 { color: var(--signature-forest); }
 html[data-brand-surface="landing"] .card .symbol { color: #8A7250; }
+html[data-brand-surface="landing"] .plan {
+  border: 2px solid var(--signature-champagne);
+}
 html[data-brand-surface="landing"] .plan.featured {
   border-color: var(--signature-champagne);
   box-shadow: 0 12px 35px #1E3D2F0F;
