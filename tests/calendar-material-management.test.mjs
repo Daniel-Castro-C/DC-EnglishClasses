@@ -53,3 +53,16 @@ test('group and individual consultations expose material controls but consolidat
  assert.match(c,/closedContext\(ctx,date\).*ccLessonConsultation\(ctx,date,ctx.lessons.filter\(l=>l.lesson_date===date\),false\)/);
  assert.match(readFileSync('admin.html','utf8'),/js\/admin-calendar-materials\.js/);
 });
+
+test('material cards give titles and action buttons independent full-width rows in both identities',()=>{
+ for(const path of ['admin-crm.css','admin-crm-2027.css']){
+  const css=readFileSync(path,'utf8');
+  assert.match(css,/\.admin-crm \.cc-material-card\{[^}]*display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css,/\.admin-crm \.cc-material-info\{[^}]*min-width:0;overflow-wrap:anywhere/);
+  assert.match(css,/\.admin-crm \.cc-material-actions\{[^}]*flex-wrap:wrap/);
+  assert.match(css,/\[data-material-editor\]\[hidden\]\{display:none\}/);
+  assert.doesNotMatch(css,/\.admin-crm \.cc-material-card\{[^}]*display:flex/);
+ }
+ const html=readFileSync('js/admin-calendar-lessons.js','utf8');
+ assert.doesNotMatch(html,/cc-material-card" style="flex-wrap:wrap"/);
+});
