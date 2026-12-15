@@ -87,7 +87,7 @@ function tgStageReplacement(original,done){
 
 function tgDownloadMaterials(button){
  const g=tgSelected;if(!g)return;
- const names=Object.fromEntries(tgMembers().map(s=>[s.id,s.full_name||s.email]));
+ const names=Object.fromEntries(tgMembers().map(s=>[s.id,s.full_name||'Aluno']));
  const entries=BulkMaterials.lessonEntries((g.calendarLessons||[]).filter(l=>g.members.includes(l.student_id)),{groupId:g.id,studentNames:names});
  return BulkMaterials.download(button,entries,'Materiais - '+g.name,{storage:sb.storage.from(STORAGE_BUCKET)});
 }
