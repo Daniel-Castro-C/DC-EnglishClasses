@@ -210,12 +210,14 @@ async function previewLessonResource(resourceId){
 
 function downloadLessonResourceById(resourceId){
   const resource = currentResources.find(r => r.id === resourceId);
-  if (resource && resource.file_path) downloadResource(resource.file_path);
+  const lesson=myLessons.find(l=>(l.resources||[]).some(r=>r.id===resourceId));
+  if (resource && lesson && resource.file_path) downloadResource(resource.file_path,lesson,resource);
 }
 
-async function downloadResource(filePath){
-  // Nome de exibição do arquivo baixado (remove o prefixo de timestamp usado internamente)
-  const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
+async function downloadResource(filePath,lesson,selectedResource){
+  const resource=selectedResource||currentResources.find(r=>r.file_path===filePath);
+  const ownerLesson=lesson||myLessons.find(l=>(l.resources||[]).some(r=>r.id===resource?.id));
+  const displayName=ownerLesson&&resource?BulkMaterials.lessonMaterialFilename(ownerLesson,resource,myProfile.full_name):filePath.split('/').pop().replace(/^\d+_/, '');
 
   const { data, error } = await sb.storage
     .from(STORAGE_BUCKET)
@@ -226,7 +228,6 @@ async function downloadResource(filePath){
     return;
   }
 
-  const resource = currentResources.find(r => r.file_path === filePath);
   logActivity(myProfile.id, 'download_material', resource ? resource.name : displayName);
 
   window.location.href = data.signedUrl;
@@ -234,6 +235,6 @@ async function downloadResource(filePath){
 
 async function downloadAllLessonMaterials(button){
  if(!myProfile?.id)return;
- const id=myProfile.id,entries=BulkMaterials.lessonEntries(myLessons,{studentId:id});
+ const id=myProfile.id,entries=BulkMaterials.lessonEntries(myLessons,{studentId:id,studentName:myProfile.full_name});
  return BulkMaterials.download(button,entries,'DC - '+(getLang()==='en'?'My lessons':'Minhas aulas'),{storage:sb.storage.from(STORAGE_BUCKET),lang:getLang(),allowPartial:true,status:document.getElementById('bulk-download-status'),onSuccess:()=>logActivity(id,'download_material',getLang()==='en'?'All lesson materials':'Todos os materiais das aulas')});
 }
