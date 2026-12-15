@@ -1193,8 +1193,8 @@ async function downloadRequestFile(filePath){
   window.location.href = data.signedUrl;
 }
 
-async function downloadLessonResource(filePath){
-  const displayName = filePath.split('/').pop().replace(/^\d+_/, '');
+async function downloadLessonResource(filePath,standardName){
+  const displayName = standardName||filePath.split('/').pop().replace(/^\d+_/, '');
   const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
   if (error || !data) { portalAlert('Não foi possível baixar este arquivo.'); return; }
   window.location.href = data.signedUrl;
@@ -1695,7 +1695,7 @@ function resourceRowWithEditHtml(l, r){
       <div class="desc">${escapeHtml(r.description || '')}</div>
     </div>
     ${isPdfPath(r.file_path) ? `<button class="resource-action" onclick="previewFile('${r.file_path}')">Visualizar</button>` : ''}
-    <button class="resource-action" onclick="downloadLessonResource('${r.file_path}')">Baixar</button>
+    <button type="button" class="resource-action" data-path="${escapeAttr(r.file_path)}" data-filename="${escapeAttr(BulkMaterials.lessonMaterialFilename(l,r,students.find(s=>s.id===l.student_id)?.full_name))}" onclick="downloadLessonResource(this.dataset.path,this.dataset.filename)">Baixar</button>
     <button class="btn-ghost" onclick="toggleEditResource('${r.id}')">Editar</button>
     <button class="resource-action" onclick="deleteResource('${r.id}','${r.file_path}')">Excluir</button>
   </div>
@@ -1911,6 +1911,6 @@ async function crmRunManualDiagnostics(button,target,history){
 async function adminDownloadStudentMaterials(button){
  const s=currentStudent;
  if(!s||!currentLessonsReady)return;
- const entries=BulkMaterials.lessonEntries(currentLessons,{studentId:s.id});
+ const entries=BulkMaterials.lessonEntries(currentLessons,{studentId:s.id,studentName:s.full_name});
  return BulkMaterials.download(button,entries,'Materiais - '+(s.full_name||s.email),{storage:sb.storage.from(STORAGE_BUCKET)});
 }
