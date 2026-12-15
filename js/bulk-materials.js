@@ -34,9 +34,9 @@
   return number?'Class #'+number[1].replace(/^0+(?=\d)/,''):title||'Aula sem título';
  }
  function lessonMaterialTitle(lesson,resource,recipient){
-  const title=safePart(lessonTitle(lesson?.title),'Aula sem título').slice(0,55);
+  const title=safePart(lessonTitle(lesson?.title),'Aula sem título').slice(0,45);
   const type=materialLabels[resource?.type]||'Material';
-  const person=safePart(String(recipient||'').trim(),'Aluno').slice(0,70);
+  const person=safePart(String(recipient||'').trim(),'Aluno').slice(0,60);
   return title+' - '+type+' - '+person;
  }
  function lessonMaterialEntries(lesson,recipient){
