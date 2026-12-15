@@ -331,7 +331,7 @@ let guiasCurrentLevel = 'basico';
 const guiasBatchDrafts=new Map();
 let guiasVisibleMaterials=[];
 function guiasDraft(level=guiasCurrentLevel){if(!guiasBatchDrafts.has(level))guiasBatchDrafts.set(level,GrammarBatch.newDraft(level));return guiasBatchDrafts.get(level);}
-const GUIAS_LEVEL_LABELS = { basico: 'Básico (A1/A2)', intermediario: 'Intermediário (B1/B2)', avancado: 'Avançado (C1)' };
+const GUIAS_LEVEL_LABELS = { basico: 'Básico (A1/A2)', intermediario: 'Intermediário (B1/B2)', avancado: 'Avançado (C1+)' };
 const GUIAS_SUBLEVELS = { basico: ['A1','A2'], intermediario: ['B1','B2'], avancado: ['C1'] };
 
 async function openGuias(){
@@ -373,7 +373,7 @@ async function renderGuiasView(){
     <div class="role-switch" style="max-width:460px;margin-bottom:20px;">
       <button class="${guiasCurrentLevel === 'basico' ? 'active' : ''}" onclick="switchGuiasLevel('basico')">Básico (A1/A2)</button>
       <button class="${guiasCurrentLevel === 'intermediario' ? 'active' : ''}" onclick="switchGuiasLevel('intermediario')">Intermediário (B1/B2)</button>
-      <button class="${guiasCurrentLevel === 'avancado' ? 'active' : ''}" onclick="switchGuiasLevel('avancado')">Avançado (C1)</button>
+      <button class="${guiasCurrentLevel === 'avancado' ? 'active' : ''}" onclick="switchGuiasLevel('avancado')">Avançado (C1+)</button>
     </div>
 
     <div id="guias-level-content"></div>
@@ -453,9 +453,9 @@ function renderGrammarBatch(){
  const draft=guiasDraft(),basic=draft.level==='basico',busy=draft.busy,esc=escapeHtml,attr=escapeAttr;
  const used=new Set(draft.rows.map(r=>r.english).filter(Boolean));
  root.innerHTML=`<h3>Adicionar materiais em lote</h3><p class="small-note">Selecione um nível por vez. Reconhece códigos como V1-CH1-U1.1 - EN - STD, identifica o nível e o idioma e ignora versões diferentes de STD (aluno). Os títulos das 189 unidades são preenchidos pelo catálogo oficial e podem ser revisados antes de enviar. ${basic?'Arraste as versões PT e EN juntas; os arquivos codificados são separados e vinculados automaticamente pelo código completo. Para nomes sem código, use os campos de idioma.':'Você pode adicionar um ou vários arquivos de uma vez.'}</p>
- <label>Nível dos materiais<select id="grammar-batch-sublevel" ${busy?'disabled':''}>${GUIAS_SUBLEVELS[draft.level].map(sl=>`<option value="${sl}" ${draft.sublevel===sl?'selected':''}>${sl}</option>`).join('')}</select></label>
+ <label>Nível dos materiais<select id="grammar-batch-sublevel" ${busy?'disabled':''}>${GUIAS_SUBLEVELS[draft.level].map(sl=>`<option value="${sl}" ${draft.sublevel===sl?'selected':''}>${sl === 'C1' ? 'C1+' : sl}</option>`).join('')}</select></label>
  <div class="grammar-batch-grid"><label class="grammar-batch-drop" data-grammar-drop="main">${basic?'Arquivos codificados PT + EN / português (PDF)':'Arquivos'} — arraste ou selecione <input type="file" multiple ${basic?'accept=".pdf"':''} ${busy?'disabled':''} data-grammar-files="main"></label>${basic?`<label class="grammar-batch-drop" data-grammar-drop="en">Arquivos em inglês (PDF) — arraste ou selecione <input type="file" multiple accept=".pdf" ${busy?'disabled':''} data-grammar-files="en"></label>`:''}</div>
- <div id="grammar-batch-rows">${draft.rows.length?draft.rows.map((row,i)=>`<div class="grammar-batch-entry"><div><label>Título do material <input data-grammar-title="${i}" value="${attr(row.title)}" ${busy?'disabled':''}></label><p class="small-note">${basic?'PT: ':''}${esc(row.file.name)}${row.meta?' · '+esc(row.meta.sublevel):''}</p>${basic?`<label>Arquivo em inglês<select data-grammar-pair="${i}" ${busy?'disabled':''}><option value="">Selecione o par em inglês</option>${draft.english.map((f,j)=>`<option value="${j}" ${row.english===GrammarBatch.fileKey(f)?'selected':used.has(GrammarBatch.fileKey(f))?'disabled':''}>${esc(f.name)}</option>`).join('')}</select></label>`:''}<label>Link do YouTube (opcional)<input type="url" data-grammar-youtube="${i}" value="${attr(row.youtube)}" ${busy?'disabled':''}></label>${row.error?`<p role="alert" class="small-note">${esc(row.error)}</p>`:''}</div><button type="button" class="btn-ghost" data-grammar-remove="${i}" ${busy?'disabled':''}>Remover</button></div>`).join(''):'<p class="small-note">Nenhum arquivo selecionado.</p>'}</div>
+ <div id="grammar-batch-rows">${draft.rows.length?draft.rows.map((row,i)=>`<div class="grammar-batch-entry"><div><label>Título do material <input data-grammar-title="${i}" value="${attr(row.title)}" ${busy?'disabled':''}></label><p class="small-note">${basic?'PT: ':''}${esc(row.file.name)}${row.meta?' · '+esc(row.meta.sublevel === 'C1' ? 'C1+' : row.meta.sublevel):''}</p>${basic?`<label>Arquivo em inglês<select data-grammar-pair="${i}" ${busy?'disabled':''}><option value="">Selecione o par em inglês</option>${draft.english.map((f,j)=>`<option value="${j}" ${row.english===GrammarBatch.fileKey(f)?'selected':used.has(GrammarBatch.fileKey(f))?'disabled':''}>${esc(f.name)}</option>`).join('')}</select></label>`:''}<label>Link do YouTube (opcional)<input type="url" data-grammar-youtube="${i}" value="${attr(row.youtube)}" ${busy?'disabled':''}></label>${row.error?`<p role="alert" class="small-note">${esc(row.error)}</p>`:''}</div><button type="button" class="btn-ghost" data-grammar-remove="${i}" ${busy?'disabled':''}>Remover</button></div>`).join(''):'<p class="small-note">Nenhum arquivo selecionado.</p>'}</div>
  ${basic&&draft.english.some(f=>!used.has(GrammarBatch.fileKey(f)))?`<div><h4>Arquivos em inglês sem par</h4>${draft.english.map((f,j)=>used.has(GrammarBatch.fileKey(f))?'':`<div class="resource-row"><div class="resource-info"><div class="name">${esc(f.name)}</div></div><button type="button" class="resource-action" data-grammar-remove-en="${j}" ${busy?'disabled':''}>Remover</button></div>`).join('')}</div>`:''}
  <div class="row"><button type="button" class="btn-dark-sm" id="grammar-batch-save" ${busy||!draft.rows.length?'disabled':''}>${busy?'Enviando…':'Enviar '+draft.rows.length+' material(is)'}</button><button type="button" class="btn-ghost" id="grammar-batch-clear" ${busy||!draft.rows.length&&!draft.english.length?'disabled':''}>Limpar seleção</button></div><p class="small-note" role="status" aria-live="polite" id="grammar-batch-feedback">${esc(draft.message)}</p>`;
  root.querySelector('#grammar-batch-sublevel').onchange=e=>{draft.sublevel=e.target.value;};
@@ -495,7 +495,7 @@ async function uploadGrammarBatch(draft){
 }
 
 function materialRowHtml(m){
-  const sublevelBadge = `<div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel || '')}</div>`;
+  const sublevelBadge = `<div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel === 'C1' ? 'C1+' : (m.sublevel || ''))}</div>`;
   const langBadge = m.file_path_en ? `<span class="pill" style="background:var(--sky-soft);">PT + EN</span>` : '';
 
   if (m.youtube_link) {

@@ -193,7 +193,7 @@ function materialItemHtml(m, showLevelTag){
   return `
     <div class="grammar-material-item">
       <div class="resource-row" style="padding:8px 0;">
-        <div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel || '')}</div>
+        <div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel === 'C1' ? 'C1+' : (m.sublevel || ''))}</div>
         <div class="resource-info">
           <div class="name">${levelTag}${escapeHtml(m.title)}</div>
         </div>
@@ -262,13 +262,22 @@ function openYoutubeLink(materialId){
 }
 
 async function downloadGrammarMaterial(filePath){
-  const pool=[...(allMaterialsCache||[]),...currentMaterials];
-  const material=pool.find(m=>m.file_path===filePath||m.file_path_en===filePath);
-  const displayName=material?BulkMaterials.fileName(material.title+(material.file_path_en?(material.file_path_en===filePath?' - EN':' - PT'):''),filePath):filePath.split('/').pop().replace(/^\d+_/,'');
-  const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
-  if(error||!data){portalAlert(t('download_error_alert'));return;}
-  logActivity(myProfile.id,'download_grammar',material?material.title:displayName);
-  window.location.href=data.signedUrl;
+  try {
+    const pool=[...(allMaterialsCache||[]),...currentMaterials];
+    let material=pool.find(m=>m.file_path===filePath||m.file_path_en===filePath);
+    if(!material){
+      const {data,error}=await sb.from('grammar_materials').select('title,file_path,file_path_en').or('file_path.eq.'+JSON.stringify(filePath)+',file_path_en.eq.'+JSON.stringify(filePath)).limit(1).maybeSingle();
+      if(error||!data)throw Error('Grammar material not found');
+      material=data;
+    }
+    const displayName=BulkMaterials.grammarFilename(material,filePath);
+    const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 10, { download: displayName });
+    if(error||!data)throw Error('Download failed');
+    logActivity(myProfile.id,'download_grammar',material.title);
+    window.location.href=data.signedUrl;
+  } catch(e) {
+    portalAlert(t('download_error_alert'));
+  }
 }
 async function renderGrammarBookStudent(){
  if(!myProfile?.id||!grammarUnlocked)return;
