@@ -25,10 +25,40 @@
   }
   return out;
  }
- function lessonEntries(lessons,{studentId,groupId,studentNames}={}){
+ // One filename rule for signed downloads and ZIP entries. Preserve the actual
+ // stored extension, use the registered lesson title and never infer ownership
+ // from the storage path (a collective file can have several recipients).
+ const materialLabels={ppt:'Slides',ex:'Exercícios',rep:'Relatório de desempenho',pdf:'PDF'};
+ function lessonTitle(value){
+  const title=String(value||'').trim(),number=title.match(/^(?:Class|Aula)\s*#?\s*(\d+)$/i);
+  return number?'Class #'+number[1].replace(/^0+(?=\d)/,''):title||'Aula sem título';
+ }
+ function lessonMaterialTitle(lesson,resource,recipient){
+  const title=safePart(lessonTitle(lesson?.title),'Aula sem título').slice(0,55);
+  const type=materialLabels[resource?.type]||'Material';
+  const person=safePart(String(recipient||'').trim(),'Aluno').slice(0,70);
+  return title+' - '+type+' - '+person;
+ }
+ function lessonMaterialEntries(lesson,recipient){
+  const resources=(lesson?.resources||[]).filter(r=>r.file_path);
+  // Stable order makes collision suffixes identical across views and reloads.
+  const sorted=resources.slice().sort((a,b)=>String(a.file_path).localeCompare(String(b.file_path),'en')||String(a.id||'').localeCompare(String(b.id||''),'en'));
+  const names=distinct(sorted.map(r=>({path:r.file_path,title:lessonMaterialTitle(lesson,r,recipient),resource:r})));
+  const key=r=>JSON.stringify([r.file_path,lessonMaterialTitle(lesson,r,recipient)]);
+  const byKey=new Map(names.map(e=>[key(e.resource),e.name]));
+  return resources.map(r=>({path:r.file_path,title:byKey.get(key(r)),resource:r}));
+ }
+ function lessonMaterialFilename(lesson,resource,recipient){
+  if(!resource?.file_path)return '';
+  const entries=lessonMaterialEntries(lesson,recipient);
+  return entries.find(e=>e.resource===resource||resource.id&&e.resource.id===resource.id)?.title||
+   fileName(lessonMaterialTitle(lesson,resource,recipient),resource.file_path);
+ }
+ function lessonEntries(lessons,{studentId,groupId,studentNames,studentName}={}){
   return (lessons||[]).filter(l=>l.archived_year==null&&(!studentId||l.student_id===studentId)&&(!groupId||l.group_id===groupId)).flatMap(l=>{
+   const recipient=studentNames?.[l.student_id]||(studentId===l.student_id?studentName:null)||'Aluno';
    const folders=[...(studentNames?[studentNames[l.student_id]||l.student_id]:[]),[l.lesson_date,l.title,l.topic].filter(Boolean).join(' - ')||'Aula sem data'];
-   return (l.resources||[]).filter(r=>r.file_path).map(r=>({path:r.file_path,title:r.name,folders}));
+   return lessonMaterialEntries(l,recipient).map(({path,title})=>({path,title,folders}));
   });
  }
  function grammarEntries(rows){
@@ -120,5 +150,5 @@
   }catch(error){portalAlert(error.message==='empty'?copy.empty:error.message==='too-large'?copy.large:copy.failed+(error.files?.length?' ('+error.files.length+')':''));return false;}
   finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original;}
  }
- global.BulkMaterials={safePart,fileName,distinct,lessonEntries,grammarEntries,loadGrammar,buildZip,download,display,fetchWithRetry};
+ global.BulkMaterials={safePart,fileName,distinct,lessonMaterialFilename,lessonEntries,grammarEntries,loadGrammar,buildZip,download,display,fetchWithRetry};
 })(window);
