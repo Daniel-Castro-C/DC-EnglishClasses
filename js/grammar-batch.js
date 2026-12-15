@@ -241,8 +241,8 @@ C1
    const reject=reason=>rejected.push(f.name+': '+reason);
    if(!f.size||draft.level==='basico'&&!/\.pdf$/i.test(f.name)){reject('arquivo vazio ou incompatível');continue;}
    if(meta?.error){reject(meta.error);continue;}
-   if(meta&&!levels[draft.level].includes(meta.sublevel)){reject('pertence ao nível '+meta.sublevel);continue;}
-   if(meta&&meta.sublevel!==draft.sublevel){reject('pertence ao nível '+meta.sublevel+' (selecionado: '+draft.sublevel+')');continue;}
+   if(meta&&!levels[draft.level].includes(meta.sublevel)){reject('pertence ao nível '+(meta.sublevel==='C1'?'C1+':meta.sublevel));continue;}
+   if(meta&&meta.sublevel!==draft.sublevel){reject('pertence ao nível '+(meta.sublevel==='C1'?'C1+':meta.sublevel)+' (selecionado: '+(draft.sublevel==='C1'?'C1+':draft.sublevel)+')');continue;}
    if(meta&&draft.level!=='basico'&&meta.language!=='EN'){reject('este nível utiliza a versão EN');continue;}
    const key=fileKey(f),useEnglish=draft.level==='basico'&&(meta?meta.language==='EN':english);
    if(useEnglish){
@@ -276,7 +276,7 @@ C1
   const units=new Set(),titles=new Set(existing.filter(r=>r.level===draft.level&&r.sublevel===draft.sublevel).map(r=>normalize(r.title))),paired=new Set();
   for(const row of draft.rows){
    const title=normalize(row.title);
-   if(row.meta&&row.meta.sublevel!==draft.sublevel)return 'A unidade '+row.meta.unit+' pertence ao nível '+row.meta.sublevel+'.';
+   if(row.meta&&row.meta.sublevel!==draft.sublevel)return 'A unidade '+row.meta.unit+' pertence ao nível '+(row.meta.sublevel==='C1'?'C1+':row.meta.sublevel)+'.';
    if(!validCodedTitle(row))return 'Complete o título da unidade '+row.meta.unit+' com o tema correto (mantenha a numeração).';
    if(row.meta&&units.has(row.meta.unit))return 'Unidade repetida: '+row.meta.unit+'.';
    if(row.meta)units.add(row.meta.unit);
