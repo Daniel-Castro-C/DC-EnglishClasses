@@ -41,7 +41,7 @@ begin
  if old.bucket_id='materiais' and old.name like 'comunicados/%' then
   if tg_op='UPDATE' and new.bucket_id=old.bucket_id and new.name=old.name then return new; end if;
   if greatest(old.created_at,old.updated_at) >= now() -
-   case when old.name like 'comunicados/v20/%' then interval '20 days 1 hour' else interval '31 days' end
+   (case when old.name like 'comunicados/v20/%' then interval '20 days 1 hour' else interval '31 days' end)
   then raise exception 'Anexo de comunicado ainda está dentro do prazo de proteção' using errcode='23503'; end if;
  end if;
  if tg_op='DELETE' then return old; end if;
