@@ -592,7 +592,7 @@ function openComunicados(){
         <textarea id="broadcast-message" placeholder="Escreva aqui o comunicado..."></textarea>
         <label>Anexo (opcional)</label>
         <input id="broadcast-file" type="file">
-        <div class="small-note" style="margin-bottom:12px;">O anexo vira um link de download dentro do e-mail.</div>
+        <div class="small-note" style="margin-bottom:12px;">O anexo vira um link de download válido por 20 dias. Após esse prazo, o arquivo será removido automaticamente.</div>
         <button id="broadcast-btn" class="btn-dark-sm" onclick="sendBroadcast()">Enviar comunicado</button>
         <div id="broadcast-feedback" class="feedback"></div>
       </div>
@@ -666,7 +666,7 @@ async function sendBroadcast(){
   if (file) {
     btn.textContent = 'Enviando anexo...';
     const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const filePath = `comunicados/${Date.now()}_${safeFileName}`;
+    const filePath = `comunicados/v20/${crypto.randomUUID()}_${safeFileName}`;
 
     const { error: uploadError } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file);
     if (uploadError) {
@@ -678,8 +678,15 @@ async function sendBroadcast(){
       return;
     }
 
-    const { data: urlData } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 60 * 24 * 30, { download: file.name });
+    const { data: urlData } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 60 * 24 * 20, { download: file.name });
     const attachmentUrl = urlData ? urlData.signedUrl : null;
+    if (!attachmentUrl) {
+      feedbackEl.className = 'feedback show err';
+      feedbackEl.textContent = 'Não foi possível gerar o link do anexo. Nenhum comunicado foi enviado.';
+      btn.disabled = false;
+      btn.textContent = 'Enviar comunicado';
+      return;
+    }
 
     if (attachmentUrl) {
       attachmentHtml = `
@@ -691,7 +698,8 @@ async function sendBroadcast(){
               </a>
             </td>
           </tr>
-        </table>`;
+        </table>
+        <p style="font-size:12px;color:#64748b;margin:8px 0 0;">Este arquivo estará disponível para download durante 20 dias após o envio deste comunicado.</p>`;
     }
   }
 
