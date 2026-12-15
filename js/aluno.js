@@ -114,6 +114,7 @@ function renderLessonsPage(){
           <input id="lesson-search-input" type="search" placeholder="${escapeHtml(t('search_placeholder'))}" value="${escapeHtml(lessonSearchTerm)}" oninput="onLessonSearchInput(this.value)">
         </label></div>
       </div>
+      <div id="bulk-download-status" role="status" aria-live="polite" style="margin:0 0 12px"></div>
       <div id="lessons-list-container" aria-live="polite"></div>
     </div>
   `;
@@ -234,5 +235,5 @@ async function downloadResource(filePath){
 async function downloadAllLessonMaterials(button){
  if(!myProfile?.id)return;
  const id=myProfile.id,entries=BulkMaterials.lessonEntries(myLessons,{studentId:id});
- return BulkMaterials.download(button,entries,'DC - '+(getLang()==='en'?'My lessons':'Minhas aulas'),{storage:sb.storage.from(STORAGE_BUCKET),lang:getLang(),onSuccess:()=>logActivity(id,'download_material',getLang()==='en'?'All lesson materials':'Todos os materiais das aulas')});
+ return BulkMaterials.download(button,entries,'DC - '+(getLang()==='en'?'My lessons':'Minhas aulas'),{storage:sb.storage.from(STORAGE_BUCKET),lang:getLang(),allowPartial:true,status:document.getElementById('bulk-download-status'),onSuccess:()=>logActivity(id,'download_material',getLang()==='en'?'All lesson materials':'Todos os materiais das aulas')});
 }
