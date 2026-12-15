@@ -81,7 +81,7 @@ test('ambiguous insert outcome is reconciled without deleting a published file',
 });
 test('real admin, lessons and unlocked grammar pages load the shared ZIP component',()=>{
  for(const file of ['admin.html','aluno.html','guias-gramatica.html'])assert.match(readFileSync(file,'utf8'),/js\/bulk-materials\.js/);
- assert.match(readFileSync('js/aluno.js','utf8'),/lessonEntries\(myLessons,\{studentId:id\}\)/);
+ assert.match(readFileSync('js/aluno.js','utf8'),/lessonEntries\(myLessons,\{studentId:id,studentName:myProfile.full_name\}\)/);
  assert.match(readFileSync('js/guiasGramatica.js','utf8'),/if\(!myProfile\?\.id\|\|!grammarUnlocked\)return/);
  assert.match(readFileSync('js/admin.js','utf8'),/GrammarBatch\.validation\(draft,existing\)/);
 });
@@ -199,4 +199,30 @@ test('student download leaves a manual save link and never automatically saves a
  assert.equal(await api.download(button,[{path:'one'}],'Lessons',options),true);
  assert.equal(clicks,2);assert.equal(success,1);assert.equal(status.children[1].textContent,'Salvar ZIP');assert.equal(revoked.length,1);assert.equal(button.disabled,false);assert.deepEqual(alerts,[]);
  assert.equal(await api.download(button,[{path:'gone'}],'Lessons',options),false);assert.equal(status.children.length,0);assert.equal(alerts.length,1);
+});
+
+test('lesson download filenames use the registered title, material type and recipient',()=>{
+ const slides={id:'s',type:'ppt',name:'old name',file_path:'turmas/g/old.PDF'};
+ const report={id:'r',type:'rep',file_path:'a/l/old.docx'};
+ const lesson={title:'Class #040',student_id:'a',resources:[slides,report]};
+ assert.equal(B.lessonMaterialFilename(lesson,slides,'Ana Silva'),'Class #40 - Slides - Ana Silva.PDF');
+ assert.equal(B.lessonMaterialFilename(lesson,report,'Ana Silva'),'Class #40 - Relatório de desempenho - Ana Silva.docx');
+ assert.equal(B.lessonMaterialFilename({...lesson,title:'Aula 9'},slides,'Ana'),'Class #9 - Slides - Ana.PDF');
+ assert.equal(B.lessonMaterialFilename({...lesson,title:'Special lesson'},slides,'Ana'),'Special lesson - Slides - Ana.PDF');
+});
+test('ZIP names match individual names, with separate recipients and stable duplicate numbering',()=>{
+ const first={id:'a',type:'ppt',file_path:'turmas/g/a.pdf'},second={id:'b',type:'ppt',file_path:'turmas/g/b.pdf'};
+ const a={title:'Class #5',student_id:'a',group_id:'g',resources:[second,first]},b={title:'Class #5',student_id:'b',group_id:'g',resources:[first]};
+ const entries=B.lessonEntries([a,b],{groupId:'g',studentNames:{a:'Ana',b:'Bia'}});
+ assert.equal(entries[0].title,'Class #5 - Slides - Ana (2).pdf');
+ assert.equal(entries[1].title,'Class #5 - Slides - Ana.pdf');
+ assert.equal(entries[2].title,'Class #5 - Slides - Bia.pdf');
+ assert.equal(B.lessonMaterialFilename(a,second,'Ana'),entries[0].title);
+ assert.equal(B.lessonMaterialFilename({...a,resources:[first,second]},second,'Ana'),entries[0].title);
+ assert.equal(B.lessonEntries([a],{studentId:'a',studentName:'Ana'})[0].title,entries[0].title);
+});
+test('long filenames and reserved characters are sanitized without altering the file extension',()=>{
+ const r={type:'ex',file_path:'a/l/file.xlsx'},l={title:'Custom / '+ 'x'.repeat(200),resources:[r]};
+ const name=B.lessonMaterialFilename(l,r,'Ana / '+ 'y'.repeat(200));
+ assert.ok(!name.includes('/'));assert.ok(name.endsWith('.xlsx'));assert.ok(name.length<=150);
 });
