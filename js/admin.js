@@ -243,6 +243,7 @@ async function renderHome(){
      ${crmKpi('Reposições pendentes',students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+ccPending(ccData(s)),0),'refresh','crm-replacement-stat')}
      ${crmKpi('Pendências de aulas e relatórios','—','file','report-pending-stat')}
     </section>
+    <section class="crm-panel" id="crm-material-integrity" hidden aria-live="polite"></section>
     <div class="crm-home-layout">
       <div class="crm-home-column">
     <section class="crm-panel crm-today-panel"><div class="crm-panel-head"><h3>Agenda de hoje</h3><button class="crm-link" onclick="ccGlobalView()">Ver agenda completa →</button></div>
@@ -255,6 +256,7 @@ async function renderHome(){
       </div>
     </div>
   `;
+  void window.PortalMaterialIntegrity?.home(document.getElementById('crm-material-integrity'));
   crmMountMonthlyCalendar(document.getElementById('crm-month-calendar'),groupsReady);
   crmMountWeeklyPlanning(document.getElementById('crm-weekly-planning'),groupsReady);
   try {
@@ -745,6 +747,7 @@ function switchTab(tab){
 }
 
 async function loadLessonsFor(studentId){
+  window.PortalMaterialIntegrity?.invalidate();
   currentLessonsReady=false;
   const rows=[];
   for(let offset=0;;offset+=500){
