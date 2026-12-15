@@ -193,7 +193,7 @@ function materialItemHtml(m, showLevelTag){
   return `
     <div class="grammar-material-item">
       <div class="resource-row" style="padding:8px 0;">
-        <div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel || '')}</div>
+        <div class="resource-icon ic-pdf" style="width:26px;height:26px;font-size:10.5px;flex-shrink:0;">${escapeHtml(m.sublevel === 'C1' ? 'C1+' : (m.sublevel || ''))}</div>
         <div class="resource-info">
           <div class="name">${levelTag}${escapeHtml(m.title)}</div>
         </div>
