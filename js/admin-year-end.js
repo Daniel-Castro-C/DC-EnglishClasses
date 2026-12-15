@@ -40,9 +40,33 @@
  // too, so active guides, requests and other protected files never appear as orphans.
  const orphan=f=>f.links.length===0&&selectable(f);
  const sizeMatches=(f,size)=>{const n=Number(f.bytes);return !size||(size==='lt1'?n<1e6:size==='1to5'?n>=1e6&&n<5e6:size==='5to10'?n>=5e6&&n<10e6:n>=10e6);};
- const matching=f=>(!filters.scope||(filters.scope==='archived'?archived(f):filters.scope==='orphan'?orphan(f):filters.scope==='no-lessons'?f.links.length===0:selectable(f)))&&sizeMatches(f,filters.size)&&(!filters.owner||fileOwners(f).includes(filters.owner))&&(!filters.kind||fileKind(f).includes(filters.kind))&&(!filters.query||[f.path,...f.links.map(x=>x.name)].join(' ').toLowerCase().includes(filters.query.toLowerCase()));
+ // Registered lesson links represent published lessons; consolidation is a
+ // separate year-end restriction and must not be confused with completion.
+ const scopeMatches=(f,scope)=>{
+  switch(scope){
+   case '':return true;
+   case 'eligible':return selectable(f);
+   case 'realized':return f.links.length>0;
+   case 'archived':return archived(f);
+   case 'orphan':return orphan(f);
+   case 'no-lessons':return f.links.length===0;
+   case 'protected-other':return f.links.length===0&&!f.eligible&&!f.pending;
+   default:return false;
+  }
+ };
+ const scopeLabels=[['eligible','Disponíveis para exclusão'],['realized','De aulas realizadas'],['orphan','Sem uso no portal'],['no-lessons','Sem vínculo com aulas'],['protected-other','Arquivos protegidos de outros módulos']];
+ const scopeHelp={
+  '':'Mostra todos os arquivos do inventário de materiais, inclusive os protegidos.',
+  eligible:'Somente arquivos que podem ser selecionados para exclusão, conforme as regras do servidor.',
+  realized:'Materiais vinculados a aulas cadastradas, incluindo as já consolidadas. Exibir não significa autorizar a exclusão.',
+  archived:'Filtro do encerramento do ano: somente arquivos vinculados exclusivamente a aulas consolidadas.',
+  orphan:'Arquivos sem vínculo com aulas e elegíveis para exclusão pelas regras do servidor.',
+  'no-lessons':'Todos os arquivos sem vínculo com aulas, inclusive protegidos e com exclusão pendente.',
+  'protected-other':'Arquivos sem vínculo com aulas bloqueados para exclusão, como comunicados, guias em uso, solicitações, correções ou uploads ainda protegidos.'
+ };
+ const matching=f=>scopeMatches(f,filters.scope)&&sizeMatches(f,filters.size)&&(!filters.owner||fileOwners(f).includes(filters.owner))&&(!filters.kind||fileKind(f).includes(filters.kind))&&(!filters.query||[f.path,...f.links.map(x=>x.name)].join(' ').toLowerCase().includes(filters.query.toLowerCase()));
  const sortFiles=(a,b)=>filters.order==='desc'?Number(b.bytes)-Number(a.bytes):filters.order==='asc'?Number(a.bytes)-Number(b.bytes):Number(selectable(b))-Number(selectable(a))||Number(b.bytes)-Number(a.bytes);
- const filterOptions=(items,value)=>'<option value="">Todos</option>'+items.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(l)+'</option>').join('');
+ const filterOptions=(items,value,allLabel='Todos')=>'<option value="">'+esc(allLabel)+'</option>'+items.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(l)+'</option>').join('');
  function renderStorage(){
   const files=inventory.files||[],buckets=inventory.buckets||[],rows=files.filter(matching).sort(sortFiles),pickedFiles=()=>files.filter(f=>selected.has(f.id)&&selectable(f)),picked=pickedFiles(),total=buckets.reduce((sum,b)=>sum+Number(b.bytes),0),pending=inventory.pending||[];
   const owners=[...new Set(files.flatMap(fileOwners))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -51,8 +75,8 @@
    '<section class="box"><h3>Uso por bucket</h3>'+buckets.map(b=>'<div class="ye-line"><span>'+esc(b.bucket)+' · '+Number(b.files)+' arquivo(s)'+(Number(b.unknown_size)?' · '+b.unknown_size+' sem tamanho informado':'')+'</span><strong>'+bytes(b.bytes)+'</strong></div>').join('')+'<p class="small-note">O total usa os tamanhos registrados no Storage; não inclui banco de dados, tráfego ou limite contratual do plano.</p><button id="ye-refresh" class="btn-ghost">Atualizar armazenamento</button></section>'+
    (pending.length?'<section class="box"><h3>Exclusões aguardando confirmação do Storage</h3><p>'+pending.length+' arquivo(s). Os vínculos já foram retirados. Somente objetos com o mesmo identificador serão removidos.</p><button id="ye-retry" class="btn-ghost">Retomar exclusões pendentes</button></section>':'')+
    '<section class="box" id="ye-material-integrity" aria-live="polite"></section>'+
-   '<section class="box"><h3>Arquivos de materiais</h3><div class="ye-fields"><label>Aluno ou turma<select id="ye-owner">'+filterOptions(owners.map(x=>[x,x]),filters.owner)+'</select></label><label>Tipo<select id="ye-kind">'+filterOptions([['ppt','Slides'],['pdf','PDF'],['ex','Exercícios'],['rep','Relatórios de desempenho']],filters.kind)+'</select></label><label>Vínculos<select id="ye-scope">'+filterOptions([['eligible','Elegíveis para limpeza'],['archived','Somente aulas consolidadas'],['orphan','Sem vínculos (elegíveis)'],['no-lessons','Sem vínculo com aulas (inclui protegidos)']],filters.scope)+'</select></label><label>Pesquisar arquivo<input id="ye-query" value="'+esc(filters.query)+'" placeholder="Nome ou caminho"></label><label>Tamanho<select id="ye-size">'+filterOptions([['lt1','Menos de 1 MB'],['1to5','1 a menos de 5 MB'],['5to10','5 a menos de 10 MB'],['10plus','10 MB ou mais']],filters.size)+'</select></label><label>Ordenar por<select id="ye-order"><option value="" '+(!filters.order?'selected':'')+'>Elegíveis primeiro</option><option value="desc" '+(filters.order==='desc'?'selected':'')+'>Maior tamanho primeiro</option><option value="asc" '+(filters.order==='asc'?'selected':'')+'>Menor tamanho primeiro</option></select></label></div>'+
-   '<p class="small-note" aria-live="polite">'+rows.length+' arquivo(s) encontrado(s) · '+bytes(rows.reduce((s,f)=>s+Number(f.bytes),0))+' no filtro atual. O filtro Sem vínculos (elegíveis) exclui os arquivos protegidos.</p>'+
+   '<section class="box"><h3>Arquivos de materiais</h3><div class="ye-fields"><label>Aluno ou turma<select id="ye-owner">'+filterOptions(owners.map(x=>[x,x]),filters.owner)+'</select></label><label>Tipo<select id="ye-kind">'+filterOptions([['ppt','Slides'],['pdf','PDF'],['ex','Exercícios'],['rep','Relatórios de desempenho']],filters.kind)+'</select></label><label>Status dos vínculos<select id="ye-scope" aria-describedby="ye-scope-help">'+filterOptions(filters.scope==='archived'?[...scopeLabels,['archived','Somente aulas consolidadas (encerramento do ano)']]:scopeLabels,filters.scope,'Todos os arquivos')+'</select></label><label>Pesquisar arquivo<input id="ye-query" value="'+esc(filters.query)+'" placeholder="Nome ou caminho"></label><label>Tamanho<select id="ye-size">'+filterOptions([['lt1','Menos de 1 MB'],['1to5','1 a menos de 5 MB'],['5to10','5 a menos de 10 MB'],['10plus','10 MB ou mais']],filters.size)+'</select></label><label>Ordenar por<select id="ye-order"><option value="" '+(!filters.order?'selected':'')+'>Elegíveis primeiro</option><option value="desc" '+(filters.order==='desc'?'selected':'')+'>Maior tamanho primeiro</option><option value="asc" '+(filters.order==='asc'?'selected':'')+'>Menor tamanho primeiro</option></select></label></div>'+
+   '<p class="small-note" aria-live="polite">'+rows.length+' arquivo(s) encontrado(s) · '+bytes(rows.reduce((s,f)=>s+Number(f.bytes),0))+' no filtro atual.</p><p class="small-note" id="ye-scope-help">'+esc(scopeHelp[filters.scope]||'')+'</p>'+
    '<div class="ye-actions"><button class="btn-ghost" id="ye-select-all">Selecionar elegíveis filtrados</button><button class="btn-ghost" id="ye-clear">Limpar seleção</button><strong id="ye-selected-count">'+picked.length+' selecionado(s) · '+bytes(picked.reduce((s,f)=>s+Number(f.bytes),0))+'</strong></div>'+
    '<div class="ye-table"><table class="crm-table"><thead><tr><th>Selecionar</th><th>Arquivo</th><th>Aluno / turma</th><th>Tamanho</th><th>Vínculos</th></tr></thead><tbody>'+rows.map(f=>'<tr><td><input type="checkbox" data-ye-file="'+esc(f.id)+'" aria-label="Selecionar arquivo" '+(!selectable(f)?'disabled':'')+' '+(selected.has(f.id)?'checked':'')+'></td><td><strong>'+esc(f.links[0]?.name||f.path.split('/').at(-1))+'</strong><small>'+esc(f.path)+'</small></td><td>'+esc(fileOwners(f).join(' · ')||'Sem vínculo com aula')+'</td><td>'+bytes(f.bytes)+'</td><td>'+f.links.length+(f.links.length>1?' · compartilhado':'')+(archived(f)?' · consolidado':'')+(f.pending?' · pendente':!f.eligible?' · protegido':f.links.length===0?' · elegível sem vínculo':' · elegível')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="5">Nenhum arquivo encontrado.</td></tr>')+'</tbody></table></div>'+
    '<p class="small-note">Arquivos com vínculos ativos de gramática, anexos de alunos e correções continuam protegidos. Arquivos antigos sem vínculo nessas categorias podem ser selecionados após 24 horas. O livro didático publicado, os comunicados e outros arquivos em uso permanecem protegidos. Exclusões realizadas pelo portal liberam espaço sem esperar 24 horas. Para limpar arquivos privados do Planejamento semanal, abra a Visão Geral e escolha a data da aula. Um arquivo compartilhado será removido de todos os seus vínculos. A exclusão dos materiais não altera aulas realizadas, numeração ou conquistas.</p>'+
@@ -144,5 +168,5 @@
   id('ye-test-student').onclick=()=>enterStudentTestMode();
   id('ye-brand-activate').onclick=async()=>{const next=state.active==='2027'?'2026':'2027';if(!await portalConfirm('Confirmar a alteração GLOBAL para a identidade '+next+'? Todos os alunos e o professor serão afetados.'))return;const button=id('ye-brand-activate');button.disabled=true;try{await PortalBrand.activate(next);renderBrand();notice('Identidade '+next+' ativada globalmente.');}catch(e){notice(errorText(e));button.disabled=false;}};
  }
- window.PortalYearEnd={load,flushDeletedFiles,checkpointFor,isClosed,closedContext,storage,history,brand,refreshBrandView(){if(currentView==='brand')renderBrand();},get ready(){return ready;}};
+ window.PortalYearEnd={load,flushDeletedFiles,checkpointFor,isClosed,closedContext,storage,history,brand,storageScopeMatches:scopeMatches,refreshBrandView(){if(currentView==='brand')renderBrand();},get ready(){return ready;}};
 })();
