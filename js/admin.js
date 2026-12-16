@@ -369,41 +369,62 @@ async function renderGuiasView(){
       </div>
     </div>
 
-    <section class="box" id="grammar-book-admin"><div class="small-note">Carregando livro didático...</div></section>
     <div class="role-switch" style="max-width:460px;margin-bottom:20px;">
       <button class="${guiasCurrentLevel === 'basico' ? 'active' : ''}" onclick="switchGuiasLevel('basico')">Básico (A1/A2)</button>
       <button class="${guiasCurrentLevel === 'intermediario' ? 'active' : ''}" onclick="switchGuiasLevel('intermediario')">Intermediário (B1/B2)</button>
       <button class="${guiasCurrentLevel === 'avancado' ? 'active' : ''}" onclick="switchGuiasLevel('avancado')">Avançado (C1+)</button>
     </div>
 
+    <section class="box" id="grammar-book-admin"><div class="small-note">Carregando livros didáticos...</div></section>
     <div id="guias-level-content"></div>
   `;
 
   await Promise.all([renderGuiasLevelContent(),renderGrammarBookAdmin()]);
 }
 
-async function renderGrammarBookAdmin(message=''){
+async function renderGrammarBookAdmin(){
  const root=document.getElementById('grammar-book-admin');if(!root)return;
+ const editions=GrammarBook.forLevel(guiasCurrentLevel);
+ root.innerHTML='<h3>Livros didáticos — PDF completo</h3><p class="small-note">Cadastre cada edição separadamente. Os alunos poderão baixar os livros deste nível quando os guias estiverem liberados.</p>';
+ for(const edition of editions){
+  const card=document.createElement('div');
+  card.className='lesson-card';
+  card.style.marginTop='12px';
+  root.appendChild(card);
+  renderGrammarBookEditionAdmin(card,edition);
+ }
+}
+async function renderGrammarBookEditionAdmin(card,edition,message=''){
+ const title=edition.range+' — '+(edition.language==='pt'?'Português':'Inglês');
  let book;
- try{book=await GrammarBook.read(sb);}catch{if(root.isConnected)root.innerHTML='<h3>Livro didático</h3><p role="alert">Não foi possível carregar o livro.</p><button class="btn-ghost" onclick="renderGrammarBookAdmin()">Tentar novamente</button>';return;}
- if(!root.isConnected)return;
- root.innerHTML=`<h3>Livro didático — PDF completo</h3>
- <p class="small-note">Cadastre o livro completo, com capa e todas as unidades. Ele será a única opção de download integral para os alunos.</p>
- <div class="resource-row"><div class="resource-icon ic-pdf">PDF</div><div class="resource-info"><div class="name">${book?escapeHtml(book.name):'Nenhum livro cadastrado'}</div><div class="small-note">${book?'Livro cadastrado · disponível quando os guias estiverem liberados':'Os alunos continuarão baixando apenas as unidades individuais.'}</div></div></div>
- <label for="grammar-book-file">${book?'Substituir PDF':'Selecionar PDF do livro'}</label><input id="grammar-book-file" type="file" accept=".pdf,application/pdf">
- <div class="row" style="margin-top:12px;"><button type="button" class="btn-dark-sm" id="grammar-book-save">${book?'Substituir livro':'Cadastrar livro'}</button>${book?'<button type="button" class="btn-ghost" id="grammar-book-get">Baixar livro</button><button type="button" class="btn-ghost" id="grammar-book-remove">Remover livro</button>':''}</div>
- <p class="small-note" role="status" aria-live="polite" id="grammar-book-feedback">${escapeHtml(message)}</p>`;
- const storage=sb.storage.from(STORAGE_BUCKET),feedback=root.querySelector('#grammar-book-feedback'),file=root.querySelector('#grammar-book-file');
+ try{book=await GrammarBook.read(sb,edition.id);}catch{
+  if(card.isConnected){card.innerHTML='<h4>'+title+'</h4><p role="alert">Não foi possível carregar o livro.</p><button class="btn-ghost">Tentar novamente</button>';card.querySelector('button').onclick=()=>renderGrammarBookEditionAdmin(card,edition);}
+  return;
+ }
+ if(!card.isConnected)return;
+ card.innerHTML=`<h4>${title}</h4>
+ <div class="resource-row"><div class="resource-icon ic-pdf">PDF</div><div class="resource-info"><div class="name">${book?escapeHtml(book.name):'Nenhum livro cadastrado'}</div></div></div>
+ <label for="grammar-book-file-${edition.id}">${book?'Substituir PDF':'Selecionar PDF do livro'}</label><input id="grammar-book-file-${edition.id}" type="file" accept=".pdf,application/pdf">
+ <div class="row" style="margin-top:12px;"><button type="button" class="btn-dark-sm" data-book-save>${book?'Substituir livro':'Cadastrar livro'}</button>${book?'<button type="button" class="btn-ghost" data-book-get>Baixar livro</button><button type="button" class="btn-ghost" data-book-remove>Remover livro</button>':''}</div>
+ <p class="small-note" role="status" aria-live="polite" data-book-feedback>${escapeHtml(message)}</p>`;
+ const storage=sb.storage.from(STORAGE_BUCKET),feedback=card.querySelector('[data-book-feedback]'),file=card.querySelector('input');
  const run=async action=>{
-  root.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+  if(card.dataset.busy)return;
+  card.dataset.busy='true';
+  card.querySelectorAll('button,input').forEach(e=>e.disabled=true);
   feedback.textContent='Aguarde…';
-  try{const result=await action();if(root.isConnected)await renderGrammarBookAdmin(result);}
-  catch(error){if(root.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';root.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
+  try{const result=await action();if(card.isConnected)await renderGrammarBookEditionAdmin(card,edition,result);}
+  catch(error){if(card.isConnected){feedback.textContent=error.message||'Não foi possível concluir a operação.';card.querySelectorAll('button,input').forEach(e=>e.disabled=false);}}
+  finally{delete card.dataset.busy;}
  };
- root.querySelector('#grammar-book-save').onclick=async()=>{const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}if(book&&!await portalConfirm('Substituir o livro atual?'))return;run(async()=>{const r=await GrammarBook.publish(sb,storage,selected);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return cleaned?'Livro cadastrado com sucesso.':'Livro publicado. Exclusão da versão anterior pendente no Gerenciamento de armazenamento.';});};
+ card.querySelector('[data-book-save]').onclick=async()=>{
+  const selected=file.files[0];if(!selected){feedback.textContent='Selecione o PDF do livro.';return;}
+  if(book&&!await portalConfirm('Substituir o livro '+title+'?'))return;
+  run(async()=>{const result=await GrammarBook.publish(sb,storage,selected,edition.id);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return result.cleanup&&cleaned?'Livro cadastrado com sucesso.':'Livro publicado. Verifique a limpeza da versão anterior no gerenciamento de armazenamento.';});
+ };
  if(book){
-  root.querySelector('#grammar-book-get').onclick=async()=>{try{const url=await GrammarBook.signedDownload(storage,book);GrammarBook.downloadFile(url,book.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
-  root.querySelector('#grammar-book-remove').onclick=async()=>{if(await portalConfirm('Remover o livro completo? As unidades individuais serão mantidas.'))run(async()=>{const r=await GrammarBook.unpublish(sb,storage);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return cleaned?'Livro removido.':'Livro removido do portal. Exclusão física pendente no Gerenciamento de armazenamento.';});};
+  card.querySelector('[data-book-get]').onclick=async()=>{try{const current=await GrammarBook.read(sb,edition.id);const url=await GrammarBook.signedDownload(storage,current);GrammarBook.downloadFile(url,current.name);}catch{feedback.textContent='Não foi possível baixar o livro.';}};
+  card.querySelector('[data-book-remove]').onclick=async()=>{if(await portalConfirm('Remover o livro '+title+'? As outras edições e unidades serão mantidas.'))run(async()=>{const result=await GrammarBook.unpublish(sb,storage,edition.id);const cleaned=await PortalYearEnd.flushDeletedFiles({silent:true});return result.cleanup&&cleaned?'Livro removido.':'Livro removido do portal. Verifique a limpeza física no gerenciamento de armazenamento.';});};
  }
 }
 
@@ -417,6 +438,7 @@ async function setGuiasLock(locked){
 }
 
 function switchGuiasLevel(level){
+  if(document.querySelector('#grammar-book-admin [data-busy]'))return portalAlert('Aguarde a operação do livro antes de trocar de nível.');
   if([...guiasBatchDrafts.values()].some(d=>d.busy))return portalAlert('Aguarde o envio deste nível antes de trocar.');
   guiasCurrentLevel = level;
   renderGuiasView();
