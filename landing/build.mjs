@@ -18,8 +18,8 @@ const source=fs.readFileSync(landingIndex,'utf8');
 const marker=String.raw`\u003cscript>(function(){const cards=[...document.querySelectorAll('#catalogo .ed-item')];if(cards.length!==6)return;`;
 const start=source.indexOf(marker),end=source.indexOf(String.raw`\u003c/script>`,start);
 if(start<0||end<0||source.indexOf(marker,start+1)>=0)throw Error('Legacy cart marker missing or duplicated');
-const scripts=String.raw`\u003clink rel=\"stylesheet\" href=\"/library-commerce.css\">\u003cscript src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2\">\u003c/script>\u003cscript src=\"/library-model.js\">\u003c/script>\u003cscript src=\"/library-cart.js\">\u003c/script>`;
-fs.writeFileSync(landingIndex,source.slice(0,start)+scripts+source.slice(end+String.raw`\u003c/script>`.length));
+const libraryScripts=String.raw`\u003clink rel=\"stylesheet\" href=\"/library-commerce.css\">\u003cscript src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2\">\u003c/script>\u003cscript src=\"/library-model.js\">\u003c/script>\u003cscript src=\"/library-cart.js\">\u003c/script>`;
+fs.writeFileSync(landingIndex,source.slice(0,start)+libraryScripts+source.slice(end+String.raw`\u003c/script>`.length));
  // Use the real module grid and notification code in a data-free preview, never in production.
 if(process.env.VERCEL_ENV!=='production'){
  const admin=fs.readFileSync(path.join(root,'landing','admin.html'),'utf8');
