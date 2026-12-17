@@ -1,0 +1,22 @@
+name: Digital Library browser checks
+on:
+  pull_request:
+    paths:
+      - 'landing/**'
+      - 'tests/library-commerce-browser.mjs'
+      - '.github/workflows/library-commerce-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node landing/build.mjs
+      - run: npm install --prefix /tmp/dc-library-browser playwright@1.51.1 --no-audit --no-fund
+      - run: node tests/library-commerce-browser.mjs
+        env:
+          PLAYWRIGHT_MODULE: /tmp/dc-library-browser/node_modules/playwright
