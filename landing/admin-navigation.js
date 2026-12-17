@@ -8,7 +8,7 @@
     analytics:'Estatísticas',
     'demo-files-panel':'Materiais do portal visitante',
     'testimonials-admin':'Depoimentos',
-    'landing-photo-panel':'Foto da landing page'
+    'landing-photo-panel':'Foto da landing page','library-commerce':'D.C Digital Library'
   };
   const aliases={'enrollment-settings':'disponibilidade','home':'inicio','weekly-items':'agenda','exception-items':'agenda','weekly-form':'agenda','exception-form':'agenda','lead-items':'disponibilidade'};
   function resolve(hash){
