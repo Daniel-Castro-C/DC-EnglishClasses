@@ -17,7 +17,7 @@ async function homeOpenLessonCall(button){
     const message=button.dataset.unknown==='true'?(en?'We could not check today’s schedule. Start the call anyway?':'Não foi possível confirmar se há aula hoje. Deseja iniciar a chamada mesmo assim?'):(en?'No lesson is scheduled for today. Do you want to start the call anyway?':'Não há aula agendada para hoje. Deseja iniciar a chamada mesmo assim?');
     if(!await portalConfirm(message))return;
   }
-  if(demo){portalAlert(en?'Example button: no real video call is opened in test mode.':'Botão demonstrativo: nenhuma videochamada real é aberta no modo de teste.');return;}
+  if(demo){if(window.__dcTeacherTestMode===true&&typeof window.classroomConsentPreview==='function'&&window.classroomConsentPreview(en?'en':'pt'))return;portalAlert(en?'Example button: no real video call is opened in test mode.':'Botão demonstrativo: nenhuma videochamada real é aberta no modo de teste.');return;}
   const url=homeLessonCallUrl(button.dataset.callUrl);
   if(url)window.open(url,'_blank','noopener,noreferrer');
 }
