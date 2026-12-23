@@ -27,7 +27,7 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
    const html=fs.readFileSync('landing/dist/visit/'+page+'.html','utf8');
    assert.match(html,/data-brand-surface="visitor"/);
    assert.match(html,/data-portal-identity="2027"/);
-   assert.doesNotMatch(html,/src="js\/portal-brand\.js"/);
+   assert.match(html,/src="js\/portal-brand\.js"/);
    assert.match(html,/src="js\/portal-brand-colors\.js"/);
    assert.match(html,/logo-reversa.svg/);
    assert.match(html,/visitor-tour.js/);
@@ -38,9 +38,11 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  const manifest=JSON.parse(fs.readFileSync('landing/dist/visit/manifest-2027.json','utf8'));
  assert.equal(manifest.theme_color,'#1E3D2F');
  for(const icon of manifest.icons)assert.ok(fs.existsSync('landing/dist/visit/'+icon.src));
- const css=fs.readFileSync('landing/dist/visit/style.css','utf8');
- assert.ok(css.startsWith(fs.readFileSync('style-2027.css','utf8')));
- assert.equal(fs.readFileSync('landing/dist/visit/ui-quality.css','utf8'),fs.readFileSync('ui-quality-2027.css','utf8'));
+ const css=fs.readFileSync('landing/dist/visit/style-2027.css','utf8');
+ assert.equal(css,fs.readFileSync('style-2027.css','utf8'));
+ assert.equal(fs.readFileSync('landing/dist/visit/style.css','utf8'),real);
+ assert.equal(fs.readFileSync('landing/dist/visit/ui-quality-2027.css','utf8'),fs.readFileSync('ui-quality-2027.css','utf8'));
+ assert.equal(fs.readFileSync('landing/dist/visit/js/portal-brand.js','utf8'),fs.readFileSync('js/portal-brand.js','utf8'));
  assert.equal(fs.readFileSync('landing/dist/visit/portal-modal.css','utf8'),fs.readFileSync('portal-modal.css','utf8'));
  assert.equal(fs.readFileSync('landing/dist/visit/js/lesson-topics.js','utf8'),fs.readFileSync('js/lesson-topics.js','utf8'));
  assert.match(css,/--ink:#1E3D2F/);
@@ -55,7 +57,10 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  const tour=fs.readFileSync('landing/dist/visit/visitor-tour.js','utf8');
  assert.match(tour,/page:'assuntos\.html',target:'#lesson-topic-form'/);
  assert.match(tour,/visitor-tour-shade/);
- assert.doesNotMatch(css,/\.visitor-tour-overlay\{[^}]*background:/);
+ const visitorCss=fs.readFileSync('landing/dist/visit/visitor-ui.css','utf8');
+ assert.doesNotMatch(visitorCss,/\.visitor-tour-overlay\{[^}]*background:/);
+ assert.match(fs.readFileSync('landing/dist/visitor.html','utf8'),/home\.html\?visitorTour=0/);
+ assert.match(tour,/consumeEntry\(\)/);
  assert.match(tour,/run!==revision/);
  assert.equal(fs.readFileSync('style.css','utf8'),real);
 });
