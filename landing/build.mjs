@@ -39,7 +39,7 @@ const landingPage=path.join(out,'index.html');
 fs.writeFileSync(landingPage,fs.readFileSync(landingPage,'utf8').replace(/<!-- SHARED_AVAILABILITY_FORM -->[\s\S]*?<!-- END_SHARED_AVAILABILITY_FORM -->/,sharedForm.replace('id="availability-form"','id="availability-form" data-source="landing"')),'utf8');
 const pages=fs.readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith('.html')).map(entry=>entry.name).filter(name=>{
  const html=fs.readFileSync(path.join(root,name),'utf8');
- return /data-i18n="area_aluno"/.test(html)&&/id="nav-container"/.test(html);
+ return /data-i18n="(?:area_aluno|painel_aluno)"/.test(html)&&/id="nav-container"/.test(html);
 }).sort();
 if(!pages.includes('home.html'))throw Error('Student home not found');
 const sharedNav=fs.readFileSync(path.join(root,'js','common.js'),'utf8').split('function buildStudentTopNav(')[1]?.split('function studentNotificationCenter(')[0]||'';
