@@ -23,9 +23,12 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  assert.match(standalone,/id="availability-form"/);
  assert.doesNotMatch(standalone,/data-source="landing"/);
  assert.equal(sharedAvailabilityForm(index),sharedAvailabilityForm(standalone).replace('id="availability-form"','id="availability-form" data-source="landing"'));
- for(const page of ['home','aluno','perfil','enviar-material','pergunte-ao-daniel','guias-gramatica','recursos']){
+ for(const page of ['home','aluno','perfil','assuntos','enviar-material','pergunte-ao-daniel','guias-gramatica','recursos']){
    const html=fs.readFileSync('landing/dist/visit/'+page+'.html','utf8');
    assert.match(html,/data-brand-surface="visitor"/);
+   assert.match(html,/data-portal-identity="2027"/);
+   assert.doesNotMatch(html,/src="js\/portal-brand\.js"/);
+   assert.match(html,/src="js\/portal-brand-colors\.js"/);
    assert.match(html,/logo-reversa.svg/);
    assert.match(html,/visitor-tour.js/);
    assert.match(html,/href="manifest-2027\.json"/);
@@ -36,10 +39,22 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  assert.equal(manifest.theme_color,'#1E3D2F');
  for(const icon of manifest.icons)assert.ok(fs.existsSync('landing/dist/visit/'+icon.src));
  const css=fs.readFileSync('landing/dist/visit/style.css','utf8');
+ assert.ok(css.startsWith(fs.readFileSync('style-2027.css','utf8')));
+ assert.equal(fs.readFileSync('landing/dist/visit/ui-quality.css','utf8'),fs.readFileSync('ui-quality-2027.css','utf8'));
+ assert.equal(fs.readFileSync('landing/dist/visit/portal-modal.css','utf8'),fs.readFileSync('portal-modal.css','utf8'));
+ assert.equal(fs.readFileSync('landing/dist/visit/js/lesson-topics.js','utf8'),fs.readFileSync('js/lesson-topics.js','utf8'));
  assert.match(css,/--ink:#1E3D2F/);
  assert.match(css,/--paper:#F8F9F9/);
  assert.match(css,/DM Serif Display/);
  assert.match(css,/body\.dark-mode/);
  assert.match(fs.readFileSync('landing/dist/visit/js/supabaseClient.js','utf8'),/window\.__dcGuestDemo=true/);
+ const client=fs.readFileSync('landing/dist/visit/js/supabaseClient.js','utf8');
+ assert.match(client,/window\.__dcLessonTopicsSeen=true/);
+ assert.match(client,/completed_lesson_count/);
+ assert.match(client,/portal_history_progress/);
+ const tour=fs.readFileSync('landing/dist/visit/visitor-tour.js','utf8');
+ assert.match(tour,/page:'assuntos\.html',target:'#lesson-topic-form'/);
+ assert.match(tour,/visitor-tour-shade/);
+ assert.match(tour,/run!==revision/);
  assert.equal(fs.readFileSync('style.css','utf8'),real);
 });
