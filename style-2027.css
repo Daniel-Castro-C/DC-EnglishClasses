@@ -1405,8 +1405,8 @@ body.dark-mode{--paper:#101F19;--paper-card:#1C3027;--text:#F0F5F1;--text-soft:#
 body,input,select,textarea,button{font-family:'Manrope',system-ui,sans-serif}
 .dashboard-heading h1,.student-page-heading h1,.dashboard-hero h2,.student-lesson-summary h3,.word-of-day-term{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:-.025em}
 .sidebar{background:linear-gradient(165deg,#1E3D2F,#102D21);color:#F8F9F9}
-.sidebar .side-brand{display:block;text-align:left;border-bottom:1px solid #FFFFFF20;padding:0 8px 18px;margin-bottom:20px}
-.sidebar .side-brand img.logo{width:132px;height:auto;max-width:100%;object-fit:contain;border-radius:0;display:block;margin:0 0 9px}
+.sidebar .side-brand{display:block;text-align:center;border-bottom:1px solid #FFFFFF20;padding:0 8px 18px;margin-bottom:20px}
+.sidebar .side-brand img.logo{width:112px;height:auto;max-width:100%;object-fit:contain;border-radius:0;display:block;margin:0 auto 9px}
 .sidebar .side-brand span{display:none}
 .sidebar .side-brand small{color:#DDE7E1;font-size:11px}
 .sidebar .nav-item.active{background:#365A46;box-shadow:inset 3px 0 #B69A69;color:#fff}
