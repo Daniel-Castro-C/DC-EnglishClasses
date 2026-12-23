@@ -692,7 +692,7 @@ async function prepareBroadcastAttachments(files, onProgress){
       const {error: uploadError} = await bucket.upload(filePath,file);
       if (uploadError) throw uploadError;
       uploaded.push(filePath);
-      const {data: urlData,error: urlError} = await bucket.createSignedUrl(filePath,60 * 60 * 24 * 20,{download:file.name});
+      const {data: urlData,error: urlError} = await bucket.createSignedUrl(filePath, 60 * 60 * 24 * 20, { download: file.name });
       if (urlError || !urlData?.signedUrl) throw urlError || Error('Link de anexo indisponível');
       links.push({name:file.name,url:urlData.signedUrl});
     }
