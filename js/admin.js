@@ -714,14 +714,14 @@ async function sendBroadcast(){
       attachmentHtml = `
         <table role="presentation" style="border-collapse:collapse;margin:16px 0 4px;">
           <tr>
-            <td style="background-color:#5B93C4;border-radius:7px;">
+            <td style="background-color:${portalEmailBrand().accent};border-radius:7px;">
               <a href="${attachmentUrl}" style="display:inline-block;padding:11px 20px;font-size:13.5px;color:#ffffff;text-decoration:none;font-weight:bold;">
                 Baixar anexo (${escapeHtml(file.name)})
               </a>
             </td>
           </tr>
         </table>
-        <p style="font-size:12px;color:#64748b;margin:8px 0 0;">Este arquivo estará disponível para download durante 20 dias após o envio deste comunicado.</p>`;
+        <p style="font-size:12px;color:${portalEmailBrand().muted};margin:8px 0 0;">Este arquivo estará disponível para download durante 20 dias após o envio deste comunicado.</p>`;
     }
   }
 
