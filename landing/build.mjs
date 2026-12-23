@@ -138,7 +138,7 @@ for(const name of pages){
  }
  fs.writeFileSync(path.join(out,'visit',name),html,'utf8');
 }
-fs.writeFileSync(path.join(out,'visit','index.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=home.html?visitorTour=0"><a href="home.html?visitorTour=0">Abrir demonstração</a>','utf8');
-fs.writeFileSync(path.join(out,'visitor.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=visit/home.html?visitorTour=0"><a href="visit/home.html?visitorTour=0">Explorar o portal do aluno</a>','utf8');
+fs.writeFileSync(path.join(out,'visit','index.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=home?visitorTour=0"><a href="home?visitorTour=0">Abrir demonstração</a>','utf8');
+fs.writeFileSync(path.join(out,'visitor.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=visit/home?visitorTour=0"><a href="visit/home?visitorTour=0">Explorar o portal do aluno</a>','utf8');
 await import('./generate-demo-pdfs.mjs');
 console.log('Built guest portal from',pages.length,'original HTML pages and',scripts.size,'original JS modules.');
