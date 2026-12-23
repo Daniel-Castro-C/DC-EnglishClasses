@@ -34,7 +34,7 @@
     const key=demoAssetKeys[file];
     const map=await demoAssets();
     if(key&&map[key])return demoPrefix+'/storage/v1/object/public/landing-demo-materials/'+map[key].split('/').map(encodeURIComponent).join('/');
-    if(file==='guia-portal-do-aluno.pdf'||key==='teamwork_correction')return '/visit/'+file.split('/').map(encodeURIComponent).join('/');
+    if(key==='teamwork_correction')return '/visit/'+file.split('/').map(encodeURIComponent).join('/');
     return null;
   }
   window.__dcDemoPdfUrl=demoPdfUrl;
