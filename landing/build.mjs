@@ -95,7 +95,7 @@ fs.mkdirSync(path.join(out,'visit','js'),{recursive:true});
 const portalCss=fs.readFileSync(path.join(root,'style-2027.css'),'utf8');
 const signatureCss=fs.readFileSync(path.join(root,'landing','visitor-signature.css'),'utf8');
 // Only visitor-specific rules are added; shared portal selectors are never overridden here.
-const visitorCss=signatureCss.split('\n').filter(line=>line.startsWith('.visitor-')).join('\n');
+const visitorCss=signatureCss.split('\n').filter(line=>line.startsWith('.visitor-')&&!line.startsWith('.visitor-tour-overlay{')).join('\n');
 fs.writeFileSync(path.join(out,'visit','style.css'),portalCss+'\n'+brandStyles(styles)+'\n'+visitorCss,'utf8');
 fs.writeFileSync(path.join(out,'visit','js','emailConfig.js'),'async function sendLessonNotification(){return {ok:false,visitor:true}}','utf8');
 for(const name of pages){
