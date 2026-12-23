@@ -1421,6 +1421,24 @@ body,input,select,textarea,button{font-family:'Manrope',system-ui,sans-serif}
 .word-of-day-label{color:#CDB78C}
 .word-of-day-term{color:#F8F9F9}
 .word-of-day-example{color:#DDE7E1}
+/* Interactive word dock is injected into <head> after the brand controller runs. */
+body[data-portal-identity="2027"] .word-dock{background:linear-gradient(160deg,#1E3D2F 0%,#102D21 100%);color:#F8F9F9;box-shadow:0 10px 30px rgba(16,45,33,.32)}
+body[data-portal-identity="2027"] .word-dock .wd-circle{border-color:#B69A694D}
+body[data-portal-identity="2027"] .word-dock .wd-label{color:#CFB989}
+body[data-portal-identity="2027"] .word-dock .wd-term{font-family:'DM Serif Display',Georgia,serif;font-weight:400;color:#F8F9F9}
+body[data-portal-identity="2027"] .word-dock .wd-def{color:#DDE7E1}
+body[data-portal-identity="2027"] .word-dock .wd-ex{color:#B8CFC0}
+body[data-portal-identity="2027"] .word-dock .wd-toggle{color:#DDE7E1;border-color:#DDE7E14D}
+body[data-portal-identity="2027"] .word-dock label.wd-opt{color:#F8F9F9;border-color:#DDE7E14D}
+body[data-portal-identity="2027"] .word-dock label.wd-opt.checked{border-color:#B69A69;background:#B69A6926}
+body[data-portal-identity="2027"] .word-dock input[type=checkbox]{accent-color:#B69A69}
+body[data-portal-identity="2027"] .word-dock .wd-btn.primary{background:#B69A69;color:#102D21}
+body[data-portal-identity="2027"] .word-dock .wd-btn.ghost{color:#F8F9F9;border-color:#DDE7E159}
+/* Signature login corner motif: fine champagne diamond outlines, no circles. */
+body[data-portal-identity="2027"] #login-screen .login-brand::before,
+body[data-portal-identity="2027"] #login-screen .login-brand::after{border-radius:0;border:1px solid #B69A6959;transform:rotate(45deg)}
+body[data-portal-identity="2027"] #login-screen .login-brand::before{width:300px;height:300px;left:-245px;top:-245px}
+body[data-portal-identity="2027"] #login-screen .login-brand::after{width:480px;height:480px;right:-260px;bottom:-310px}
 :focus-visible{outline-color:#8EBAA3}
 
 
