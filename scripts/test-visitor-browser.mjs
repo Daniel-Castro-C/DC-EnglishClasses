@@ -45,7 +45,7 @@ try{
   page.on('pageerror',error=>errors.push(String(error)));
   const visible=async selector=>page.locator(selector).first().waitFor({state:'visible',timeout:20000});
   const step=async n=>{
-   await page.waitForFunction(n=>document.querySelector('.visitor-tour-counter')?.textContent==='ETAPA '+n+' DE 9'&&!document.querySelector('.visitor-tour-tooltip').hidden,n,{timeout:20000});
+   await page.waitForFunction(n=>document.querySelector('.visitor-tour-counter')?.textContent==='ETAPA '+n+' DE 10'&&!document.querySelector('.visitor-tour-tooltip').hidden,n,{timeout:20000});
    await page.waitForFunction(()=>!document.querySelector('[data-tour=next]').disabled,{},{timeout:20000});
    assert.ok(await page.locator('.visitor-tour-focus').count(),'missing highlight for step '+n+' viewport '+viewport.width);
   };
@@ -62,9 +62,15 @@ try{
   assert.equal(await page.locator('.nav-new-badge').count(),0);
   assert.equal(await page.locator('#nav-container a[href="guias-gramatica.html"]').count(),1);
   assert.equal(await page.evaluate(()=>typeof window.PortalBrand.activate),'undefined');
-  for(let n=2;n<=9;n++){
+  await visible('.word-dock');
+  const dock=await page.locator('.word-dock').evaluate(el=>({background:getComputedStyle(el).backgroundImage,accent:getComputedStyle(el.querySelector('input[type=checkbox]')).accentColor}));
+  assert.match(dock.background,/rgb\(30, 61, 47\)/);
+  assert.match(dock.background,/rgb\(16, 45, 33\)/);
+  assert.equal(dock.accent,'rgb(182, 154, 105)');
+  for(let n=2;n<=10;n++){
    await page.locator('[data-tour=next]').click();await step(n);
    assert.ok(!new URL(page.url()).pathname.endsWith('.html'),'expected canonical URL at step '+n);
+   if(n===6){assert.equal(new URL(page.url()).pathname,'/visit/guias-gramatica');assert.equal(await page.locator('.visitor-tour-focus').getAttribute('id'),'grammar-level-cards');}
   }
   await page.locator('[data-tour=next]').click();
   await page.locator('.visitor-tour-tooltip').waitFor({state:'hidden'});
@@ -91,7 +97,17 @@ try{
   assert.equal(await page.locator('.nav-new-badge').count(),0);
   assert.deepEqual(privateRequests,[],'private endpoint requested');
   assert.deepEqual(errors,[],'browser JS errors');
+  // Inspect the real login markup with the shared generated stylesheet,
+  // without loading auth or contacting production services.
+  const login=await context.newPage();
+  const loginHtml=fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'').replace('<body>','<body data-portal-identity="2027">');
+  await login.setContent(loginHtml);
+  await login.evaluate(()=>document.body.dataset.portalIdentity='2027');
+  await login.addStyleTag({content:fs.readFileSync('style-2027.css','utf8')});
+  const motifs=await login.locator('#login-screen .login-brand').evaluate(el=>['::before','::after'].map(p=>{const s=getComputedStyle(el,p);return {radius:s.borderRadius,transform:s.transform,border:s.borderTopColor}}));
+  for(const motif of motifs){assert.equal(motif.radius,'0px');assert.notEqual(motif.transform,'none');assert.equal(motif.border,'rgba(182, 154, 105, 0.35)');}
+  await login.close();
   await context.close();
-  console.log('Visitor browser passed: '+viewport.width+'px — automatic entry, 9 steps, restart, re-entry, suggestions, grammar, isolation.');
+  console.log('Visitor browser passed: '+viewport.width+'px — automatic entry, 10 steps, restart, re-entry, suggestions, grammar, isolation.');
  }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
