@@ -67,7 +67,7 @@ for(const f of scripts){
 cp('landing/visitor-demo-client.js','visit/js/supabaseClient.js');
 cp('landing/visitor-tour.js','visit/visitor-tour.js');
 for(const f of ['logo-principal.svg','logo-reversa.svg','signature-mark.svg','signature-mark-reversa.svg','favicon.svg'])cp('landing/'+f,'visit/'+f);
-for(const f of ['logo.png','guia-portal-do-aluno.pdf','icon-192-2027.png','icon-512-2027.png','manifest-2027.json'])cp(f,'visit/'+f);
+for(const f of ['logo.png','icon-192-2027.png','icon-512-2027.png','manifest-2027.json'])cp(f,'visit/'+f);
 cp('badges','visit/badges');
 const styles=[
 '[hidden]{display:none!important}',
