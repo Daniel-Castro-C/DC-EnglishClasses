@@ -28,11 +28,15 @@
     {page:'recursos.html?s=texto',target:'#visitor-writing-example',title:'Exemplo de texto corrigido',text:'Este exemplo demonstra como você recebe a correção. Clique em “Visualizar exemplo” para abrir o PDF e conhecer as marcações e orientações.',showExample:true},
     {page:'recursos.html?s=texto',target:'#nav-container',title:'Explore o portal',text:'Use os mesmos menus do portal do aluno. Quando terminar, indique os horários compatíveis com sua rotina.'}
   ];
-  const currentPage=location.pathname.split('/').pop();
+  // Vercel cleanUrls redirects /visit/home.html to /visit/home.
+  // Compare logical routes rather than literal URLs, including on reload and replay.
+  const routePath=pathname=>pathname.replace(/\/+$/,'').replace(/\.html$/i,'');
+  const currentPage=routePath(location.pathname).split('/').pop();
   function isOnStepPage(page){
     const target=new URL(page,location.href),current=new URL(location.href);
     current.searchParams.delete('visitorTour');
-    return target.pathname===current.pathname && target.search===current.search;
+    target.searchParams.sort();current.searchParams.sort();
+    return routePath(target.pathname)===routePath(current.pathname) && target.search===current.search;
   }
   let index=-1,focused=null,revision=0,previousFocus=null;
   const tourKey='dcVisitorTourCurrent',wasStarted='dcVisitorTourCompleted';
@@ -52,7 +56,7 @@
     if(i<0||i>=steps.length){close();return}
     safeSet(tourKey,String(i));
     if(!isOnStepPage(steps[i].page)){
-      const next=new URL(steps[i].page,location.href);next.searchParams.set('visitorTour',String(i));
+      const next=new URL(steps[i].page,location.href);next.pathname=routePath(next.pathname);next.searchParams.set('visitorTour',String(i));
       location.assign(next.href);return;
     }
     const run=++revision;
@@ -143,7 +147,7 @@
   // Visitor-only enhancements follow the actual portal renderer. Never change
   // authenticated student screens or leak supplied real student documents.
   function updateVisitorContent(){
-    if(currentPage==='recursos.html'){
+    if(currentPage==='recursos'){
       const page=document.querySelector('.student-writing-page');
       if(page&&!document.getElementById('visitor-writing-example')){
         const anchor=page.querySelector('.student-side-stack');
