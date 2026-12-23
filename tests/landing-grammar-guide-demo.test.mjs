@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const admin=readFileSync('landing/admin.html','utf8');
-const landing=readFileSync('landing/index.html','utf8');
+import {classesPage} from './helpers/landing-routes.mjs';
+const landing=classesPage(readFileSync('landing/index.html','utf8'));
 const sql=readFileSync('supabase-landing-grammar-guide-demo.sql','utf8');
 test('Grammar Guide uses the same admin-only upload slot and public asset bucket',()=>{
  assert.match(admin,/\['grammar_guide','Grammar Guide/);
