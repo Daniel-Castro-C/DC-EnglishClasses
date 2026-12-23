@@ -4,7 +4,7 @@
  if(location.pathname.includes('/visit/'))return;
  let active='2026',preview=null,loaded=false,request,previewUserId=null;
  let authRevision=0,observedAuthUserId;
- const key='dc-portal-brand-preview';
+ const key='dc-portal-brand-preview',baseKey=key+'-base';
  const savedStyles=new WeakMap();
  let observer=null;
  function recolorInline(target,modern){
@@ -26,7 +26,7 @@
  }
  function clearPreview(){
   preview=null;
-  try{sessionStorage.removeItem(key);}catch(_){}
+  try{sessionStorage.removeItem(key);sessionStorage.removeItem(baseKey);}catch(_){}
  }
  async function verifyPreviewAccess(){
   if(!document.querySelector('.sidebar #theme-toggle-container'))return null;
@@ -40,8 +40,14 @@
   }catch(_){return null;}
  }
  function restorePreview(){
-  if(!hasPreviewContext(previewUserId)){clearPreview();return;}
-  try{const value=sessionStorage.getItem(key);preview=['2026','2027'].includes(value)?value:null;}catch(_){preview=null;}
+  if(!loaded||!hasPreviewContext(previewUserId)){clearPreview();return;}
+  try{
+   const value=sessionStorage.getItem(key),base=sessionStorage.getItem(baseKey);
+   // Legacy previews were created before publication; never carry them into 2027.
+   const valid=['2026','2027'].includes(value)&&value!==active&&(base===active||(!base&&active==='2026'&&value==='2027'));
+   if(!valid){clearPreview();return;}
+   preview=value;sessionStorage.setItem(baseKey,active);
+  }catch(_){clearPreview();}
  }
  function renderShortcut(){
   const anchor=document.querySelector('.sidebar #theme-toggle-container');
@@ -100,20 +106,25 @@
    try{
     const [permission,setting]=await Promise.all([verifyPreviewAccess(),sb.from('app_settings').select('value').eq('key','portal_visual_identity').maybeSingle()]);
     if(revision!==authRevision)return;
-    previewUserId=permission;restorePreview();
+    previewUserId=permission;
     if(setting.error)console.warn('Identidade visual indisponível',setting.error);
-    else{active=setting.data?.value==='2027'?'2027':'2026';loaded=true;}
-    apply();
+    else{
+     const next=setting.data?.value==='2027'?'2027':'2026';
+     if(loaded&&next!==active)clearPreview();
+     active=next;loaded=true;
+    }
+    restorePreview();apply();
    }catch(error){if(revision===authRevision){previewUserId=null;clearPreview();apply();}console.warn('Identidade visual indisponível',error);}
    finally{request=null;if(revision!==authRevision)refresh();}
   })();return request;
  }
  function setPreview(value){
-  preview=hasPreviewContext(previewUserId)&&['2026','2027'].includes(value)?value:null;
-  try{if(preview)sessionStorage.setItem(key,preview);else sessionStorage.removeItem(key);}catch(_){}
+  preview=loaded&&hasPreviewContext(previewUserId)&&['2026','2027'].includes(value)&&value!==active?value:null;
+  if(!preview)clearPreview();
+  else try{sessionStorage.setItem(key,preview);sessionStorage.setItem(baseKey,active);}catch(_){}
   apply();
  }
- async function activate(value){const {data,error}=await sb.rpc('portal_set_visual_identity',{p_identity:value,p_confirm:true});if(error)throw error;active=data;loaded=true;setPreview(null);}
+ async function activate(value){const {data,error}=await sb.rpc('portal_set_visual_identity',{p_identity:value,p_confirm:true});if(error)throw error;authRevision++;active=data;loaded=true;setPreview(null);}
  window.PortalBrand={refresh,setPreview,activate,renderShortcut,state:()=>({active,preview,loaded})};
  // Auth changes invalidate previous authorization; never trust a cached preview alone.
  sb.auth.onAuthStateChange((event,session)=>{
