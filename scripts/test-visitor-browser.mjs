@@ -103,7 +103,9 @@ try{
   const loginHtml=fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'').replace('<body>','<body data-portal-identity="2027">');
   await login.setContent(loginHtml);
   await login.evaluate(()=>document.body.dataset.portalIdentity='2027');
-  await login.addStyleTag({content:fs.readFileSync('style-2027.css','utf8')});
+  // External fonts are deliberately blocked in this isolated test context.
+  // Remove only @import declarations, so stylesheet loading cannot reject on a blocked font request.
+  await login.addStyleTag({content:fs.readFileSync('style-2027.css','utf8').replace(/@import[^;]+;/g,'')});
   const motifs=await login.locator('#login-screen .login-brand').evaluate(el=>['::before','::after'].map(p=>{const s=getComputedStyle(el,p);return {radius:s.borderRadius,transform:s.transform,border:s.borderTopColor}}));
   for(const motif of motifs){assert.equal(motif.radius,'0px');assert.notEqual(motif.transform,'none');assert.equal(motif.border,'rgba(182, 154, 105, 0.35)');}
   await login.close();
