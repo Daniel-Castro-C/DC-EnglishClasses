@@ -74,7 +74,7 @@ cp('landing/visitor-tour.js','visit/visitor-tour.js');
 for(const f of ['logo-principal.svg','logo-reversa.svg','signature-mark.svg','signature-mark-reversa.svg','favicon.svg']){
  cp('landing/'+f,'visit/'+f);cp('landing/'+f,'visit/landing/'+f);
 }
-for(const f of ['logo.png','icon-192.png','icon-512.png','icon-192-2027.png','icon-512-2027.png','manifest.json','manifest-2027.json'])cp(f,'visit/'+f);
+for(const f of ['logo.png','icon-192.png','icon-512.png','icon-192-2027.png','icon-512-2027.png','manifest.json','manifest-2026.json','manifest-2027.json'])cp(f,'visit/'+f);
 cp('badges','visit/badges');
 const styles=[
 '.visitor-tour-overlay[hidden],.visitor-tour-tooltip[hidden],.visitor-readonly-alert[hidden]{display:none!important}',
@@ -110,7 +110,7 @@ for(const name of pages){
  const file=path.join(root,name);
  let html=fs.readFileSync(file,'utf8');
  // Shared runtime palette recolors inline styles, including dynamically rendered components.
- html=html.replace(/href="manifest\.json"/g,'href="manifest-2027.json"').replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
+ html=html.replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
  // Both surfaces now use the same brand controller and exact stylesheets.
  for(const match of html.matchAll(/<link[^>]+href="([^"]+\.css)"[^>]*>/g)){
   const asset=match[1];if(/^(?:https?:|\/\/)/.test(asset))continue;

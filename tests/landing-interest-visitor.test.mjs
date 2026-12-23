@@ -31,11 +31,11 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
    assert.match(html,/src="js\/portal-brand-colors\.js"/);
    assert.match(html,/logo-reversa.svg/);
    assert.match(html,/visitor-tour.js/);
-   assert.match(html,/href="manifest-2027\.json"/);
+   assert.match(html,/href="manifest\.json"/);
    assert.match(html,/href="icon-192-2027\.png"/);
    assert.doesNotMatch(html,/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/);
  }
- const manifest=JSON.parse(fs.readFileSync('landing/dist/visit/manifest-2027.json','utf8'));
+ const manifest=JSON.parse(fs.readFileSync('landing/dist/visit/manifest.json','utf8'));
  assert.equal(manifest.theme_color,'#1E3D2F');
  for(const icon of manifest.icons)assert.ok(fs.existsSync('landing/dist/visit/'+icon.src));
  const css=fs.readFileSync('landing/dist/visit/style-2027.css','utf8');
