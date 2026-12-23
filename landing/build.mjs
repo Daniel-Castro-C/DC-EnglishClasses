@@ -67,7 +67,7 @@ for(const f of scripts){
 cp('landing/visitor-demo-client.js','visit/js/supabaseClient.js');
 cp('landing/visitor-tour.js','visit/visitor-tour.js');
 for(const f of ['logo-principal.svg','logo-reversa.svg','signature-mark.svg','signature-mark-reversa.svg','favicon.svg'])cp('landing/'+f,'visit/'+f);
-for(const f of ['logo.png','guia-portal-do-aluno.pdf','icon-192.png','icon-512.png','manifest.json'])cp(f,'visit/'+f);
+for(const f of ['logo.png','guia-portal-do-aluno.pdf','icon-192-2027.png','icon-512-2027.png','manifest-2027.json'])cp(f,'visit/'+f);
 cp('badges','visit/badges');
 const styles=[
 '[hidden]{display:none!important}',
@@ -101,6 +101,7 @@ for(const name of pages){
  const file=path.join(root,name);if(!fs.existsSync(file))continue;
  let html=fs.readFileSync(file,'utf8');
  html=brandStyles(html);
+ html=html.replace(/href="manifest\.json"/g,'href="manifest-2027.json"').replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
  html=html.replace(/<script src="js\/portal-brand(?:-colors)?\.js"><\/script>/g,"");
  html=html.replace(/<html lang="([^"]+)">/,'<html lang="$1" data-brand-surface="visitor">');
  html=html.replace(/(<img class="logo" src=")logo.png(")/g,'$1logo-reversa.svg$2');
