@@ -41,3 +41,34 @@ test('regular student cannot preview either identity even with stale local previ
  h.brand.setPreview('2027');assert.equal(h.styles[0].href,'style.css');assert.equal(h.button(),null);
  h.setGlobal('2027');await h.brand.refresh();assert.equal(h.styles[0].href,'style-2027.css');assert.equal(h.button(),null);
 });
+
+test('publication clears active teacher preview in another open tab and hides shortcut',async()=>{
+ for(const admin of [false,true]){
+  const h=await setup({admin,testMode:!admin});
+  h.button().click();assert.equal(h.brand.state().preview,'2027');
+  h.setGlobal('2027');await h.brand.refresh();
+  assert.equal(h.brand.state().preview,null);assert.equal(h.styles[0].href,'style-2027.css');assert.equal(h.button(),null);
+  assert.equal(h.storage.has('dc-portal-brand-preview'),false);
+  assert.equal(h.storage.has('dc-portal-brand-preview-base'),false);
+ }
+});
+test('old session preview cannot override official identity on first load',async()=>{
+ for(const value of ['2026','2027']){
+  const storage=new Map([['dc-portal-brand-preview',value]]);
+  const h=await setup({testMode:true,active:'2027',storage});
+  assert.equal(h.brand.state().preview,null);assert.equal(h.button(),null);assert.equal(h.styles[0].href,'style-2027.css');
+ }
+});
+test('deliberate admin comparison after publication stays local and clears on global rollback',async()=>{
+ const h=await setup({admin:true,active:'2027'});assert.equal(h.button(),null);
+ h.brand.setPreview('2026');assert.equal(h.styles[0].href,'style.css');assert.equal(h.brand.state().active,'2027');
+ const next=await setup({admin:true,active:'2027',storage:h.storage});assert.equal(next.brand.state().preview,'2026');
+ next.setGlobal('2026');await next.brand.refresh();assert.equal(next.brand.state().preview,null);assert.equal(next.styles[0].href,'style.css');
+});
+test('student pages contain no migration controls or transition labels',()=>{
+ for(const page of ['index','home','aluno','perfil','assuntos','enviar-material','guias-gramatica','recursos','pergunte-ao-daniel','esqueci-senha','atualizar-senha']){
+  const html=fs.readFileSync(page+'.html','utf8');
+  assert.doesNotMatch(html,/portal-brand-preview-shortcut|ye-brand-activate|Prévia da identidade|Ativar identidade visual|Restaurar identidade visual|Preview 2027 identity|Migração global/i,page);
+  assert.doesNotMatch(html,/js\/admin-year-end\.js/,page);
+ }
+});
