@@ -1,0 +1,27 @@
+name: Portal regression suite
+on:
+  pull_request:
+    paths:
+      - 'tests/**'
+      - 'js/**'
+      - '*.html'
+      - '*.css'
+      - '*.sql'
+      - 'landing/**'
+      - 'scripts/**'
+      - '.github/workflows/portal-brand-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test identity permissions and transition
+        run: node --test --test-name-pattern='brand preview|preview|shortcut|identity|visual identities|sidebar|signout|fail closed' tests/portal-brand-shortcut.test.mjs tests/portal-brand-permissions.test.js tests/year-end-live.test.mjs tests/unified-lesson-suggestions.test.mjs
+      - name: Full portal regression suite
+        if: always()
+        run: node --test tests/*.test.js tests/*.test.mjs
