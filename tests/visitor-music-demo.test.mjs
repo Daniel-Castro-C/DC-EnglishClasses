@@ -28,7 +28,7 @@ test('visitor has exactly one lesson, count one, and no unpublished or legacy cl
  assert.equal(data[0].resources.length,0);
  assert.equal(await window.__dcDemoPdfUrl(slides),null);
  assert.equal(await window.__dcDemoPdfUrl('demo/Productivity - Modo Demonstração.pdf'),null);
- assert.match(requests[0],/asset_key=in\.\(music_slides,music_report,teamwork_correction\)/);
+ assert.match(requests[0],/asset_key=in\.\(music_slides,music_report,teamwork_correction,grammar_guide,grammar_basic_pt,grammar_basic_en,grammar_intermediate_en,grammar_advanced_en\)/);
  assert.equal((await sb.from('lessons').insert({topic:'extra'})).error.message.includes('indisponível'),true);
 });
 test('uploaded files only appear for the Music and Concerts lesson and resolve to the public PDFs',async()=>{
