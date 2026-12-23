@@ -27,7 +27,8 @@ if(process.env.VERCEL_ENV!=='production'){
 }
 cp('ui-quality.css','ui-quality.css');
 cp('js/diagnostics.js','diagnostics.js');
-cp('ui-quality.css','visit/ui-quality.css');
+cp('ui-quality-2027.css','visit/ui-quality.css');
+cp('portal-modal.css','visit/portal-modal.css');
 // Signature 2027: shared visual assets (no changes to student data or workflows).
 cp('landing/signature-2027.css','signature-2027.css');
 cp('landing/signature-mark.svg','signature-mark.svg');
@@ -37,7 +38,7 @@ const sharedForm=availability.match(/<form id="availability-form">[\s\S]*?<\/for
 if(!sharedForm)throw Error('Shared availability form not found');
 const landingPage=path.join(out,'index.html');
 fs.writeFileSync(landingPage,fs.readFileSync(landingPage,'utf8').replace(/<!-- SHARED_AVAILABILITY_FORM -->[\s\S]*?<!-- END_SHARED_AVAILABILITY_FORM -->/,sharedForm.replace('id="availability-form"','id="availability-form" data-source="landing"')),'utf8');
-const pages=['home.html','aluno.html','perfil.html','enviar-material.html','pergunte-ao-daniel.html','guias-gramatica.html','recursos.html'];
+const pages=['home.html','aluno.html','perfil.html','assuntos.html','enviar-material.html','pergunte-ao-daniel.html','guias-gramatica.html','recursos.html'];
 // Discover dependencies from the actual student pages and shared modules,
 // including scripts loaded dynamically with document.write().
 const scripts=new Set();
@@ -54,15 +55,12 @@ const scan=source=>{
 };
 for(const name of pages){
  const source=path.join(root,name);
- if(fs.existsSync(source))scan(fs.readFileSync(source,'utf8'));
+ if(!fs.existsSync(source))throw Error('Student page missing: '+name);
+ scan(fs.readFileSync(source,'utf8'));
 }
 for(const f of scripts){
  cp('js/'+f,'visit/js/'+f);
- // These modules contain inline UI colors, but no flag icon or student fixture colors.
- if(['recursos.js','recursos-module.js'].includes(f)){
-  const file=path.join(out,'visit','js',f);
-  fs.writeFileSync(file,brandStyles(fs.readFileSync(file,'utf8')),'utf8');
- }
+ // Original modules are copied unchanged; runtime inline styles follow the shared palette.
 }
 cp('landing/visitor-demo-client.js','visit/js/supabaseClient.js');
 cp('landing/visitor-tour.js','visit/visitor-tour.js');
@@ -75,9 +73,10 @@ const styles=[
 '.visitor-ribbon-actions{display:flex;align-items:center;gap:8px}',
 '.visitor-ribbon button,.visitor-ribbon a{font:600 11px "IBM Plex Sans",sans-serif;border-radius:8px;border:1px solid #aac8e7;background:#fff;color:#1d3b60;text-decoration:none;padding:8px 13px;cursor:pointer}',
 '.visitor-ribbon a{background:#16213e;color:white}',
-'.visitor-tour-overlay{position:fixed;inset:0;background:rgba(8,17,34,.69);z-index:1999}',
-'.visitor-tour-focus{position:relative!important;z-index:2001!important;outline:3px solid #88c5ff!important;outline-offset:5px!important;border-radius:12px}',
-'.visitor-tour-tooltip{position:fixed;z-index:2002;background:white;color:#1a2f4c;padding:21px;border-radius:14px;box-shadow:0 24px 70px #08132788;width:min(360px,calc(100vw - 32px))}',
+'.visitor-tour-overlay{position:fixed;inset:0;z-index:2200;overflow:hidden;pointer-events:auto}',
+'.visitor-tour-shade{position:absolute;border-radius:10px;box-shadow:0 0 0 200vmax #102D21B0;outline:3px solid #B69A69;pointer-events:none}',
+'.visitor-tour-focus{outline:3px solid #B69A69!important;outline-offset:3px!important}',
+'.visitor-tour-tooltip{position:fixed;z-index:2202;max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;background:white;color:#1a2f4c;padding:21px;border-radius:14px;box-shadow:0 24px 70px #08132788;width:min(360px,calc(100vw - 32px))}',
 '.visitor-tour-tooltip h3{margin:12px 0 6px;font:700 18px/1.3 "IBM Plex Sans",sans-serif}',
 '.visitor-tour-tooltip p{font:400 13px/1.6 "IBM Plex Sans",sans-serif;color:#546f8d;margin:6px 0 15px}',
 '.visitor-tour-counter{font:700 10px "IBM Plex Sans",sans-serif;color:#357db6;letter-spacing:.08em}',
@@ -88,28 +87,37 @@ const styles=[
 '.visitor-tour-actions button{font:600 12px "IBM Plex Sans",sans-serif;border:1px solid #c1d3e7;background:white;color:#162d4c;border-radius:8px;padding:9px 11px;cursor:pointer}',
 '.visitor-tour-actions button.primary{background:#16213e;color:white}',
 '.visitor-tour-actions button:disabled{opacity:.4}',
-'.visitor-readonly-alert{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2100;background:#203b60;color:#fff;padding:14px 20px;border-radius:12px;max-width:95vw;box-shadow:0 18px 45px #071a3655;font:500 13px "IBM Plex Sans",sans-serif}',
-'@media(max-width:860px){.visitor-ribbon{padding:10px 14px}.visitor-tour-tooltip{left:16px!important;top:auto!important;bottom:16px!important}.visitor-ribbon-actions a{padding:8px 10px}}'
+'.visitor-readonly-alert{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2300;background:#203b60;color:#fff;padding:14px 20px;border-radius:12px;max-width:95vw;box-shadow:0 18px 45px #071a3655;font:500 13px "IBM Plex Sans",sans-serif}',
+'@media(max-width:860px){.visitor-ribbon{padding:10px 14px}.visitor-ribbon-actions a{padding:8px 10px}}'
 ].join('\n');
 fs.mkdirSync(path.join(out,'visit','js'),{recursive:true});
-const fonts="@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@500&display=swap');\n";
-const originalCss=fs.readFileSync(path.join(root,'style.css'),'utf8');
+// Use the very same canonical generated stylesheet as the authenticated portal.
+const portalCss=fs.readFileSync(path.join(root,'style-2027.css'),'utf8');
 const signatureCss=fs.readFileSync(path.join(root,'landing','visitor-signature.css'),'utf8');
-fs.writeFileSync(path.join(out,'visit','style.css'),fonts+brandStyles(originalCss+'\n'+styles)+'\n'+signatureCss,'utf8');
+// Only visitor-specific rules are added; shared portal selectors are never overridden here.
+const visitorCss=signatureCss.split('\n').filter(line=>line.startsWith('.visitor-')).join('\n');
+fs.writeFileSync(path.join(out,'visit','style.css'),portalCss+'\n'+brandStyles(styles)+'\n'+visitorCss,'utf8');
 fs.writeFileSync(path.join(out,'visit','js','emailConfig.js'),'async function sendLessonNotification(){return {ok:false,visitor:true}}','utf8');
 for(const name of pages){
- const file=path.join(root,name);if(!fs.existsSync(file))continue;
+ const file=path.join(root,name);
  let html=fs.readFileSync(file,'utf8');
- html=brandStyles(html);
+ // Shared runtime palette recolors inline styles, including dynamically rendered components.
  html=html.replace(/href="manifest\.json"/g,'href="manifest-2027.json"').replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
- html=html.replace(/<script src="js\/portal-brand(?:-colors)?\.js"><\/script>/g,"");
+ html=html.replace(/<script src="js\/portal-brand\.js"><\/script>/g,"");
+ html=html.replace(/<body>/i,'<body data-portal-identity="2027">');
+ html=html.replace(/<meta name="theme-color" content="[^"]*">/i,'<meta name="theme-color" content="#1E3D2F">');
  html=html.replace(/<html lang="([^"]+)">/,'<html lang="$1" data-brand-surface="visitor">');
  html=html.replace(/(<img class="logo" src=")logo.png(")/g,'$1logo-reversa.svg$2');
- html=html.replace(/src="logo.png"/g,'src="signature-mark.svg"');
+ html=html.replace(/src="logo.png"/g,'src="logo-principal.svg"');
  html=html.replace(/<\/head>/i,'<link rel="icon" type="image/svg+xml" href="favicon.svg"><meta name="robots" content="noindex,nofollow"></head>');
  html=html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"[^>]*><\/script>/g,'');
  html=html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@emailjs\/browser[^"]*"[^>]*><\/script>/g,'');
  html=html.replace(/<\/body>/i,'<script src="visitor-tour.js"></script><script src="../analytics.js" defer></script></body>');
+ // Fail the build when a linked local CSS or script is missing, instead of silently deploying a broken page.
+ for(const match of html.matchAll(/(?:href|src)="([^"]+\.(?:css|js))"/g)){
+  const asset=match[1];if(/^(?:https?:|\/\/)/.test(asset))continue;
+  if(!fs.existsSync(path.resolve(out,'visit',asset)))throw Error('Missing visitor dependency: '+name+' -> '+asset);
+ }
  fs.writeFileSync(path.join(out,'visit',name),html,'utf8');
 }
 fs.writeFileSync(path.join(out,'visit','index.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=home.html"><a href="home.html">Abrir demonstração</a>','utf8');
