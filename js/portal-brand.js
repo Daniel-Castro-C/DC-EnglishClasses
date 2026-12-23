@@ -1,8 +1,9 @@
 /* Global identity; preview is restricted to the authenticated teacher and teacher test mode. */
 (function(){
  'use strict';
- if(location.pathname.includes('/visit/'))return;
- let active='2026',preview=null,loaded=false,request,previewUserId=null;
+ const visitor=window.__dcGuestDemo===true&&location.pathname.includes('/visit/');
+ if(location.pathname.includes('/visit/')&&!visitor)return;
+ let active=visitor?'2027':'2026',preview=null,loaded=false,request,previewUserId=null;
  let authRevision=0,observedAuthUserId;
  const key='dc-portal-brand-preview',baseKey=key+'-base';
  const savedStyles=new WeakMap();
@@ -125,6 +126,13 @@
   apply();
  }
  async function activate(value){const {data,error}=await sb.rpc('portal_set_visual_identity',{p_identity:value,p_confirm:true});if(error)throw error;authRevision++;active=data;loaded=true;setPreview(null);}
+ // A visitor uses the same visual renderer but cannot preview or activate identities,
+ // and does not run the authenticated settings/role queries.
+ if(visitor){
+  loaded=true;
+  window.PortalBrand={refresh:async()=>apply(),state:()=>({active,preview:null,loaded})};
+  apply();return;
+ }
  window.PortalBrand={refresh,setPreview,activate,renderShortcut,state:()=>({active,preview,loaded})};
  // Auth changes invalidate previous authorization; never trust a cached preview alone.
  sb.auth.onAuthStateChange((event,session)=>{
