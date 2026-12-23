@@ -55,6 +55,7 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  const tour=fs.readFileSync('landing/dist/visit/visitor-tour.js','utf8');
  assert.match(tour,/page:'assuntos\.html',target:'#lesson-topic-form'/);
  assert.match(tour,/visitor-tour-shade/);
+ assert.doesNotMatch(css,/\.visitor-tour-overlay\{[^}]*background:/);
  assert.match(tour,/run!==revision/);
  assert.equal(fs.readFileSync('style.css','utf8'),real);
 });
