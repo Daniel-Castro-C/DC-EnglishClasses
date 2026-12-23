@@ -723,8 +723,10 @@ function broadcastAttachmentHtml(links){
 }
 
 async function sendBroadcast(){
-  const subject = document.getElementById('broadcast-subject').value.trim();
-  const message = document.getElementById('broadcast-message').value.trim();
+  const subjectInput = document.getElementById('broadcast-subject');
+  const messageInput = document.getElementById('broadcast-message');
+  const subject = subjectInput.value.trim();
+  const message = messageInput.value.trim();
   const fileInput = document.getElementById('broadcast-file');
   const files = [...broadcastAttachments];
   const feedbackEl = document.getElementById('broadcast-feedback');
@@ -791,9 +793,9 @@ async function sendBroadcast(){
     ? `Comunicado enviado com sucesso para ${successCount} aluno(s)!`
     : `Enviado para ${successCount} aluno(s). ${failCount} falharam — verifique o console para detalhes.`;
 
-  if (failCount === 0) {
-    document.getElementById('broadcast-subject').value = '';
-    document.getElementById('broadcast-message').value = '';
+  if (failCount === 0 && document.getElementById('broadcast-file') === fileInput) {
+    subjectInput.value = '';
+    messageInput.value = '';
     fileInput.value = '';
     broadcastAttachments = [];
     renderBroadcastAttachments();
