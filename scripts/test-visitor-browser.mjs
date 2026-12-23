@@ -106,8 +106,10 @@ try{
   // External fonts are deliberately blocked in this isolated test context.
   // Remove only @import declarations, so stylesheet loading cannot reject on a blocked font request.
   await login.addStyleTag({content:fs.readFileSync('style-2027.css','utf8').replace(/@import[^;]+;/g,'')});
-  const motifs=await login.locator('#login-screen .login-brand').evaluate(el=>['::before','::after'].map(p=>{const s=getComputedStyle(el,p);return {radius:s.borderRadius,transform:s.transform,border:s.borderTopColor}}));
-  for(const motif of motifs){assert.equal(motif.radius,'0px');assert.notEqual(motif.transform,'none');assert.equal(motif.border,'rgba(182, 154, 105, 0.35)');}
+  const motifs=await login.locator('#login-screen .login-brand').evaluate(el=>['::before','::after'].map(p=>{const s=getComputedStyle(el,p);return {display:s.display,radius:s.borderRadius,transform:s.transform,border:s.borderTopColor}}));
+  // The existing mobile layout intentionally hides the lower corner motif.
+  assert.equal(motifs.filter(m=>m.display!=='none').length,viewport.width<=760?1:2);
+  for(const motif of motifs.filter(m=>m.display!=='none')){assert.equal(motif.radius,'0px');assert.notEqual(motif.transform,'none');assert.equal(motif.border,'rgba(182, 154, 105, 0.35)');}
   await login.close();
   await context.close();
   console.log('Visitor browser passed: '+viewport.width+'px — automatic entry, 10 steps, restart, re-entry, suggestions, grammar, isolation.');
