@@ -113,7 +113,8 @@ function renderNav(){
    ['home','Visão Geral','dashboard','renderHome()'],
    ['alunos','Alunos','users','ccRoster()'],
    ['turmas','Turmas','users','tgOpen()'],
-   ['agenda','Agenda','calendar','ccGlobalView()']
+   ['agenda','Agenda','calendar','ccGlobalView()'],
+   ['comunicados','Comunicados','megaphone','openComunicados()']
   ]],
   ['PEDAGÓGICO',[
    ['guias','Guias de Gramática','book','openGuias()'],
@@ -122,7 +123,6 @@ function renderNav(){
    ['materiais-busca','Banco de Aulas e Materiais','file','crmMaterialSearch()']
   ]],
   ['FERRAMENTAS',[
-   ['comunicados','Comunicados','megaphone','openComunicados()'],
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
    ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
    ['storage','Gerenciamento de Armazenamento','file','PortalYearEnd.storage()'],
