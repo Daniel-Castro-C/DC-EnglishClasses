@@ -10,7 +10,13 @@ const root=path.resolve('landing/dist');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.json':'application/json','.pdf':'application/pdf'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
+ // Mirror landing/vercel.json cleanUrls:true, including query preservation.
+ if(url.pathname.endsWith('.html')){
+  url.pathname=url.pathname.slice(0,-5);
+  res.writeHead(308,{Location:url.pathname+url.search});res.end();return;
+ }
  let file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
+ if(!fs.existsSync(file)&&fs.existsSync(file+'.html'))file+='.html';
  if(file===root||fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');
@@ -34,6 +40,8 @@ try{
    return route.abort();
   });
   const page=await context.newPage();
+  let navigations=0;
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});
   page.on('pageerror',error=>errors.push(String(error)));
   const visible=async selector=>page.locator(selector).first().waitFor({state:'visible',timeout:20000});
   const step=async n=>{
@@ -43,12 +51,21 @@ try{
   };
   await page.goto(base+'/visitor.html');
   await step(1);
+  assert.equal(new URL(page.url()).pathname,'/visit/home');
+  assert.equal(new URL(page.url()).searchParams.has('visitorTour'),false);
+  // A settled page must not continually navigate between clean and .html URLs.
+  const initialNavigations=navigations;
+  await page.waitForTimeout(1500);
+  assert.equal(navigations,initialNavigations,'initial tour redirect loop');
   assert.equal(await page.locator('body').getAttribute('data-portal-identity'),'2027');
   assert.equal(await page.locator('link[data-portal-styles="style.css"]').getAttribute('href'),'style-2027.css');
   assert.equal(await page.locator('.nav-new-badge').count(),0);
   assert.equal(await page.locator('#nav-container a[href="guias-gramatica.html"]').count(),1);
   assert.equal(await page.evaluate(()=>typeof window.PortalBrand.activate),'undefined');
-  for(let n=2;n<=9;n++){await page.locator('[data-tour=next]').click();await step(n);}
+  for(let n=2;n<=9;n++){
+   await page.locator('[data-tour=next]').click();await step(n);
+   assert.ok(!new URL(page.url()).pathname.endsWith('.html'),'expected canonical URL at step '+n);
+  }
   await page.locator('[data-tour=next]').click();
   await page.locator('.visitor-tour-tooltip').waitFor({state:'hidden'});
   // Restart from a different page: URL continuation must reset to the first step.
@@ -57,6 +74,9 @@ try{
   await page.locator('[data-tour=skip]').click();
   await page.goto(base+'/visitor.html');
   await step(1); // same browser session, explicit landing entry restarts
+  const reentryNavigations=navigations;
+  await page.waitForTimeout(1000);
+  assert.equal(navigations,reentryNavigations,'re-entry redirect loop');
   await page.locator('[data-tour=skip]').click();
   await page.goto(base+'/visit/assuntos.html',{referer:base+'/visit/home.html'});
   await visible('#lesson-topic-form');
