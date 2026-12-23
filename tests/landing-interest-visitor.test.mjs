@@ -59,7 +59,7 @@ test('building landing embeds shared form and styles only visitor portal',()=>{
  assert.match(tour,/visitor-tour-shade/);
  const visitorCss=fs.readFileSync('landing/dist/visit/visitor-ui.css','utf8');
  assert.doesNotMatch(visitorCss,/\.visitor-tour-overlay\{[^}]*background:/);
- assert.match(fs.readFileSync('landing/dist/visitor.html','utf8'),/home\.html\?visitorTour=0/);
+ assert.match(fs.readFileSync('landing/dist/visitor.html','utf8'),/home\?visitorTour=0/);
  assert.match(tour,/consumeEntry\(\)/);
  assert.match(tour,/run!==revision/);
  assert.equal(fs.readFileSync('style.css','utf8'),real);
