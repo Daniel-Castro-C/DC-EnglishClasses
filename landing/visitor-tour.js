@@ -2,18 +2,6 @@
 // No changes are made to the student pages themselves.
 (function(){
   'use strict';
-  // Reuse the same palette function as the authenticated portal, including new inline styles.
-  function recolor(root){
-    if(!root?.querySelectorAll||!window.portalBrandColors)return;
-    for(const el of [root,...root.querySelectorAll('style,[style]')]){
-      const sheet=el.tagName==='STYLE';
-      if(!sheet&&!el.hasAttribute?.('style'))continue;
-      const old=sheet?el.textContent:el.getAttribute('style'),next=window.portalBrandColors(old);
-      if(old!==next){if(sheet)el.textContent=next;else el.setAttribute('style',next);}
-    }
-  }
-  recolor(document.documentElement);
-  new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)recolor(node);}).observe(document.body,{childList:true,subtree:true});
   const overlay=document.createElement('div');
   overlay.className='visitor-tour-overlay';
   overlay.setAttribute('hidden','');
@@ -42,22 +30,35 @@
   ];
   const currentPage=location.pathname.split('/').pop();
   function isOnStepPage(page){
-    const target=new URL(page,location.href);
-    return target.pathname===location.pathname && target.search===location.search;
+    const target=new URL(page,location.href),current=new URL(location.href);
+    current.searchParams.delete('visitorTour');
+    return target.pathname===current.pathname && target.search===current.search;
   }
   let index=-1,focused=null,revision=0,previousFocus=null;
-  const tourKey='dcVisitorTourStep2027',wasStarted='dcVisitorTourStarted2027';
+  const tourKey='dcVisitorTourCurrent',wasStarted='dcVisitorTourCompleted';
+  const safeGet=key=>{try{return sessionStorage.getItem(key)}catch(_){return null}};
+  const safeSet=(key,value)=>{try{sessionStorage.setItem(key,value)}catch(_){}};
+  const safeRemove=key=>{try{sessionStorage.removeItem(key)}catch(_){}};
+  function consumeEntry(){
+    const url=new URL(location.href),value=url.searchParams.get('visitorTour');
+    if(value===null)return null;
+    url.searchParams.delete('visitorTour');
+    try{history.replaceState(null,'',url.pathname+url.search+url.hash)}catch(_){}
+    const i=Number(value);return value!==''&&Number.isInteger(i)&&i>=0&&i<steps.length?i:null;
+  }
   function removeHighlight(){if(focused){focused.classList.remove('visitor-tour-focus');focused=null}}
   function close(){revision++;removeHighlight();overlay.hidden=true;tip.hidden=true;index=-1;try{sessionStorage.removeItem(tourKey);sessionStorage.setItem(wasStarted,'yes')}catch(_){}if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});}
   function goTo(i){
     if(i<0||i>=steps.length){close();return}
+    safeSet(tourKey,String(i));
     if(!isOnStepPage(steps[i].page)){
-      try{sessionStorage.setItem(tourKey,String(i))}catch(_){}
-      location.href=steps[i].page;return;
+      const next=new URL(steps[i].page,location.href);next.searchParams.set('visitorTour',String(i));
+      location.assign(next.href);return;
     }
     const run=++revision;
     if(index<0)previousFocus=document.activeElement;
-    index=i;tip.dataset.retry='false';overlay.hidden=true;tip.hidden=true;
+    index=i;tip.dataset.retry='false';overlay.hidden=true;tip.hidden=false;
+    tip.style.left='16px';tip.style.top='16px';tip.style.bottom='auto';
     const next=tip.querySelector('[data-tour=example]');
     if(next)next.remove();
     if(steps[i].showExample){
@@ -70,7 +71,8 @@
     tip.querySelector('h3').textContent=steps[i].title;tip.querySelector('p').textContent=steps[i].text;
     tip.querySelector('.visitor-tour-progress').innerHTML=steps.map((_,k)=>'<i class="'+(k<=i?'on':'')+'"></i>').join('');
     tip.querySelector('[data-tour=back]').disabled=i===0;
-    tip.querySelector('[data-tour=next]').textContent=i===steps.length-1?'Concluir ✓':'Próximo →';
+    const advance=tip.querySelector('[data-tour=next]');
+    advance.textContent=i===steps.length-1?'Concluir ✓':'Próximo →';advance.disabled=true;
     removeHighlight();
     const start=Date.now();
     const findTarget=()=>{
@@ -83,7 +85,7 @@
         tip.hidden=false;
         tip.style.left='16px';tip.style.top='16px';tip.style.bottom='auto';
         tip.querySelector('p').textContent='Este elemento não está disponível neste momento. Você pode avançar para a próxima etapa ou explorar livremente.';
-        tip.querySelector('[data-tour=next]').focus({preventScroll:true});
+        advance.disabled=false;advance.focus({preventScroll:true});
         return;
       }
       // Expand the real lesson resource dropdown to reveal actual preview/download actions.
@@ -97,7 +99,7 @@
         if(run!==revision||index!==i)return;
         overlay.hidden=false;tip.hidden=false;
         position(target);
-        tip.querySelector('[data-tour=next]').focus({preventScroll:true});
+        advance.disabled=false;advance.focus({preventScroll:true});
       });
     };
     findTarget();
@@ -132,7 +134,7 @@
     }else if(action==='skip')close();else if(action==='back')goTo(index-1);else if(tip.dataset.retry==='true')goTo(index);else goTo(index+1);
   });
   banner.querySelector('#visitor-restart').addEventListener('click',()=>{
-    try{sessionStorage.removeItem(wasStarted)}catch(_){}
+    safeRemove(wasStarted);safeRemove(tourKey);
     goTo(0);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&index>=0)close()});
@@ -141,11 +143,6 @@
   // Visitor-only enhancements follow the actual portal renderer. Never change
   // authenticated student screens or leak supplied real student documents.
   function updateVisitorContent(){
-    if(currentPage==='perfil.html'){
-      // No lesson URL has been assigned to the fictional visitor.
-      // The real student component stays intact; only its empty-state text disappears.
-      document.querySelectorAll('.student-profile-unset').forEach(el=>el.remove());
-    }
     if(currentPage==='recursos.html'){
       const page=document.querySelector('.student-writing-page');
       if(page&&!document.getElementById('visitor-writing-example')){
@@ -203,9 +200,12 @@
       document.body.append(a);a.click();a.remove();
     };
   }
-  try{
-    const saved=sessionStorage.getItem(tourKey);
-    if(saved!==null&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<steps.length){goTo(Number(saved))}
-    else if(currentPage==='home.html'&&!sessionStorage.getItem(wasStarted)){goTo(0)}
-  }catch(_){if(currentPage==='home.html')goTo(0)}
+  // Explicit landing entry always starts a fresh tour, even if the visitor has
+  // already completed it. URL continuation also works with blocked session storage.
+  const entry=consumeEntry(),saved=safeGet(tourKey);
+  let internal=false;
+  try{const ref=new URL(document.referrer);internal=ref.origin===location.origin&&ref.pathname.startsWith('/visit/')}catch(_){}
+  if(entry!==null){safeRemove(wasStarted);goTo(entry)}
+  else if(saved!==null&&Number.isInteger(Number(saved))&&Number(saved)>=0&&Number(saved)<steps.length){goTo(Number(saved))}
+  else if(!internal||!safeGet(wasStarted)){goTo(0)}
 })();
