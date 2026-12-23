@@ -4,7 +4,7 @@
 (function(){
   'use strict';
   const visitorId='visitor-demo-local';
-  const profile={id:visitorId,email:'visitante@demo.invalid',full_name:'Visitante',role:'student',avatar_url:null,preferred_language:null,preferred_theme:null,permanent_lesson_link:null,lesson_weekday:null,lesson_time:null,has_seen_onboarding:true};
+  const profile={id:visitorId,email:'visitante@demo.invalid',full_name:'Visitante',role:'student',avatar_url:null,preferred_language:null,preferred_theme:null,permanent_lesson_link:null,lesson_weekday:null,lesson_time:null,has_seen_onboarding:true,lesson_topics_seen_at:'2026-01-01T00:00:00Z'};
   // Exactly one fictional class, independent of actual student accounts.
   const lesson={id:'demo-music',student_id:visitorId,title:'Class #1',topic:'Music and Concerts',lesson_date:null,created_at:'2026-01-01T12:00:00Z'};
   const resourceSlots=[
@@ -81,6 +81,14 @@
   }
   const fakeUser={id:visitorId};
   const sb={
+    // Only fixed public fixture values; never call the production RPC endpoints.
+    rpc:async(name,params={})=>{
+      if(params.p_student&&params.p_student!==visitorId)return deny();
+      if(name==='completed_lesson_count')return {data:1,error:null};
+      if(name==='portal_history_progress')return {data:{completed:1,award_floor:1},error:null};
+      if(name==='student_next_lesson_days')return {data:null,error:null};
+      return deny();
+    },
     auth:{
       getSession:async()=>({data:{session:{user:fakeUser}},error:null}),
       getUser:async()=>({data:{user:fakeUser},error:null}),
@@ -100,6 +108,8 @@
     }
   };
   window.__dcGuestDemo=true;
+  // A visitor has no first-access feature notification to acknowledge.
+  window.__dcLessonTopicsSeen=true;
   window.__dcDemoReadOnlyNotice=function(){
     let el=document.getElementById('visitor-readonly-alert');
     if(el){el.hidden=false;window.clearTimeout(window.__dcDemoAlertTimer);window.__dcDemoAlertTimer=window.setTimeout(()=>{el.hidden=true},5500)}
@@ -114,8 +124,14 @@
   },true);
   window.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();window.__dcDemoReadOnlyNotice()},true);
   window.emailjs={init(){},send:async()=>{throw Error('Email desativado para visitantes')}};
+  function disableVisitorFiles(root){
+    if(!root?.querySelectorAll)return;
+    const fields=[...(root.matches?.('input[type=file]')?[root]:[]),...root.querySelectorAll('input[type=file]')];
+    fields.forEach(el=>{el.disabled=true;el.title='Envio disponível apenas para alunos matriculados'});
+  }
   window.addEventListener('DOMContentLoaded',()=>{
-    document.querySelectorAll('input[type=file]').forEach(el=>{el.disabled=true;el.title='Envio disponível apenas para alunos matriculados'});
+    disableVisitorFiles(document);
+    new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)disableVisitorFiles(node);}).observe(document.body,{childList:true,subtree:true});
   });
   window.sb=sb;
   window.requireSession=async()=>({user:fakeUser});
@@ -126,5 +142,5 @@
 })();
 const sb=window.sb,STORAGE_BUCKET='materiais',AVATARS_BUCKET='avatars';
 async function requireSession(){return {user:{id:'visitor-demo-local'}}}
-async function getMyProfile(){return {id:'visitor-demo-local',email:'visitante@demo.invalid',full_name:'Visitante',role:'student',avatar_url:null,preferred_language:null,preferred_theme:null,permanent_lesson_link:null,has_seen_onboarding:true}}
+async function getMyProfile(){return {id:'visitor-demo-local',email:'visitante@demo.invalid',full_name:'Visitante',role:'student',avatar_url:null,preferred_language:null,preferred_theme:null,permanent_lesson_link:null,has_seen_onboarding:true,lesson_topics_seen_at:'2026-01-01T00:00:00Z'}}
 async function signOutAndRedirect(){window.location.href='../'}
