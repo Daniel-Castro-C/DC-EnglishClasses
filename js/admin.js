@@ -592,7 +592,10 @@ async function deleteGrammarMaterial(id){
   await renderGuiasLevelContent();
 }
 
+let broadcastAttachments = [];
+
 function openComunicados(){
+  broadcastAttachments = [];
   currentStudent = null;
   currentView = 'comunicados';
   renderNav();
@@ -612,9 +615,10 @@ function openComunicados(){
         <input id="broadcast-subject" placeholder="Ex: Aviso importante sobre as aulas desta semana">
         <label>Mensagem</label>
         <textarea id="broadcast-message" placeholder="Escreva aqui o comunicado..."></textarea>
-        <label>Anexo (opcional)</label>
-        <input id="broadcast-file" type="file">
-        <div class="small-note" style="margin-bottom:12px;">O anexo vira um link de download válido por 20 dias. Após esse prazo, o arquivo será removido automaticamente.</div>
+        <label for="broadcast-file">Anexos (opcional)</label>
+        <input id="broadcast-file" type="file" multiple onchange="addBroadcastAttachments(this)">
+        <div id="broadcast-attachments" aria-live="polite"></div>
+        <div class="small-note" style="margin-bottom:12px;">Selecione um ou mais arquivos. Você pode adicionar outros em seguida ou remover arquivos da lista antes de enviar. Cada anexo terá um link de download válido por 20 dias. Após esse prazo, os arquivos serão removidos automaticamente.</div>
         <button id="broadcast-btn" class="btn-dark-sm" onclick="sendBroadcast()">Enviar comunicado</button>
         <div id="broadcast-feedback" class="feedback"></div>
       </div>
@@ -652,11 +656,79 @@ function updateSelectAllState(){
   document.getElementById('broadcast-select-all').checked = all.length > 0 && checkedCount === all.length;
 }
 
+function addBroadcastAttachments(input){
+  for (const file of Array.from(input.files || [])) {
+    if (!broadcastAttachments.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified)) broadcastAttachments.push(file);
+  }
+  input.value = '';
+  renderBroadcastAttachments();
+}
+
+function removeBroadcastAttachment(index){
+  if (document.getElementById('broadcast-btn')?.disabled) return;
+  broadcastAttachments.splice(index, 1);
+  renderBroadcastAttachments();
+}
+
+function renderBroadcastAttachments(){
+  const list = document.getElementById('broadcast-attachments');
+  if (!list) return;
+  list.innerHTML = broadcastAttachments.map((file,index) => `
+    <div class="resource-row">
+      <div class="resource-info" style="min-width:0;flex:1;"><div class="name" style="overflow-wrap:anywhere;">${escapeHtml(file.name)}</div></div>
+      <button type="button" class="resource-action" onclick="removeBroadcastAttachment(${index})" aria-label="Remover anexo ${index+1}">Remover</button>
+    </div>`).join('');
+}
+
+async function prepareBroadcastAttachments(files, onProgress){
+  const bucket = sb.storage.from(STORAGE_BUCKET);
+  const uploaded = [], links = [];
+  try {
+    for (let i = 0; i < files.length; i++){
+      const file = files[i];
+      onProgress(i+1, files.length);
+      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `comunicados/v20/${crypto.randomUUID()}_${safeFileName}`;
+      const {error: uploadError} = await bucket.upload(filePath,file);
+      if (uploadError) throw uploadError;
+      uploaded.push(filePath);
+      const {data: urlData,error: urlError} = await bucket.createSignedUrl(filePath, 60 * 60 * 24 * 20, { download: file.name });
+      if (urlError || !urlData?.signedUrl) throw urlError || Error('Link de anexo indisponível');
+      links.push({name:file.name,url:urlData.signedUrl});
+    }
+  } catch (error) {
+    // No message has been sent yet: remove only files uploaded by this attempt.
+    if (uploaded.length) try {
+      const cleanup = await bucket.remove(uploaded);
+      if (cleanup.error) console.error('Falha ao limpar anexos não enviados:',cleanup.error);
+    } catch (cleanupError) { console.error('Falha ao limpar anexos não enviados:',cleanupError); }
+    throw error;
+  }
+  return links;
+}
+
+function broadcastAttachmentHtml(links){
+  if (!links.length) return '';
+  return links.map(({name,url}) => `
+        <table role="presentation" style="border-collapse:collapse;margin:16px 0 4px;">
+          <tr>
+            <td style="background-color:${portalEmailBrand().accent};border-radius:7px;">
+              <a href="${escapeHtml(url)}" style="display:inline-block;padding:11px 20px;font-size:13.5px;color:#ffffff;text-decoration:none;font-weight:bold;">
+                Baixar anexo (${escapeHtml(name)})
+              </a>
+            </td>
+          </tr>
+        </table>`).join('')+`
+        <p style="font-size:12px;color:${portalEmailBrand().muted};margin:8px 0 0;">${links.length===1?'Este arquivo estará disponível':'Estes arquivos estarão disponíveis'} para download durante 20 dias após o envio deste comunicado.</p>`;
+}
+
 async function sendBroadcast(){
-  const subject = document.getElementById('broadcast-subject').value.trim();
-  const message = document.getElementById('broadcast-message').value.trim();
+  const subjectInput = document.getElementById('broadcast-subject');
+  const messageInput = document.getElementById('broadcast-message');
+  const subject = subjectInput.value.trim();
+  const message = messageInput.value.trim();
   const fileInput = document.getElementById('broadcast-file');
-  const file = fileInput.files[0];
+  const files = [...broadcastAttachments];
   const feedbackEl = document.getElementById('broadcast-feedback');
 
   if (!subject || !message) {
@@ -678,51 +750,28 @@ async function sendBroadcast(){
   const testRecipient = recipients.find(s => s.is_test_profile);
   if (testRecipient) testRecipient.email = TEACHER_TEST_EMAIL;
 
-  if (!await portalConfirm(`Enviar este comunicado para ${recipients.length} destinatário(s)?${testRecipient ? '\\nPerfil de teste: ' + TEACHER_TEST_EMAIL : ''}`)) return;
-
   const btn = document.getElementById('broadcast-btn');
+  if (btn.disabled) return;
   btn.disabled = true;
+  fileInput.disabled = true;
+  if (!await portalConfirm(`Enviar este comunicado para ${recipients.length} destinatário(s)?${files.length ? '\nAnexos: '+files.length : ''}${testRecipient ? '\nPerfil de teste: ' + TEACHER_TEST_EMAIL : ''}`)) {
+    btn.disabled = false;
+    fileInput.disabled = false;
+    return;
+  }
 
-  // Envia o anexo primeiro (se houver), gerando um botão de download pra colocar no e-mail
   let attachmentHtml = '';
-  if (file) {
-    btn.textContent = 'Enviando anexo...';
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const filePath = `comunicados/v20/${crypto.randomUUID()}_${safeFileName}`;
-
-    const { error: uploadError } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file);
-    if (uploadError) {
-      console.error(uploadError);
-      feedbackEl.className = 'feedback show err';
-      feedbackEl.textContent = 'Não foi possível enviar o anexo. Tente novamente.';
-      btn.disabled = false;
-      btn.textContent = 'Enviar comunicado';
-      return;
-    }
-
-    const { data: urlData } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(filePath, 60 * 60 * 24 * 20, { download: file.name });
-    const attachmentUrl = urlData ? urlData.signedUrl : null;
-    if (!attachmentUrl) {
-      feedbackEl.className = 'feedback show err';
-      feedbackEl.textContent = 'Não foi possível gerar o link do anexo. Nenhum comunicado foi enviado.';
-      btn.disabled = false;
-      btn.textContent = 'Enviar comunicado';
-      return;
-    }
-
-    if (attachmentUrl) {
-      attachmentHtml = `
-        <table role="presentation" style="border-collapse:collapse;margin:16px 0 4px;">
-          <tr>
-            <td style="background-color:#5B93C4;border-radius:7px;">
-              <a href="${attachmentUrl}" style="display:inline-block;padding:11px 20px;font-size:13.5px;color:#ffffff;text-decoration:none;font-weight:bold;">
-                Baixar anexo (${escapeHtml(file.name)})
-              </a>
-            </td>
-          </tr>
-        </table>
-        <p style="font-size:12px;color:#64748b;margin:8px 0 0;">Este arquivo estará disponível para download durante 20 dias após o envio deste comunicado.</p>`;
-    }
+  try {
+    const links = files.length ? await prepareBroadcastAttachments(files,(i,total)=>{btn.textContent=`Enviando anexo (${i}/${total})...`;}) : [];
+    attachmentHtml = broadcastAttachmentHtml(links);
+  } catch (error) {
+    console.error('Falha ao preparar anexos:',error);
+    feedbackEl.className = 'feedback show err';
+    feedbackEl.textContent = 'Não foi possível preparar todos os anexos. Nenhum comunicado foi enviado. Tente novamente.';
+    btn.disabled = false;
+    fileInput.disabled = false;
+    btn.textContent = 'Enviar comunicado';
+    return;
   }
 
   let successCount = 0;
@@ -736,6 +785,7 @@ async function sendBroadcast(){
   }
 
   btn.disabled = false;
+  fileInput.disabled = false;
   btn.textContent = 'Enviar comunicado';
 
   feedbackEl.className = 'feedback show ' + (failCount === 0 ? 'ok' : 'err');
@@ -743,10 +793,12 @@ async function sendBroadcast(){
     ? `Comunicado enviado com sucesso para ${successCount} aluno(s)!`
     : `Enviado para ${successCount} aluno(s). ${failCount} falharam — verifique o console para detalhes.`;
 
-  if (failCount === 0) {
-    document.getElementById('broadcast-subject').value = '';
-    document.getElementById('broadcast-message').value = '';
-    document.getElementById('broadcast-file').value = '';
+  if (failCount === 0 && document.getElementById('broadcast-file') === fileInput) {
+    subjectInput.value = '';
+    messageInput.value = '';
+    fileInput.value = '';
+    broadcastAttachments = [];
+    renderBroadcastAttachments();
   }
 }
 

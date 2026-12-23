@@ -12,6 +12,14 @@ const EMAILJS_TEMPLATE_ID = "template_haw3qj7";
   }
 })();
 
+// Use the published identity, never the teacher's local preview.
+function portalEmailBrand(){
+  const modern=window.PortalBrand?.state()?.active==='2027';
+  return modern
+    ? {color:'#1E3D2F',accent:'#557B64',background:'#F8F9F9',muted:'#5D6F66',logo:'icon-192-2027.png'}
+    : {color:'#16213E',accent:'#5B93C4',background:'#EAF2FA',muted:'#64748b',logo:'icon-192.png'};
+}
+
 // Envia a notificação por e-mail para o destinatário.
 // message: o texto que aparece no corpo do e-mail (variável {{message}} no template do EmailJS)
 // subject: o assunto do e-mail (variável {{subject}} no template do EmailJS)
@@ -22,12 +30,18 @@ async function sendLessonNotification(toEmail, toName, message, subject, attachm
     return { ok: false };
   }
   try {
+    const brand=portalEmailBrand();
     await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
       to_email: toEmail,
       to_name: toName || toEmail,
       message: message,
       subject: subject || 'Atualização no Portal — D.C English Classes',
-      attachment_html: attachmentHtml || ''
+      attachment_html: attachmentHtml || '',
+      brand_color: brand.color,
+      brand_accent: brand.accent,
+      brand_background: brand.background,
+      brand_muted: brand.muted,
+      brand_logo_url: 'https://dc-english-classes.vercel.app/'+brand.logo
     });
     return { ok: true };
   } catch (err) {
