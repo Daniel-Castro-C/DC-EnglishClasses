@@ -39,6 +39,6 @@ test('published identity controls manifest and Apple icon; teacher preview never
 });
 test('all live portal pages expose manifest and touch icon to the shared brand controller',()=>{
  for(const page of ['admin','index','home','aluno','perfil','assuntos','enviar-material','guias-gramatica','recursos','pergunte-ao-daniel','esqueci-senha','atualizar-senha']){
-  const html=read(page+'.html');assert.match(html,/rel="manifest" href="manifest\.json"/);assert.match(html,/rel="apple-touch-icon" href="icon-192\.png"/);assert.match(html,/js\/portal-brand\.js/);
+  const html=read(page+'.html');assert.match(html,/rel="manifest" href="manifest\.json"/);assert.match(html,/rel="apple-touch-icon" href="icon-192-2027\.png"/);assert.match(html,/href="style-2027\.css" data-portal-styles="style\.css"/);assert.match(html,/name="theme-color" content="#1E3D2F"/);assert.match(html,/<body data-portal-identity="2027"/);assert.ok(html.indexOf("js/portal-brand-bootstrap.js")<html.indexOf("cdn.jsdelivr.net/npm/@supabase"));assert.match(html,/js\/portal-brand\.js/);
  }
 });

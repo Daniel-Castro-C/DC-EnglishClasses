@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D.C English Classes — Portal do aluno</title>
-<link rel="stylesheet" href="style.css" data-portal-styles="style.css">
+<style>html{background:#F8F9F9}</style>
+<script src="js/portal-brand-colors.js"></script><script src="js/portal-brand-bootstrap.js"></script>
+<link rel="stylesheet" href="style-2027.css" data-portal-styles="style.css">
 <style>
   .home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:8px;}
   .home-card{
@@ -53,18 +55,19 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 #welcome-tour:not([hidden]){pointer-events:auto!important;touch-action:none;overscroll-behavior:none;}
 #welcome-tour-card{touch-action:manipulation;}
 </style>
+<link rel="icon" type="image/svg+xml" href="landing/favicon.svg" data-original-brand-src="logo.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#16213E">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1E3D2F">
+<link rel="apple-touch-icon" href="icon-192-2027.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="ui-quality.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
-<body>
+<link rel="stylesheet" href="ui-quality-2027.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
+<body data-portal-identity="2027">
 <script>(function(){try{if(localStorage.getItem('portal_theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}})();</script>
 
 <div id="onboarding-modal" class="onboarding-overlay">
   <div class="onboarding-box">
-    <img src="logo.png" alt="Logo" class="onboarding-logo">
+    <img src="landing/logo-principal.svg" data-original-brand-src="logo.png" alt="Logo" class="onboarding-logo">
     <h2 id="welcome-title">Welcome!</h2>
     <div id="welcome-letter"><p>Que bom ter você aqui!</p>
     <p>Este é o seu espaço de aprendizagem, onde você poderá acompanhar sua evolução, acessar os materiais das nossas aulas e explorar todos os outros recursos para desenvolver seu inglês.</p>
@@ -106,9 +109,9 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
   </section>
 </div>
 
-<div id="app-splash" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#EAF2FA;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease;">
-  <img src="logo.png" alt="Logo" style="width:84px;height:84px;border-radius:16px;margin-bottom:20px;">
-  <div style="font-family:'Baskerville Old Face','Libre Baskerville',Georgia,serif;font-size:17px;color:#16213E;letter-spacing:.2px;text-align:center;padding:0 24px;">
+<div id="app-splash" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--paper);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease;">
+  <img src="landing/logo-principal.svg" data-original-brand-src="logo.png" alt="Logo" style="width:84px;height:84px;border-radius:16px;margin-bottom:20px;">
+  <div style="font-family:'Baskerville Old Face','Libre Baskerville',Georgia,serif;font-size:17px;color:var(--ink);letter-spacing:.2px;text-align:center;padding:0 24px;">
     Learn. Try. Evolve.
   </div>
 </div>
@@ -129,7 +132,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 <div class="app-shell">
   <div class="sidebar">
     <div class="side-brand">
-      <img class="logo" src="logo.png" alt="Logo">
+      <img class="logo" src="landing/logo-reversa.svg" data-original-brand-src="logo.png" alt="Logo">
       <div>
         <span>D.C English Classes</span>
         <small data-i18n="area_aluno">Portal do aluno</small>
@@ -153,7 +156,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabaseClient.js"></script><script src="js/portal-brand-colors.js"></script><script src="js/portal-brand.js"></script><script src="js/diagnostics.js"></script>
+<script src="js/supabaseClient.js"></script><script src="js/portal-brand.js"></script><script src="js/diagnostics.js"></script>
 <script src="js/common.js"></script>
 <script src="js/home-lesson-call.js"></script>
 <script src="js/student-journey.js"></script>
