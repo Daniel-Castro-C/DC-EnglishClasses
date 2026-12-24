@@ -33,16 +33,16 @@
 .signature-featured-badge.is-locked .signature-badge-image{filter:grayscale(1);opacity:.48;}
 .signature-featured-badge progress{width:80%;height:5px;accent-color:var(--sage);}
 
-/* Compact category columns; no dividing rules. */
-.signature-badge-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start;}
-.signature-badge-column{min-width:0;text-align:center;}
+/* Compact category cards with a single outline per category. */
+.signature-badge-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch;}
+.signature-badge-column{min-width:0;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px 7px;box-sizing:border-box;display:flex;flex-direction:column;}
+.signature-badge-column .signature-badge-preview{flex:1;align-content:start;}
 .signature-badge-column h3{font-size:13px;line-height:1.35;min-height:2.7em;margin:0;display:grid;place-items:center;font-weight:650;}
 .signature-category-count{font-size:11px;color:var(--text-soft);}
 .signature-badge-column .signature-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0;}
 .signature-badge-column .signature-badge{border:0;padding:4px 0;gap:4px;}
-.signature-badge-preview .signature-badge.is-earned small{display:none;}
-.signature-badge-preview .signature-badge.is-locked small,.signature-badge-preview .signature-badge-state{display:block;}
-.signature-badge-preview .signature-badge.is-locked small{font-size:11px;line-height:1.35;}
+.signature-badge-preview .signature-badge small,.signature-badge-preview .signature-badge-state{display:block;}
+.signature-badge-preview .signature-badge small{font-size:11px;line-height:1.35;}
 .signature-badge-preview .signature-badge strong{font-size:11px;}
 .signature-badge-column .signature-badge-category{border:0;padding:0;}
 .signature-badge-column .signature-badge-category>summary{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:32px;padding:0;gap:0;text-align:center;list-style:none;}
