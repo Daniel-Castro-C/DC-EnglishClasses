@@ -909,7 +909,7 @@ function renderPerfilTab(){
         <p class="small-note">Os comunicados selecionados para este perfil chegam a ${escapeHtml(TEACHER_TEST_EMAIL)}. Outros testes não disparam e-mails.</p>
       </div>
       <div class="box"><h3>Mural de conquistas — teste</h3>
-        ${buildAchievementsSection(crmAchievementCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
+        ${window.PortalAchievements?.modern()?PortalAchievements.render(PortalAchievements.simulation(crmAchievementCount(),{completed_grammar_guides:3,submitted_texts:1,completed_membership_years:1}),'pt',{title:false}):buildAchievementsSection(crmAchievementCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
       </div>
       <div class="box"><h3>Status de estudo — teste</h3><div id="grammar-status-box">Carregando...</div></div>
     `;
@@ -1907,9 +1907,47 @@ function renderMaterialExternalLink(raw){
   return '<div class="resource-row"><div class="resource-icon ic-pdf">Link</div><div class="resource-info" style="min-width:0"><div class="name">Link enviado pelo aluno</div><div class="desc" style="overflow-wrap:anywhere">'+escapeHtml(String(raw))+'</div></div>'+(url?'<a class="resource-action" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Abrir link</a>':'<span class="small-note">Endereço inválido. Solicite o link completo ao aluno.</span>')+'</div>';
 }
 
+
+async function mountAdminSignatureAchievements(student){
+ const holder=document.getElementById('admin-signature-achievements');
+ if(!holder||!student)return;
+ const test=!!student.is_test_profile;
+ const data=await PortalAchievements.load(sb,student.id,{test,classes:crmAchievementCount()});
+ if(!holder.isConnected||currentStudent?.id!==student.id)return;
+ holder.innerHTML=PortalAchievements.render(data,'pt',{title:false});
+ if(test){holder.insertAdjacentHTML('beforeend','<p class="small-note">Perfil de teste: conquistas ilustrativas, sem gravações.</p>');return;}
+ const awarded=new Set(data.awards.map(a=>a.badge_id));
+ const options=PortalAchievements.catalog.filter(b=>b.metric==='teacher_award'&&!awarded.has(b.id));
+ const controls=document.createElement('div');controls.className='signature-achievement-admin';
+ controls.innerHTML=`<h4>Conceder conquista especial</h4><p class="small-note">Concessão manual, após avaliar o critério. O aluno recebe a conquista na Home.</p>
+ <form id="special-badge-form"><label for="special-badge-id">Conquista</label><select id="special-badge-id" required><option value="">Selecione</option>${options.map(b=>'<option value="'+escapeAttr(b.id)+'">'+escapeHtml(b.name+' — '+b.pt)+'</option>').join('')}</select><button type="submit" class="btn-dark-sm" ${options.length?'':'disabled'}>Conceder conquista</button></form>
+ <h4>Registrar exercício interativo concluído</h4><p class="small-note">Registre uma referência única de um exercício efetivamente concluído. A contagem das duas conquistas é automática; não conte downloads nem tentativas incompletas.</p>
+ <form id="verified-exercise-form"><label for="verified-exercise-key">Identificador único</label><input id="verified-exercise-key" maxlength="200" required placeholder="Ex.: unidade-1-exercicio-3"><label for="verified-exercise-title">Título</label><input id="verified-exercise-title" maxlength="200" required><button type="submit" class="btn-dark-sm">Registrar conclusão</button></form>
+ <p role="status" id="signature-admin-feedback"></p>`;
+ holder.append(controls);
+ const feedback=controls.querySelector('#signature-admin-feedback');
+ const active=()=>holder.isConnected&&currentStudent?.id===student.id&&!student.is_test_profile;
+ const bind=(id,action,confirmText)=>{
+  const form=controls.querySelector(id);
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();if(!active())return;
+   const button=form.querySelector('button');button.disabled=true;
+   try{
+    if(!await portalConfirm(confirmText)||!active())return;
+    await action();
+    if(active()){await mountAdminSignatureAchievements(student);const f=document.getElementById('signature-admin-feedback');if(f)f.textContent='Registro salvo.';}
+   }catch(error){if(active())feedback.textContent='Não foi possível salvar. Verifique se o registro já existe e tente novamente.';console.warn(error);}
+   finally{button.disabled=false;}
+  });
+ };
+ bind('#special-badge-form',()=>PortalAchievements.grant(sb,student.id,controls.querySelector('#special-badge-id').value),'Conceder esta conquista especial ao aluno?');
+ bind('#verified-exercise-form',()=>PortalAchievements.verifyExercise(sb,student.id,controls.querySelector('#verified-exercise-key').value,controls.querySelector('#verified-exercise-title').value),'Confirmar que o aluno concluiu este exercício interativo?');
+}
+
 function crmStudyTab(){
  const s=currentStudent;
- document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (buildAchievementsSection(crmAchievementCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
+ document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (window.PortalAchievements?.modern()?'<div id="admin-signature-achievements" aria-live="polite">Carregando conquistas...</div>':buildAchievementsSection(crmAchievementCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
+ if(window.PortalAchievements?.modern())void mountAdminSignatureAchievements(s);
  renderGrammarStatusBox(s.id);
 }
 async function crmStudentInboxTab(tab){

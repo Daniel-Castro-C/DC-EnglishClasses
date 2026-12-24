@@ -61,7 +61,8 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 <link rel="apple-touch-icon" href="icon-192-2027.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="ui-quality-2027.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script></head>
+<link rel="stylesheet" href="ui-quality-2027.css" data-portal-styles="ui-quality.css"><link rel="stylesheet" href="portal-modal.css"><script src="js/portal-modal.js"></script><link rel="stylesheet" href="achievements-2027.css">
+</head>
 <body data-portal-identity="2027">
 <script>(function(){try{if(localStorage.getItem('portal_theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}})();</script>
 
@@ -158,6 +159,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabaseClient.js"></script><script src="js/portal-brand.js"></script><script src="js/diagnostics.js"></script>
 <script src="js/common.js"></script>
+<script src="js/achievements-2027.js"></script>
 <script src="js/home-lesson-call.js"></script>
 <script src="js/student-journey.js"></script>
 <script>
@@ -208,6 +210,7 @@ async function renderRecentDashboardMaterials(studentId){
 // Ao existir onboarding, a celebração espera a pessoa fechar as boas-vindas.
 let pendingBadgeCelebration = null;
 let pendingBadgeStudentId = null;
+let signatureAchievementData=null;
 let badgeCelebrationStudentId = null;
 let activeBadgeCelebration = null;
 let badgeCelebrationIsPreview = false;
@@ -217,7 +220,7 @@ function openBadgeCelebration(badge, studentId, previewOnly = false){
   const modal = document.getElementById('badge-celebration-modal');
   if (!badge || !modal || !modal.hidden) return;
   // Preview do professor não é uma conquista real, nem grava um marco.
-  if (!previewOnly && (!studentId || getBadgeToCelebrate(studentId, badge.threshold)?.threshold !== badge.threshold)) return;
+  if (!previewOnly && (!studentId || (badge.catalogId ? PortalAchievements.pending(signatureAchievementData,studentId)?.catalogId!==badge.catalogId : getBadgeToCelebrate(studentId, badge.threshold)?.threshold !== badge.threshold))) return;
 
   activeBadgeCelebration = badge;
   badgeCelebrationIsPreview = previewOnly;
@@ -225,10 +228,11 @@ function openBadgeCelebration(badge, studentId, previewOnly = false){
   badgePreviousFocus = document.activeElement;
 
   const image = document.getElementById('badge-celebration-image');
+  image.hidden=false;image.onerror=()=>{image.hidden=true;};
   image.src = badge.file;
-  image.alt = t('badge_celebration_milestone', { n: badge.threshold });
+  image.alt = badge.catalogId?badge.name:t('badge_celebration_milestone', { n: badge.threshold });
   document.getElementById('badge-celebration-kicker').textContent = t('badge_celebration_kicker');
-  document.getElementById('badge-celebration-milestone').textContent = t('badge_celebration_milestone', { n: badge.threshold });
+  document.getElementById('badge-celebration-milestone').textContent = badge.catalogId?badge.name:t('badge_celebration_milestone', { n: badge.threshold });
   document.getElementById('badge-celebration-title').textContent = t('badge_celebration_title');
   document.getElementById('badge-celebration-message').textContent = t('badge_celebration_message');
   document.getElementById('badge-celebration-done').textContent = t('badge_celebration_button');
@@ -266,7 +270,8 @@ function dismissBadgeCelebration(){
   if (!modal || modal.hidden) return;
   // A conquista é reconhecida apenas após o aluno dispensar a celebração.
   if (activeBadgeCelebration && !badgeCelebrationIsPreview) {
-    recordBadgeCelebration(badgeCelebrationStudentId, activeBadgeCelebration.threshold);
+    if(activeBadgeCelebration.catalogId)PortalAchievements.acknowledge(signatureAchievementData,badgeCelebrationStudentId);
+    else recordBadgeCelebration(badgeCelebrationStudentId, activeBadgeCelebration.threshold);
   }
   modal.hidden = true;
   document.body.classList.remove('badge-celebration-open');
@@ -290,7 +295,8 @@ function maybeCelebrateBadge(){
 // mesmo que o perfil de teste ainda não tenha dez aulas cadastradas.
 function previewBadgeCelebration(){
   if (!window.__dcTeacherTestMode) return;
-  openBadgeCelebration(BADGE_MILESTONES[1], null, true);
+  if(PortalAchievements.modern()){const b=PortalAchievements.byId('learning-journey-030');openBadgeCelebration({...b,catalogId:b.id},null,true);}
+  else openBadgeCelebration(BADGE_MILESTONES[1], null, true);
 }
 
 (async function init(){
@@ -330,8 +336,10 @@ function previewBadgeCelebration(){
   let awardCount=completedCount;
   if(!isTestStudentProfile(profile)){try{const progress=await sb.rpc('portal_history_progress',{p_student:profile.id});if(!progress.error&&progress.data){completedCount=Number(progress.data.completed)||0;awardCount=Math.max(completedCount,Number(progress.data.award_floor)||0);completedError=null;}}catch(_){} }
   pendingBadgeStudentId = profile.id;
-  pendingBadgeCelebration = completedError ? null : getBadgeToCelebrate(profile.id, awardCount);
-  const achievementsHtml = buildAchievementsSection(awardCount);
+  const showSignatureAchievements=PortalAchievements.modern();
+  if(showSignatureAchievements)signatureAchievementData=await PortalAchievements.load(sb,profile.id,{test:isTestStudentProfile(profile),visitor:!!window.__dcGuestDemo,classes:awardCount});
+  pendingBadgeCelebration = showSignatureAchievements?PortalAchievements.pending(signatureAchievementData,profile.id):(completedError ? null : getBadgeToCelebrate(profile.id, awardCount));
+  const achievementsHtml = showSignatureAchievements?PortalAchievements.render(signatureAchievementData,getLang()):buildAchievementsSection(awardCount);
   const isEnglish = getLang() === 'en';
   let lessonDays = await homeNextLessonDays(profile);
   const lessonCallHtml = renderHomeLessonCall({url:profile.permanent_lesson_link,demo:isTestStudentProfile(profile),days:lessonDays,lang:getLang()});
@@ -423,6 +431,7 @@ function previewBadgeCelebration(){
   const refreshJourney=async()=>{
     const holder=document.getElementById('student-journey');
     const stats=await StudentJourney.load(sb,profile.id,completedError?null:completedCount,grammarUnlocked,BADGE_MILESTONES,awardCount);
+    if(showSignatureAchievements)stats.badges=signatureAchievementData?.unavailable?null:(signatureAchievementData?.awards?.length||0);
     if(holder?.isConnected)holder.innerHTML=StudentJourney.render(stats,getLang());
   };
   refreshJourney();
