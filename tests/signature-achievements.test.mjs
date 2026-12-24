@@ -65,7 +65,9 @@ test('five compact categories expose the entire collection, progress and localiz
  const {A}=setup();const data=A.simulation(10);
  const html=A.render(data,'pt');assert.equal((html.match(/data-badge-id=/g)||[]).length,29);
  assert.equal((html.match(/<details class="signature-badge-category"/g)||[]).length,5);
- assert.match(html,/2 \/ 29 conquistas obtidas/);assert.match(html,/Próximo marco de aulas/);
+ assert.match(html,/2 \/ 29 conquistas obtidas/);assert.equal((html.match(/class="signature-badge-column"/g)||[]).length,5);
+ for(const preview of html.matchAll(/class="signature-badge-grid signature-badge-preview">([\s\S]*?)<details class="signature-badge-category"/g))assert.equal((preview[1].match(/data-badge-id=/g)||[]).length,2);
+ assert.match(html,/Expandir ou recolher/);assert.doesNotMatch(html,/signature-featured-row/);
  assert.match(A.render(data,'en'),/2 \/ 29 achievements earned/);assert.match(html,/signature-badge-missing/);
  assert.match(read('js/recursos.js'),/revision_of:revisionOf/);
  assert.match(read('js/admin.js'),/PortalAchievements\.grant/);
