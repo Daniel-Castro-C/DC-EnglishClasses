@@ -1915,7 +1915,7 @@ async function mountAdminSignatureAchievements(student){
  const data=await PortalAchievements.load(sb,student.id,{test,classes:crmAchievementCount()});
  if(!holder.isConnected||currentStudent?.id!==student.id)return;
  holder.innerHTML=PortalAchievements.render(data,'pt',{title:false});
- if(test){holder.insertAdjacentHTML('beforeend','<p class="small-note">Perfil de teste: conquistas ilustrativas, sem gravações.</p>');return;}
+ if(test)holder.insertAdjacentHTML('beforeend','<p class="small-note">Perfil de teste: as concessões e conclusões são simuladas nesta aba, sem gravação no banco.</p>');
  const awarded=new Set(data.awards.map(a=>a.badge_id));
  const options=PortalAchievements.catalog.filter(b=>b.metric==='teacher_award'&&!awarded.has(b.id));
  const controls=document.createElement('div');controls.className='signature-achievement-admin';
@@ -1926,7 +1926,7 @@ async function mountAdminSignatureAchievements(student){
  <p role="status" id="signature-admin-feedback"></p>`;
  holder.append(controls);
  const feedback=controls.querySelector('#signature-admin-feedback');
- const active=()=>holder.isConnected&&currentStudent?.id===student.id&&!student.is_test_profile;
+ const active=()=>holder.isConnected&&currentStudent?.id===student.id&&!!currentStudent.is_test_profile===test;
  const bind=(id,action,confirmText)=>{
   const form=controls.querySelector(id);
   form.addEventListener('submit',async e=>{
@@ -1935,13 +1935,13 @@ async function mountAdminSignatureAchievements(student){
    try{
     if(!await portalConfirm(confirmText)||!active())return;
     await action();
-    if(active()){await mountAdminSignatureAchievements(student);const f=document.getElementById('signature-admin-feedback');if(f)f.textContent='Registro salvo.';}
+    if(active()){await mountAdminSignatureAchievements(student);const f=document.getElementById('signature-admin-feedback');if(f)f.textContent=test?'Simulação concluída. Nenhum dado real alterado.':'Registro salvo.';}
    }catch(error){if(active())feedback.textContent='Não foi possível salvar. Verifique se o registro já existe e tente novamente.';console.warn(error);}
    finally{button.disabled=false;}
   });
  };
- bind('#special-badge-form',()=>PortalAchievements.grant(sb,student.id,controls.querySelector('#special-badge-id').value),'Conceder esta conquista especial ao aluno?');
- bind('#verified-exercise-form',()=>PortalAchievements.verifyExercise(sb,student.id,controls.querySelector('#verified-exercise-key').value,controls.querySelector('#verified-exercise-title').value),'Confirmar que o aluno concluiu este exercício interativo?');
+ bind('#special-badge-form',()=>PortalAchievements.grant(sb,student.id,controls.querySelector('#special-badge-id').value,{test}),'Conceder esta conquista especial ao aluno?');
+ bind('#verified-exercise-form',()=>PortalAchievements.verifyExercise(sb,student.id,controls.querySelector('#verified-exercise-key').value,controls.querySelector('#verified-exercise-title').value,{test}),'Confirmar que o aluno concluiu este exercício interativo?');
 }
 
 function crmStudyTab(){

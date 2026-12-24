@@ -1,0 +1,11 @@
+# Signature 2027 — conquistas
+- Catálogo: 29 emblemas, 23 por critério automático e 6 especiais concedidos pelo professor.
+- Arquivos oficiais: `badges/signature-2027/<id>.png`, 1024×1024. O teste de ativos bloqueia o merge enquanto faltar alguma imagem. Os PNGs antigos permanecem para a identidade 2026.
+- `portal_sync_achievements` calcula a partir dos registros confirmados na abertura da Home e do mural administrativo; as conquistas ficam em um ledger permanente e único por aluno/ID.
+- Aulas: `portal_history_progress` (preserva histórico consolidado e marcos). Guias: materiais marcados estudados (uma unidade/ID, independentemente do idioma). Textos: envios. Revisão: texto alterado vinculado ao próprio texto corrigido; validado no banco.
+- Exercícios: não havia integração de conclusão de exercícios interativos. O professor pode registrar a conclusão verificada por identificador único; a concessão por 10/50 é automática. Não contam downloads, PDFs abertos nem respostas de vocabulário. A integração de um futuro módulo de exercícios pode alimentar a mesma tabela com autorização apropriada.
+- Consistência: maior sequência comprovada de datas com presença registrada; ausência ou evento passado planejado não resolvido interrompe a sequência. Datas canceladas, feriados e remarcações não contam. O checkpoint anual não contém a cronologia anterior, então não inferimos sequências através dele. Datas de mesma aula são deduplicadas.
+- Tempo como aluno: anos completos desde a data de ingresso definida no cadastro; nunca a data de criação da conta.
+- Concessões especiais: em Alunos > Estudos e conquistas, somente professor; sem duplicatas. Modo teste simula concessões e exercícios na sessão da aba e não escreve no banco. Visitante só vê exemplos.
+- Celebração: uma conquista por lote de novos emblemas na Home; a confirmação marca o lote como visto naquele navegador. O legado de celebrações de aula é respeitado.
+- Migração aplicada: Supabase 20261224005648_signature_2027_achievements. SQL versionado em `supabase-signature-2027-achievements.sql`.

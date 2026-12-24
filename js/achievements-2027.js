@@ -358,7 +358,13 @@ function simulation(classes=0,extra={}){
  return {metrics,awards:catalog.filter(b=>b.threshold!==null&&metrics[b.metric]!=null&&Number(metrics[b.metric])>=b.threshold).map(b=>({badge_id:b.id,awarded_at:'2026-01-01T00:00:00Z',source:'automatic'})),simulated:true};
 }
 async function load(db,studentId,{test=false,visitor=false,classes=0}={}){
- if(test||visitor)return simulation(classes,test?{completed_grammar_guides:3,completed_interactive_exercises:0,submitted_texts:1,revised_texts_after_feedback:0,consecutive_attended_classes:0,completed_membership_years:1}:{});
+ if(visitor)return simulation(classes);
+ if(test){
+  const saved=testState(studentId);
+  const data=simulation(classes,{completed_grammar_guides:3,completed_interactive_exercises:Object.keys(saved.exercises).length,submitted_texts:1,revised_texts_after_feedback:0,consecutive_attended_classes:0,completed_membership_years:1});
+  data.awards.push(...saved.specials.filter(id=>byId.get(id)?.metric==='teacher_award').map(id=>({badge_id:id,awarded_at:'2026-01-02T00:00:00Z',source:'teacher'})));
+  return data;
+ }
  try{
   const {data,error}=await db.rpc('portal_sync_achievements',{p_student:studentId});
   if(error||!Array.isArray(data?.awards))throw error||Error('Invalid achievement result');
@@ -372,20 +378,27 @@ async function load(db,studentId,{test=false,visitor=false,classes=0}={}){
   }catch(_){return {metrics:{},awards:[],unavailable:true};}
  }
 }
-function modern(){return typeof document==='undefined'||document.body?.dataset.portalIdentity!=='2026';}
+function testState(id){
+ try{const x=JSON.parse(sessionStorage.getItem('dc_signature_badges_test_v1_'+id)||'{}');return {specials:Array.isArray(x.specials)?x.specials:[],exercises:x.exercises&&typeof x.exercises==='object'?x.exercises:{}};}catch(_){return {specials:[],exercises:{}};}
+}
+function saveTestState(id,state){sessionStorage.setItem('dc_signature_badges_test_v1_'+id,JSON.stringify(state));}
+function modern(){return typeof document==='undefined'||document.body?.dataset?.portalIdentity!=='2026';}
 function render(data,lang='pt',{title=true}={}){
  const en=lang==='en',awards=new Set((data?.awards||[]).map(x=>x.badge_id));
  const groups=[...new Set(catalog.map(b=>b.category))];
  const img=b=>'<div class="signature-badge-image"><img class="signature-badge-art" loading="lazy" width="144" height="144" src="'+esc(b.file)+'" alt="'+esc(b.name)+'" onerror="this.hidden=true;this.parentElement.classList.add(\'signature-badge-missing\')"><span class="signature-badge-fallback" aria-hidden="true">'+(b.threshold??'✦')+'</span></div>';
  const group=category=>{
   const items=catalog.filter(b=>b.category===category),n=items.filter(b=>awards.has(b.id)).length;
-  return '<details class="signature-badge-category" '+(n||category==='Learning Journey'?'open':'')+'><summary><span>'+esc(en?category:items[0].categoryPt)+'</span><span>'+n+' / '+items.length+'</span></summary><div class="signature-badge-grid">'+items.map(b=>{
+  return '<details class="signature-badge-category"><summary><span>'+esc(en?category:items[0].categoryPt)+'</span><span>'+n+' / '+items.length+'</span></summary><div class="signature-badge-grid">'+items.map(b=>{
    const earned=awards.has(b.id),value=data?.metrics?.[b.metric],progress=!earned&&b.threshold&&value!=null?Math.min(100,Math.max(0,Math.floor(Number(value)*100/b.threshold))):null;
    const desc=en?b.en:b.pt;
    return '<div class="signature-badge '+(earned?'is-earned':'is-locked')+'" data-badge-id="'+esc(b.id)+'">'+img(b)+'<strong>'+esc(b.name)+'</strong><small>'+esc(desc)+'</small><span class="signature-badge-state">'+(earned?(en?'Earned':'Conquistada'):b.threshold===null?(en?'Teacher recognition':'Reconhecimento do professor'):(en?'Locked':'Bloqueada'))+'</span>'+(progress===null?'':'<progress max="100" value="'+progress+'" aria-label="'+esc(desc)+'"></progress><small>'+Math.min(Number(value),b.threshold)+' / '+b.threshold+'</small>')+'</div>';
   }).join('')+'</div></details>';
  };
- return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+groups.map(group).join('')+'</section>';
+ const recent=(data?.awards||[]).filter(a=>byId.has(a.badge_id)).slice().sort((a,b)=>String(a.awarded_at).localeCompare(String(b.awarded_at))||catalog.indexOf(byId.get(a.badge_id))-catalog.indexOf(byId.get(b.badge_id))).slice(-3).reverse().map(a=>byId.get(a.badge_id));
+ const next=catalog.find(b=>b.metric==='completed_classes'&&!awards.has(b.id));
+ const featured=[...recent,...(next?[next]:[])].map(b=>'<div class="signature-featured-badge '+(awards.has(b.id)?'is-earned':'is-locked')+'">'+img(b)+'<strong>'+esc(b.name)+'</strong>'+(awards.has(b.id)?'<small>'+(en?'Earned':'Conquistada')+'</small>':'<small>'+(en?'Next class milestone':'Próximo marco de aulas')+'</small>'+(data?.metrics?.completed_classes==null?'':'<progress max="'+b.threshold+'" value="'+Math.min(b.threshold,Math.max(0,Number(data.metrics.completed_classes)))+'"></progress>'))+'</div>').join('');
+ return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+('<div class="signature-featured-row">'+featured+'</div>')+groups.map(group).join('')+'</section>';
 }
 const key=id=>'dc_signature_badges_seen_v1_'+id;
 function seen(studentId){
@@ -407,14 +420,16 @@ function acknowledge(data,studentId){
  const stored=seen(studentId);for(const a of data?.awards||[])if(byId.has(a.badge_id))stored.add(a.badge_id);
  try{localStorage.setItem(key(studentId),JSON.stringify([...stored]));}catch(_){}
 }
-async function grant(db,id,badgeId){
+async function grant(db,id,badgeId,{test=false}={}){
  if(byId.get(badgeId)?.metric!=='teacher_award')throw Error('Only special badges can be granted');
+ if(test){const saved=testState(id);if(!saved.specials.includes(badgeId))saved.specials.push(badgeId);saveTestState(id,saved);return;}
  const {error}=await db.from('student_badge_awards').insert({student_id:id,badge_id:badgeId,source:'teacher'});
  if(error)throw error;
 }
-async function verifyExercise(db,id,exerciseKey,title){
+async function verifyExercise(db,id,exerciseKey,title,{test=false}={}){
  exerciseKey=String(exerciseKey||'').trim();title=String(title||'').trim();
  if(!exerciseKey||!title||exerciseKey.length>200||title.length>200)throw Error('Invalid exercise reference');
+ if(test){const saved=testState(id);if(Object.hasOwn(saved.exercises,exerciseKey))throw Error('Duplicate exercise');saved.exercises={...saved.exercises,[exerciseKey]:title};saveTestState(id,saved);return;}
  const {error}=await db.from('student_exercise_completions').insert({student_id:id,exercise_key:exerciseKey,title});
  if(error)throw error;
 }

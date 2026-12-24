@@ -25,3 +25,10 @@
 #texto-revision-context:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;}
 #badge-celebration-image[hidden]{display:none!important;}
 @media(max-width:440px){.signature-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.signature-badge{padding:8px 5px}.signature-badge-image{width:min(90px,100%);}}
+
+.signature-featured-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin:12px 0 18px;}
+.signature-featured-badge{display:flex;flex-direction:column;align-items:center;text-align:center;width:min(112px,46%);gap:4px;}
+.signature-featured-badge strong{font-size:12px;line-height:1.25;}
+.signature-featured-badge small{font-size:10px;color:var(--text-soft);}
+.signature-featured-badge.is-locked .signature-badge-image{filter:grayscale(1);opacity:.48;}
+.signature-featured-badge progress{width:80%;height:5px;accent-color:var(--sage);}

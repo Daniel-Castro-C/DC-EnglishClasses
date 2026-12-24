@@ -180,6 +180,7 @@ function countWords(str){
 }
 
 async function showTexto(){
+  revisionOf=null;
   if (activeSection !== 'texto') { activeSection = 'texto'; renderNav(); }
 
   document.getElementById('main-content').innerHTML = `
@@ -275,6 +276,10 @@ async function submitText(){
   if (content.length < TEXT_MIN) { showTextoFeedback(t('texto_too_short', { min: TEXT_MIN }), false); return; }
   if (content.length > TEXT_MAX) { showTextoFeedback(t('texto_too_long', { max: TEXT_MAX }), false); return; }
 
+  if(revisionOf){
+    const parent=mySubmissions.find(s=>s.id===revisionOf);
+    if(!parent||(parent.content||'').trim().replace(/\s+/g,' ')===content.replace(/\s+/g,' ')){showTextoFeedback(getLang()==='en'?'Revise the corrected text before sending.':'Faça alterações no texto corrigido antes de enviar.',false);return;}
+  }
   const btn = document.getElementById('texto-send-btn');
   btn.disabled = true;
   btn.textContent = t('sending');
@@ -374,7 +379,7 @@ async function refreshSubmissions(){
 }
 
 function updateRevisionContext(){
- const context=document.getElementById('texto-revision-context');if(!context)return;
+ const context=document.getElementById('texto-revision-context');if(!context?.replaceChildren)return;
  context.hidden=!revisionOf;context.replaceChildren();
  if(!revisionOf)return;
  const label=document.createElement('span');label.textContent=getLang()==='en'?'Revising a corrected text. Make changes before sending.':'Revisando um texto corrigido. Faça as alterações antes de enviar.';
