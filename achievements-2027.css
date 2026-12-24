@@ -40,14 +40,18 @@
 .signature-category-count{font-size:11px;color:var(--text-soft);}
 .signature-badge-column .signature-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0;}
 .signature-badge-column .signature-badge{border:0;padding:4px 0;gap:4px;}
-.signature-badge-preview .signature-badge small,.signature-badge-preview .signature-badge-state{display:none;}
+.signature-badge-preview .signature-badge.is-earned small{display:none;}
+.signature-badge-preview .signature-badge.is-locked small,.signature-badge-preview .signature-badge-state{display:block;}
+.signature-badge-preview .signature-badge.is-locked small{font-size:11px;line-height:1.35;}
 .signature-badge-preview .signature-badge strong{font-size:11px;}
 .signature-badge-column .signature-badge-category{border:0;padding:0;}
-.signature-badge-column .signature-badge-category>summary{display:grid;place-items:center;min-height:32px;padding:0;gap:0;}
+.signature-badge-column .signature-badge-category>summary{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:32px;padding:0;gap:0;text-align:center;list-style:none;}
 .signature-badge-column .signature-badge-category>summary::-webkit-details-marker{display:none;}
 .signature-badge-column .signature-badge-category>summary span{display:none;}
-.signature-badge-column .signature-badge-category>summary:before{font-size:22px;line-height:1;}
+.signature-badge-column .signature-badge-category>summary:before{font-size:22px;line-height:1;display:block;flex:0 0 auto;margin:0;}
 .signature-badge-column .signature-badge-category>summary:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:6px;}
 @media(max-width:900px){.signature-badge-columns{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:600px){.signature-badge-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
 @media(max-width:340px){.signature-badge-columns{grid-template-columns:1fr;}}
+
+.signature-badge-column .signature-badge-category>summary::marker{content:'';}
