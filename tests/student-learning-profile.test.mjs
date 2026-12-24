@@ -21,7 +21,7 @@ const setup=({testMode=true,guest=false,en=false}={})=>{
 test('teacher simulation renders the full student profile, with academic data and all controls',async()=>{
  const x=setup({en:true});await x.run('loadExtendedProfile()');x.run('render()');
  assert.match(x.root.innerHTML,/Current level/);assert.match(x.root.innerHTML,/B1 · Intermediate/);
- assert.match(x.root.innerHTML,/My Learning Profile/);
+ assert.match(x.root.innerHTML,/My Learning Profile/);assert.doesNotMatch(x.root.innerHTML,/Class format|Modalidade/);
  for(const id of ['avatar-file','full-name-input','learning-main_goal','learning-interests','learning-priorities','new-pass-1','new-pass-2'])assert.match(x.root.innerHTML,new RegExp('id="'+id+'"'));
  x.node('full-name-input').value='Test name';await x.run('saveName()');
  x.node('learning-main_goal').value='Test goal';await x.run('saveLearningProfile()');

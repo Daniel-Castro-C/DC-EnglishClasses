@@ -1,13 +1,13 @@
 let myProfile = null;
 let academicProfile={},learningProfile={},learningAvailable=true;
 const profileCopy=()=>getLang()==='en'?{
- since:'Student since',level:'Current level',format:'Class format',unset:'Not yet defined',learning:'My Learning Profile',intro:'Share your goals and interests with your teacher.',goal:'Main goal',interests:'Areas of interest',priorities:'Learning priorities',save:'Save learning profile',saved:'Learning profile saved.',error:'Could not save your learning profile. Try again.',unavailable:'Learning profile temporarily unavailable.',individual:'Individual',pair:'Pair',group:'Group',mixed:'Mixed',testSaved:'Simulation only — your real account was not changed.',classPreview:'Class link preview',visitor:'Editing is unavailable in visitor mode.'
+ since:'Student since',level:'Current level',unset:'Not yet defined',learning:'My Learning Profile',intro:'Share your goals and interests with your teacher.',goal:'Main goal',interests:'Areas of interest',priorities:'Learning priorities',save:'Save learning profile',saved:'Learning profile saved.',error:'Could not save your learning profile. Try again.',unavailable:'Learning profile temporarily unavailable.',testSaved:'Simulation only — your real account was not changed.',classPreview:'Class link preview',visitor:'Editing is unavailable in visitor mode.'
 }:{
- since:'Aluno desde',level:'Nível atual',format:'Modalidade de aula',unset:'Ainda não definido',learning:'Meu perfil de aprendizagem',intro:'Compartilhe seus objetivos e interesses com o professor.',goal:'Objetivo principal',interests:'Áreas de interesse',priorities:'Prioridades de aprendizagem',save:'Salvar perfil de aprendizagem',saved:'Perfil de aprendizagem salvo.',error:'Não foi possível salvar seu perfil de aprendizagem. Tente novamente.',unavailable:'Perfil de aprendizagem temporariamente indisponível.',individual:'Individual',pair:'Dupla',group:'Turma',mixed:'Mista',testSaved:'Somente simulação — sua conta real não foi alterada.',classPreview:'Simulação do link da aula',visitor:'Edição indisponível no modo visitante.'
+ since:'Aluno desde',level:'Nível atual',unset:'Ainda não definido',learning:'Meu perfil de aprendizagem',intro:'Compartilhe seus objetivos e interesses com o professor.',goal:'Objetivo principal',interests:'Áreas de interesse',priorities:'Prioridades de aprendizagem',save:'Salvar perfil de aprendizagem',saved:'Perfil de aprendizagem salvo.',error:'Não foi possível salvar seu perfil de aprendizagem. Tente novamente.',unavailable:'Perfil de aprendizagem temporariamente indisponível.',testSaved:'Somente simulação — sua conta real não foi alterada.',classPreview:'Simulação do link da aula',visitor:'Edição indisponível no modo visitante.'
 };
 function profileFixture(){
  const en=getLang()==='en';
- return {academic:{student_since:'2025-03-01',proficiency_level:'B1',class_format:'individual'},
+ return {academic:{student_since:'2025-03-01',proficiency_level:'B1'},
  learning:{main_goal:en?'Communicate confidently at work.':'Comunicar-me com confiança no trabalho.',interests:en?'Architecture, travel, technology':'Arquitetura, viagens, tecnologia',priorities:en?'Spontaneous conversation and listening comprehension':'Conversação espontânea e compreensão oral'}};
 }
 function testProfileState(){
@@ -50,7 +50,7 @@ function profileHero(){
  return `<div class="student-profile-hero profile-identity-card">
  <div class="profile-identity-top">${avatar?`<img src="${escapeHtml(avatar)}" alt="" class="student-profile-initial student-profile-hero-photo">`:`<span class="student-profile-initial" aria-hidden="true">${escapeHtml((myProfile.full_name||myProfile.email||'A').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase())}</span>`}
  <div><h2 id="profile-hero-name">${escapeHtml(myProfile.full_name||myProfile.email||'')}</h2><p>${copy.since} · ${escapeHtml(formatStudentSince(academicProfile.student_since,copy))}</p></div></div>
- <div class="profile-academic-grid"><div><span>${copy.level}</span><strong>${academicProfile.proficiency_level?escapeHtml(academicProfile.proficiency_level+' · '+levelName(academicProfile.proficiency_level)):copy.unset}</strong></div><div><span>${copy.format}</span><strong>${copy[academicProfile.class_format]||copy.unset}</strong></div></div>
+ <div class="profile-academic-grid"><div><span>${copy.level}</span><strong>${academicProfile.proficiency_level?escapeHtml(academicProfile.proficiency_level+' · '+levelName(academicProfile.proficiency_level)):copy.unset}</strong></div></div>
  </div>`;
 }
 function refreshProfileHero(){
