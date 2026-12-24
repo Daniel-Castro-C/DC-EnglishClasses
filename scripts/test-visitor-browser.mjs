@@ -97,6 +97,16 @@ try{
   assert.equal(await page.locator('.nav-new-badge').count(),0);
   assert.deepEqual(privateRequests,[],'private endpoint requested');
   assert.deepEqual(errors,[],'browser JS errors');
+  await page.goto(base+'/visit/perfil.html',{referer:base+'/visit/home.html'});
+  await visible('.profile-identity-card');
+  assert.match(await page.locator('.profile-academic-grid').innerText(),/B1/);
+  await visible('.profile-learning-panel');
+  await visible('#full-name-input');await visible('#new-pass-1');
+  await page.locator('#learning-main_goal').fill('Visitor attempt');
+  await page.locator('.profile-learning-panel button').click();
+  assert.match(await page.locator('#learning-feedback').innerText(),/indisponível|unavailable/i);
+  assert.deepEqual(privateRequests,[],'visitor profile must not request private tables');
+  assert.deepEqual(errors,[],'profile browser errors');
   // Cold first paint: serve the actual portal HTML and local assets, but stop
   // parsing immediately before the remote Supabase SDK. The old implementation
   // painted blue here even though the published setting was already 2027.

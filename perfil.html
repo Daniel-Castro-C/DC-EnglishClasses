@@ -4,7 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>D.C English Classes — Perfil</title>
-<style>html{background:#F8F9F9}</style>
+<style>html{background:#F8F9F9}  .profile-identity-card{display:block;padding:24px;margin-bottom:18px;}
+  .profile-identity-top{display:flex;align-items:center;gap:18px;min-width:0;}
+  .profile-identity-top>div{min-width:0;overflow-wrap:anywhere;}
+  .profile-academic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border-top:1px solid var(--line);margin-top:20px;padding-top:16px;}
+  .profile-academic-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .profile-academic-grid span{font-size:12px;color:var(--text-soft);}
+  .profile-academic-grid strong{font-size:15px;overflow-wrap:anywhere;}
+  .profile-learning-panel{margin-bottom:18px;}
+  .profile-learning-panel textarea{width:100%;min-height:65px;resize:vertical;margin-bottom:12px;}
+  .profile-learning-panel label{display:block;margin-top:12px;}
+  @media(max-width:440px){.profile-identity-card{padding:18px}.profile-identity-top{gap:12px}.profile-academic-grid{gap:12px}.profile-academic-grid strong{font-size:13px}}
+</style>
 <script src="js/portal-brand-colors.js"></script><script src="js/portal-brand-bootstrap.js"></script>
 <link rel="stylesheet" href="style-2027.css" data-portal-styles="style.css">
 <style>

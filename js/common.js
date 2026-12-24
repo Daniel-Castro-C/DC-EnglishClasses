@@ -199,7 +199,7 @@ const I18N = {
     download_error_alert: 'Não foi possível baixar este arquivo. Tente novamente.',
 
     // perfil.js
-    profile_sub: 'Sua foto, seu nome e sua senha',
+    profile_sub: 'Suas informações, objetivos e preferências de aprendizagem',
     photo_name_title: 'Foto e nome',
     photo_hint: 'Escolha uma foto e ela é enviada automaticamente.',
     full_name_label: 'Nome completo',
@@ -382,7 +382,7 @@ const I18N = {
     download_file: 'Download file',
     download_error_alert: 'Couldn\'t download this file. Please try again.',
 
-    profile_sub: 'Your photo, name and password',
+    profile_sub: 'Your information, goals and learning preferences',
     photo_name_title: 'Photo and name',
     photo_hint: 'Choose a photo and it will be uploaded automatically.',
     full_name_label: 'Full name',

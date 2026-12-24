@@ -931,6 +931,8 @@ function renderPerfilTab(){
       </div>
     </div>
 
+    <div id="admin-academic-learning" class="box" aria-live="polite">Carregando perfil de aprendizagem...</div>
+
     <div class="box">
       <h3>Link fixo da aula</h3>
       <div class="small-note" style="margin-top:0;margin-bottom:10px;">Este link fica disponível no perfil do aluno (ex: link de videochamada permanente).</div>
@@ -974,6 +976,7 @@ function renderPerfilTab(){
   `;
 
   document.getElementById('student-avatar-file').addEventListener('change', uploadStudentAvatar);
+  void renderAdminAcademicLearning(s);
 
 }
 
@@ -1539,6 +1542,44 @@ function renderAulasCadastradasTab(lessonsHtml){
 
     ${lessonsHtml}
   `;
+}
+
+
+async function renderAdminAcademicLearning(student){
+ const root=document.getElementById('admin-academic-learning');
+ if(!root||student.is_test_profile)return;
+ const read=async table=>{
+  const {data,error}=await sb.from(table).select('*').eq('student_id',student.id).maybeSingle();
+  if(error)throw error;return data||{};
+ };
+ const [academic,learning]=await Promise.allSettled([read('student_academic_profiles'),read('student_learning_profiles')]);
+ if(!root.isConnected||currentStudent?.id!==student.id)return;
+ const a=academic.status==='fulfilled'?academic.value:{},l=learning.status==='fulfilled'?learning.value:{};
+ const formatLabels={individual:'Individual',pair:'Dupla',group:'Turma',mixed:'Mista'};
+ const levels=['A1','A2','B1','B2','C1','C2'];
+ root.innerHTML=`<h3>Identificação acadêmica</h3>
+ <p class="small-note">Dados exibidos no perfil do aluno. A data de ingresso é o início real das aulas, não a data de criação da conta.</p>
+ ${academic.status==='fulfilled'?`<form id="admin-academic-form">
+ <label for="academic-level">Nível atual</label><select id="academic-level"><option value="">Ainda não definido</option>${levels.map(level=>`<option value="${level}" ${a.proficiency_level===level?'selected':''}>${level}</option>`).join('')}</select>
+ <label for="academic-format">Modalidade</label><select id="academic-format"><option value="">Ainda não definida</option>${Object.entries(formatLabels).map(([value,label])=>`<option value="${value}" ${a.class_format===value?'selected':''}>${label}</option>`).join('')}</select>
+ <label for="academic-since">Aluno desde</label><input type="date" id="academic-since" min="1900-01-01" max="${adminToday().date}" value="${escapeAttr(a.student_since||'')}">
+ <button class="btn-dark-sm" type="submit" style="margin-top:12px;">Salvar identificação acadêmica</button><p id="academic-feedback" role="status" class="small-note"></p></form>`:'<p>Não foi possível carregar a identificação acadêmica.</p>'}
+ <div style="border-top:1px solid var(--line);margin:20px 0 16px;"></div><h3>Learning Profile</h3><p class="small-note">Preferências informadas pelo aluno.</p>
+ ${learning.status==='fulfilled'?['main_goal','interests','priorities'].map((key,i)=>`<div style="margin-top:12px;"><strong>${['Objetivo principal','Áreas de interesse','Prioridades de aprendizagem'][i]}</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(l[key]||'Ainda não informado')}</p></div>`).join(''):'<p>Não foi possível carregar o perfil de aprendizagem.</p>'}`;
+ const form=root.querySelector('#admin-academic-form');
+ if(!form)return;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!root.isConnected||currentStudent?.id!==student.id||student.is_test_profile)return;
+  const feedback=root.querySelector('#academic-feedback'),button=form.querySelector('button');
+  const values={student_id:student.id,proficiency_level:root.querySelector('#academic-level').value||null,class_format:root.querySelector('#academic-format').value||null,student_since:root.querySelector('#academic-since').value||null};
+  button.disabled=true;
+  try{
+   const {data,error}=await sb.from('student_academic_profiles').upsert(values,{onConflict:'student_id'}).select('student_id').single();
+   if(error||!data)throw error||Error('not saved');
+   feedback.textContent='Identificação acadêmica salva.';
+  }catch(_){feedback.textContent='Não foi possível salvar. Tente novamente.';}finally{button.disabled=false;}
+ });
 }
 
 async function uploadStudentAvatar(e){
