@@ -97,8 +97,10 @@ test('security is the last profile card; teacher test account remains protected'
   assert.match(html,/id="new-pass-1"/);
   vm.runInContext("myProfile={id:'teacher-uid',role:'student',is_test_profile:true};render()",ctx);
   const testHtml=elements.get('main-content').innerHTML;
-  assert.match(testHtml,/Voltar ao painel do professor/);
-  assert.doesNotMatch(testHtml,/id="new-pass-1"/);
+  // Teacher mode now deliberately renders the same controls, with writes simulated.
+  for(const id of ['avatar-file','full-name-input','learning-main_goal','new-pass-1','new-pass-2'])assert.ok(testHtml.includes('id="'+id+'"'),id);
+  assert.match(testHtml,/Meu perfil de aprendizagem/);
+  assert.match(testHtml,/profile-academic-grid/);
 });
 
 test('question form, answer history and material request fields remain available',()=>{

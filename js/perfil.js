@@ -48,7 +48,7 @@ function levelName(level){
 function profileHero(){
  const copy=profileCopy(),avatar=myProfile.avatar_url;
  return `<div class="student-profile-hero profile-identity-card">
- <div class="profile-identity-top">${avatar?`<img src="${escapeHtml(avatar)}" alt="" class="student-profile-initial student-profile-hero-photo">`:`<span class="student-profile-initial" aria-hidden="true">${escapeHtml((myProfile.full_name||myProfile.email||'A').trim().split(/\\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase())}</span>`}
+ <div class="profile-identity-top">${avatar?`<img src="${escapeHtml(avatar)}" alt="" class="student-profile-initial student-profile-hero-photo">`:`<span class="student-profile-initial" aria-hidden="true">${escapeHtml((myProfile.full_name||myProfile.email||'A').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase())}</span>`}
  <div><h2 id="profile-hero-name">${escapeHtml(myProfile.full_name||myProfile.email||'')}</h2><p>${copy.since} · ${escapeHtml(formatStudentSince(academicProfile.student_since,copy))}</p></div></div>
  <div class="profile-academic-grid"><div><span>${copy.level}</span><strong>${academicProfile.proficiency_level?escapeHtml(academicProfile.proficiency_level+' · '+levelName(academicProfile.proficiency_level)):copy.unset}</strong></div><div><span>${copy.format}</span><strong>${copy[academicProfile.class_format]||copy.unset}</strong></div></div>
  </div>`;
