@@ -97,6 +97,44 @@ try{
   assert.equal(await page.locator('.nav-new-badge').count(),0);
   assert.deepEqual(privateRequests,[],'private endpoint requested');
   assert.deepEqual(errors,[],'browser JS errors');
+  await page.goto(base+'/visit/perfil.html',{referer:base+'/visit/home.html'});
+  await visible('.profile-identity-card');
+  assert.match(await page.locator('.profile-academic-grid').innerText(),/B1/);
+  await visible('.profile-learning-panel');
+  await visible('#full-name-input');await visible('#new-pass-1');
+  await page.locator('#learning-main_goal').fill('Visitor attempt');
+  await page.locator('.profile-learning-panel button').click();
+  assert.match(await page.locator('#learning-feedback').innerText(),/indisponível|unavailable/i);
+  assert.deepEqual(privateRequests,[],'visitor profile must not request private tables');
+  assert.deepEqual(errors,[],'profile browser errors');
+  // Cold first paint: serve the actual portal HTML and local assets, but stop
+  // parsing immediately before the remote Supabase SDK. The old implementation
+  // painted blue here even though the published setting was already 2027.
+  const cold=await context.newPage();
+  await cold.route(base+'/cold/**',async route=>{
+   const name=decodeURIComponent(new URL(route.request().url()).pathname.slice('/cold/'.length));
+   const file=path.resolve(name);
+   if(!file.startsWith(process.cwd()+path.sep)||!fs.existsSync(file))return route.fulfill({status:404,body:''});
+   let body=fs.readFileSync(file);
+   if(name.endsWith('.html')){
+    const html=body.toString('utf8'),cut=html.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase');
+    assert.ok(cut>0,'missing SDK boundary: '+name);
+    body=html.slice(0,cut)+'</body></html>';
+   }
+   return route.fulfill({contentType:types[path.extname(file)]||'application/octet-stream',body});
+  });
+  for(const name of ['index.html','home.html','perfil.html','aluno.html','assuntos.html','recursos.html','guias-gramatica.html','pergunte-ao-daniel.html','esqueci-senha.html','atualizar-senha.html']){
+   await cold.goto(base+'/cold/'+name);
+   assert.equal(await cold.locator('body').getAttribute('data-portal-identity'),'2027',name);
+   assert.equal(await cold.locator('meta[name="theme-color"]').getAttribute('content'),'#1E3D2F',name);
+   assert.equal(await cold.locator('link[data-portal-styles="style.css"]').getAttribute('href'),'style-2027.css',name);
+   assert.equal(await cold.locator('link[rel="apple-touch-icon"]').getAttribute('href'),'icon-192-2027.png',name);
+   assert.equal(await cold.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ink').trim().toUpperCase()),'#1E3D2F',name);
+   assert.equal(await cold.evaluate(()=>typeof window.PortalBrand),'undefined','remote controller must not run');
+   assert.equal(await cold.locator('img[src="logo.png"]').count(),0,name);
+   if(name==='home.html')assert.equal(await cold.locator('#app-splash').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 249, 249)');
+  }
+  await cold.close();
   // Inspect the real login markup with the shared generated stylesheet,
   // without loading auth or contacting production services.
   const login=await context.newPage();

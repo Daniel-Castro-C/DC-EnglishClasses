@@ -38,6 +38,7 @@ function makeTeacherTestProfile(profile){
 }
 
 function studentPortalProfile(profile){
+  initStudentMenuVisits(profile, isTeacherStudentMode(profile));
   if (!isTeacherStudentMode(profile)) return profile;
   window.__dcTeacherTestMode = true;
   return makeTeacherTestProfile(profile);
@@ -198,7 +199,7 @@ const I18N = {
     download_error_alert: 'Não foi possível baixar este arquivo. Tente novamente.',
 
     // perfil.js
-    profile_sub: 'Sua foto, seu nome e sua senha',
+    profile_sub: 'Suas informações, objetivos e preferências de aprendizagem',
     photo_name_title: 'Foto e nome',
     photo_hint: 'Escolha uma foto e ela é enviada automaticamente.',
     full_name_label: 'Nome completo',
@@ -381,7 +382,7 @@ const I18N = {
     download_file: 'Download file',
     download_error_alert: 'Couldn\'t download this file. Please try again.',
 
-    profile_sub: 'Your photo, name and password',
+    profile_sub: 'Your information, goals and learning preferences',
     photo_name_title: 'Photo and name',
     photo_hint: 'Choose a photo and it will be uploaded automatically.',
     full_name_label: 'Full name',
@@ -808,6 +809,64 @@ function portalNavIcon(name){
   return '<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg></span>';
 }
 
+// First visits belong to the authenticated student, not to a browser or language.
+const STUDENT_MENU_KEYS = ['home','perfil','aulas','assuntos','gramatica','daniel','recursos:vocab','recursos:texto'];
+let studentMenuVisits = null;
+function initStudentMenuVisits(profile,testMode=false){
+  studentMenuVisits=null;
+  if(window.__dcGuestDemo || !profile?.id || (!testMode && profile.role!=='student'))return;
+  const state={id:profile.id,testMode,seen:new Set(),ready:testMode};
+  if(testMode){
+    try{for(const key of JSON.parse(sessionStorage.getItem('dc-test-menu-visits:'+profile.id)||'[]'))if(STUDENT_MENU_KEYS.includes(key))state.seen.add(key);}catch(_){}
+  }else if(profile.lesson_topics_seen_at)state.seen.add('assuntos');
+  studentMenuVisits=state;
+}
+function studentMenuRoute(counts){
+  const page=(window.location?.pathname||'').split('/').pop().replace(/\.html$/i,'');
+  if(page==='recursos'){
+    const params=new URLSearchParams(window.location.search||'');
+    return 'recursos:'+((params.get('s')==='texto'||(!params.get('s')&&counts.recursos))?'texto':'vocab');
+  }
+  return {home:'home',perfil:'perfil',aluno:'aulas',assuntos:'assuntos','enviar-material':'assuntos','guias-gramatica':'gramatica','pergunte-ao-daniel':'daniel'}[page]||null;
+}
+async function recordStudentMenuVisit(key){
+  const state=studentMenuVisits;
+  if(!state||window.__dcGuestDemo||!STUDENT_MENU_KEYS.includes(key)||state.seen.has(key))return;
+  if(state.testMode){
+    state.seen.add(key);
+    try{sessionStorage.setItem('dc-test-menu-visits:'+state.id,JSON.stringify([...state.seen]));}catch(_){}
+    return;
+  }
+  try{
+    const {error}=await sb.from('student_menu_visits').upsert({student_id:state.id,menu_key:key},{onConflict:'student_id,menu_key',ignoreDuplicates:true});
+    if(error)throw error;
+    state.seen.add(key);
+  }catch(error){console.warn('First menu visit not saved',error);}
+}
+async function syncStudentMenuVisits(studentId,counts){
+  const state=studentMenuVisits;
+  if(!state||state.id!==studentId||window.__dcGuestDemo)return;
+  if(!state.testMode){
+    try{
+      const {data,error}=await sb.from('student_menu_visits').select('menu_key').eq('student_id',studentId);
+      if(error)throw error;
+      for(const row of data||[])if(STUDENT_MENU_KEYS.includes(row.menu_key))state.seen.add(row.menu_key);
+      state.ready=true;
+    }catch(error){console.warn('First menu visits unavailable',error);}
+  }
+  await recordStudentMenuVisit(studentMenuRoute(counts));
+}
+function studentMenuIsNew(key,active=false){
+  if(active||window.__dcGuestDemo)return false;
+  if(!studentMenuVisits)return key==='assuntos'&&!window.__dcLessonTopicsSeen;
+  if(!studentMenuVisits.ready)return key==='assuntos'&&!studentMenuVisits.seen.has(key)&&!window.__dcLessonTopicsSeen;
+  return !studentMenuVisits.seen.has(key);
+}
+function studentMenuNewBadge(show){
+  if(!show)return '';
+  return '<span class="nav-new-badge" style="display:inline-flex;align-items:center;flex:0 0 auto;padding:3px 5px;border-radius:5px;background:var(--amber,#C98A2E);color:var(--ink,#16213E);font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap;margin-left:4px" title="'+(getLang()==='en'?'Not yet visited':'Ainda não acessado')+'">'+(getLang()==='en'?'NEW':'NOVO')+'</span>';
+}
+
 // Perfil é a segunda opção; Recursos contém submenus nativos (sem abas).
 // options.resourceSection só define qual submenu está selecionado na página de Recursos.
 function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
@@ -826,20 +885,24 @@ function buildStudentTopNav(activeKey, showGrammarGuides, notifCounts, options){
   let html = '<div class="nav-label">' + t('menu_label') + '</div>' + studentNotificationCenter(notifCounts.center||{});
   items.forEach(it => {
     const active = it.key === activeKey;
-    const newBadge = it.key === 'assuntos' && activeKey !== 'assuntos' && !window.__dcLessonTopicsSeen ? '<span class="nav-new-badge" style="display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding:3px 5px;border-radius:5px;background:var(--amber,#C98A2E);color:var(--ink,#16213E);font-size:9px;font-weight:700;line-height:1.2;white-space:nowrap" title="'+(getLang()==='en'?'New feature':'Nova funcionalidade')+'"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 0.5 9.8 6.2 15.5 8 9.8 9.8 8 15.5 6.2 9.8 0.5 8 6.2 6.2Z"/></svg>'+(getLang()==='en'?'NEW':'NOVO')+'</span>' : '';
+    const newBadge = studentMenuNewBadge(studentMenuIsNew(it.key,active));
     html += '<a class="nav-item' + (active ? ' active' : '') + '" href="' + it.href + '"' + (active ? ' aria-current="page"' : '') + '>' + portalNavIcon(it.key) + '<span class="nav-item-label">' + escapeHtml(it.label) + '</span>' + newBadge + (notifCounts[it.key] ? NOTIF_BELL_SVG : '') + '</a>';
   });
 
   const resourcesActive = activeKey === 'recursos';
   const section = options.resourceSection === 'texto' ? 'texto' : 'vocab';
+  // Resource sections can also change without a full page load.
+  const vocabNew=studentMenuIsNew('recursos:vocab',resourcesActive&&section==='vocab');
+  const textoNew=studentMenuIsNew('recursos:texto',resourcesActive&&section==='texto');
+  if(resourcesActive)void recordStudentMenuVisit('recursos:'+section);
   html += '<details class="nav-resource-group"' + (resourcesActive ? ' open' : '') + '>' +
     '<summary class="nav-item nav-resource-trigger' + (resourcesActive ? ' active' : '') + '">' +
-    portalNavIcon('recursos') + '<span class="nav-item-label">' + escapeHtml(t('nav_recursos')) + '</span>' +
+    portalNavIcon('recursos') + '<span class="nav-item-label">' + escapeHtml(t('nav_recursos')) + '</span>' + studentMenuNewBadge(vocabNew||textoNew) +
     (notifCounts.recursos ? NOTIF_BELL_SVG : '') +
     '<span class="nav-resource-chevron" aria-hidden="true">⌄</span></summary>' +
     '<div class="nav-resource-children">' +
-    '<a class="nav-subitem' + (resourcesActive && section === 'vocab' ? ' active' : '') + '" href="recursos.html?s=vocab"' + (resourcesActive && section === 'vocab' ? ' aria-current="page"' : '') + '>' + escapeHtml(t('recursos_vocab')) + '</a>' +
-    '<a class="nav-subitem' + (resourcesActive && section === 'texto' ? ' active' : '') + '" href="recursos.html?s=texto"' + (resourcesActive && section === 'texto' ? ' aria-current="page"' : '') + '>' + escapeHtml(t('recursos_texto')) + '</a>' +
+    '<a class="nav-subitem' + (resourcesActive && section === 'vocab' ? ' active' : '') + '" href="recursos.html?s=vocab"' + (resourcesActive && section === 'vocab' ? ' aria-current="page"' : '') + '>' + escapeHtml(t('recursos_vocab')) + studentMenuNewBadge(vocabNew) + '</a>' +
+    '<a class="nav-subitem' + (resourcesActive && section === 'texto' ? ' active' : '') + '" href="recursos.html?s=texto"' + (resourcesActive && section === 'texto' ? ' aria-current="page"' : '') + '>' + escapeHtml(t('recursos_texto')) + studentMenuNewBadge(textoNew) + '</a>' +
     '</div></details>';
 
   if (window.__dcTeacherTestMode) {
@@ -877,6 +940,7 @@ async function getNotificationCounts(studentId){
       if (key) {counts[key] = (counts[key] || 0) + 1;counts.center[category]=(counts.center[category]||0)+1;}
     });
   } catch (e) { console.error('Erro ao buscar notificações:', e); }
+  await syncStudentMenuVisits(studentId,counts);
   return counts;
 }
 

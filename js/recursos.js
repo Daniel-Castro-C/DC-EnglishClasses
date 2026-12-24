@@ -4,6 +4,7 @@ let notifCounts = {};
 let vocab = [];
 let activeSection = 'vocab'; // 'vocab' | 'texto'
 let mySubmissions = [];
+let revisionOf=null;
 
 const TEXT_MIN = 30;    // mínimo de caracteres para enviar
 const TEXT_MAX = 2000;  // máximo de caracteres (cabe no e-mail e dá para o professor corrigir com calma)
@@ -179,6 +180,7 @@ function countWords(str){
 }
 
 async function showTexto(){
+  revisionOf=null;
   if (activeSection !== 'texto') { activeSection = 'texto'; renderNav(); }
 
   document.getElementById('main-content').innerHTML = `
@@ -198,6 +200,7 @@ async function showTexto(){
             <textarea id="texto-input" placeholder="${t('texto_placeholder')}"
               spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
               data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+            <div id="texto-revision-context" hidden></div>
             <div id="texto-counter" class="texto-counter"></div>
             <button id="texto-send-btn" class="btn-dark-sm student-primary-action" onclick="submitText()">${t('texto_send_btn')} →</button>
             <div id="texto-feedback" class="feedback" role="status" aria-live="polite"></div>
@@ -273,6 +276,10 @@ async function submitText(){
   if (content.length < TEXT_MIN) { showTextoFeedback(t('texto_too_short', { min: TEXT_MIN }), false); return; }
   if (content.length > TEXT_MAX) { showTextoFeedback(t('texto_too_long', { max: TEXT_MAX }), false); return; }
 
+  if(revisionOf){
+    const parent=mySubmissions.find(s=>s.id===revisionOf);
+    if(!parent||(parent.content||'').trim().replace(/\s+/g,' ')===content.replace(/\s+/g,' ')){showTextoFeedback(getLang()==='en'?'Revise the corrected text before sending.':'Faça alterações no texto corrigido antes de enviar.',false);return;}
+  }
   const btn = document.getElementById('texto-send-btn');
   btn.disabled = true;
   btn.textContent = t('sending');
@@ -282,7 +289,8 @@ async function submitText(){
   const { error: insertError } = await sb.from('text_submissions').insert({
     student_id: myProfile.id,
     content: content,
-    word_count: words
+    word_count: words,
+    ...(revisionOf?{revision_of:revisionOf}:{})
   });
 
   if (insertError) {
@@ -295,6 +303,7 @@ async function submitText(){
 
   // O texto já está salvo: limpa o campo para o aluno não enviar duas vezes sem querer
   input.value = '';
+  revisionOf=null;updateRevisionContext();
   updateTextoCounter();
   await refreshSubmissions();
 
@@ -369,6 +378,21 @@ async function refreshSubmissions(){
   container.innerHTML = mySubmissions.map(submissionItemHtml).join('');
 }
 
+function updateRevisionContext(){
+ const context=document.getElementById('texto-revision-context');if(!context?.replaceChildren)return;
+ context.hidden=!revisionOf;context.replaceChildren();
+ if(!revisionOf)return;
+ const label=document.createElement('span');label.textContent=getLang()==='en'?'Revising a corrected text. Make changes before sending.':'Revisando um texto corrigido. Faça as alterações antes de enviar.';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn-ghost';cancel.textContent=getLang()==='en'?'Cancel revision':'Cancelar revisão';
+ cancel.addEventListener('click',()=>{revisionOf=null;updateRevisionContext();});context.append(label,cancel);
+}
+async function beginTextRevision(id){
+ if(window.__dcGuestDemo)return;
+ const parent=mySubmissions.find(s=>s.id===id&&s.status==='corrected'&&s.corrected_at&&s.correction_file_path);
+ const input=document.getElementById('texto-input');if(!parent||!input)return;
+ if(input.value.trim()&&!await portalConfirm(getLang()==='en'?'Replace your current draft with this text?':'Substituir o rascunho atual por este texto?'))return;
+ revisionOf=parent.id;input.value=parent.content||'';updateRevisionContext();updateTextoCounter();input.focus();
+}
 function submissionItemHtml(s){
   const done = s.status === 'corrected';
   const flat = (s.content || '').replace(/\s+/g, ' ').trim();
@@ -392,6 +416,7 @@ function submissionItemHtml(s){
       </summary>
       <div class="sub-text">${escapeHtml(s.content)}</div>
       ${correction}
+      ${done&&s.corrected_at&&s.correction_file_path&&!window.__dcGuestDemo?'<button type="button" class="btn-ghost" onclick="beginTextRevision(\''+escapeHtml(s.id)+'\')">'+(getLang()==='en'?'Revise this text':'Revisar este texto')+'</button>':''}
     </details>
   `;
 }

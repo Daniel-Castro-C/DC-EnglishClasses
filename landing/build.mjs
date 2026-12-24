@@ -74,7 +74,7 @@ cp('landing/visitor-tour.js','visit/visitor-tour.js');
 for(const f of ['logo-principal.svg','logo-reversa.svg','signature-mark.svg','signature-mark-reversa.svg','favicon.svg']){
  cp('landing/'+f,'visit/'+f);cp('landing/'+f,'visit/landing/'+f);
 }
-for(const f of ['logo.png','icon-192.png','icon-512.png','icon-192-2027.png','icon-512-2027.png','manifest.json','manifest-2027.json'])cp(f,'visit/'+f);
+for(const f of ['logo.png','icon-192.png','icon-512.png','icon-192-2027.png','icon-512-2027.png','manifest.json','manifest-2026.json','manifest-2027.json'])cp(f,'visit/'+f);
 cp('badges','visit/badges');
 const styles=[
 '.visitor-tour-overlay[hidden],.visitor-tour-tooltip[hidden],.visitor-readonly-alert[hidden]{display:none!important}',
@@ -110,13 +110,15 @@ for(const name of pages){
  const file=path.join(root,name);
  let html=fs.readFileSync(file,'utf8');
  // Shared runtime palette recolors inline styles, including dynamically rendered components.
- html=html.replace(/href="manifest\.json"/g,'href="manifest-2027.json"').replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
+ html=html.replace(/href="icon-192\.png"/g,'href="icon-192-2027.png"');
  // Both surfaces now use the same brand controller and exact stylesheets.
  for(const match of html.matchAll(/<link[^>]+href="([^"]+\.css)"[^>]*>/g)){
   const asset=match[1];if(/^(?:https?:|\/\/)/.test(asset))continue;
   if(!cp(asset,'visit/'+asset))throw Error('Missing student stylesheet: '+asset);
   if(match[0].includes('data-portal-styles=')){
-   const modern=asset.replace(/\.css$/,'-2027.css');
+   const original=match[0].match(/data-portal-styles="([^"]+)"/)?.[1];
+   const modern=original.replace(/\.css$/,'-2027.css');
+   if(!cp(original,'visit/'+original))throw Error('Missing legacy student stylesheet: '+original);
    if(!cp(modern,'visit/'+modern))throw Error('Missing modern student stylesheet: '+modern);
   }
  }
@@ -126,7 +128,7 @@ for(const name of pages){
  html=html.replace(/<html lang="([^"]+)">/,'<html lang="$1" data-brand-surface="visitor">');
  html=html.replace(/(<img class="logo" src=")logo.png(")/g,'$1logo-reversa.svg$2');
  html=html.replace(/src="logo.png"/g,'src="logo-principal.svg"');
- html=html.replace(/<\/head>/i,'<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="visitor-ui.css"><meta name="robots" content="noindex,nofollow"></head>');
+ html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="visitor-ui.css"><meta name="robots" content="noindex,nofollow"></head>');
  html=html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"[^>]*><\/script>/g,'');
  html=html.replace(/<script[^>]+src="https:\/\/cdn\.jsdelivr\.net\/npm\/@emailjs\/browser[^"]*"[^>]*><\/script>/g,'');
  html=html.replace(/if\s*\(\s*['"]serviceWorker['"]\s+in\s+navigator\s*\)/g,"if (!window.__dcGuestDemo && 'serviceWorker' in navigator)");

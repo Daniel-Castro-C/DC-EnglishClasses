@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {inflateSync} from 'node:zlib';
 const read=p=>fs.readFileSync(p,'utf8');
-const old=JSON.parse(read('manifest.json')),modern=JSON.parse(read('manifest-2027.json'));
+const old=JSON.parse(read('manifest-2026.json')),modern=JSON.parse(read('manifest-2027.json')),canonical=JSON.parse(read('manifest.json'));
 test('PWA migration preserves application identity, navigation and installation settings',()=>{
  for(const k of ['name','short_name','id','start_url','scope','display','orientation','description'])assert.deepEqual(modern[k],old[k],k);
+ assert.deepEqual(canonical,modern,'the URL installed on existing Android devices must serve the current manifest');
  assert.equal(modern.theme_color,'#1E3D2F');assert.equal(modern.background_color,'#F8F9F9');
  assert.equal(old.theme_color,'#16213E');assert.equal(modern.icons.length,2);
  for(const [i,n] of [192,512].entries()){
@@ -29,7 +30,7 @@ test('published identity controls manifest and Apple icon; teacher preview never
  const sb={auth:{onAuthStateChange(){},async getUser(){return {data:{user:{id:'teacher'}}}}},from(){return {select(){return this},eq(){return this},async single(){return {data:{role:'admin'}}},async maybeSingle(){return {data:{value:active}}}}},async rpc(n,p){calls.push(n);active=p.p_identity;return {data:active}}};
  const window={addEventListener(){}};vm.runInNewContext(read('js/portal-brand.js'),{window,sb,document:doc,location:{pathname:'/admin.html'},sessionStorage:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},CustomEvent:class{},console});
  const brand=window.PortalBrand;await brand.refresh();
- const verify=(year)=>{assert.equal(manifest.href,year==='2027'?'manifest-2027.json':'manifest.json');assert.equal(touch.href,year==='2027'?'icon-192-2027.png':'icon-192.png')};
+ const verify=(year)=>{assert.equal(manifest.href,year==='2027'?'manifest.json':'manifest-2026.json');assert.equal(touch.href,year==='2027'?'icon-192-2027.png':'icon-192.png')};
  verify('2026');brand.setPreview('2027');assert.equal(styles.href,'style-2027.css');verify('2026');assert.equal(calls.length,0);
  await brand.activate('2027');verify('2027');assert.equal(brand.state().preview,null);
  brand.setPreview('2026');verify('2027');assert.equal(styles.href,'style.css');
@@ -38,6 +39,6 @@ test('published identity controls manifest and Apple icon; teacher preview never
 });
 test('all live portal pages expose manifest and touch icon to the shared brand controller',()=>{
  for(const page of ['admin','index','home','aluno','perfil','assuntos','enviar-material','guias-gramatica','recursos','pergunte-ao-daniel','esqueci-senha','atualizar-senha']){
-  const html=read(page+'.html');assert.match(html,/rel="manifest" href="manifest\.json"/);assert.match(html,/rel="apple-touch-icon" href="icon-192\.png"/);assert.match(html,/js\/portal-brand\.js/);
+  const html=read(page+'.html');assert.match(html,/rel="manifest" href="manifest\.json"/);assert.match(html,/rel="apple-touch-icon" href="icon-192-2027\.png"/);assert.match(html,/href="style-2027\.css" data-portal-styles="style\.css"/);assert.match(html,/name="theme-color" content="#1E3D2F"/);assert.match(html,/<body data-portal-identity="2027"/);assert.ok(html.indexOf("js/portal-brand-bootstrap.js")<html.indexOf("cdn.jsdelivr.net/npm/@supabase"));assert.match(html,/js\/portal-brand\.js/);
  }
 });

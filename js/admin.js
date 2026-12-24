@@ -113,7 +113,8 @@ function renderNav(){
    ['home','Visão Geral','dashboard','renderHome()'],
    ['alunos','Alunos','users','ccRoster()'],
    ['turmas','Turmas','users','tgOpen()'],
-   ['agenda','Agenda','calendar','ccGlobalView()']
+   ['agenda','Agenda','calendar','ccGlobalView()'],
+   ['comunicados','Comunicados','megaphone','openComunicados()']
   ]],
   ['PEDAGÓGICO',[
    ['guias','Guias de Gramática','book','openGuias()'],
@@ -122,7 +123,6 @@ function renderNav(){
    ['materiais-busca','Banco de Aulas e Materiais','file','crmMaterialSearch()']
   ]],
   ['FERRAMENTAS',[
-   ['comunicados','Comunicados','megaphone','openComunicados()'],
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
    ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
    ['storage','Gerenciamento de Armazenamento','file','PortalYearEnd.storage()'],
@@ -909,7 +909,7 @@ function renderPerfilTab(){
         <p class="small-note">Os comunicados selecionados para este perfil chegam a ${escapeHtml(TEACHER_TEST_EMAIL)}. Outros testes não disparam e-mails.</p>
       </div>
       <div class="box"><h3>Mural de conquistas — teste</h3>
-        ${buildAchievementsSection(crmAchievementCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
+        ${window.PortalAchievements?.modern()?PortalAchievements.render(PortalAchievements.simulation(crmAchievementCount(),{completed_grammar_guides:3,submitted_texts:1,completed_membership_years:1}),'pt',{title:false}):buildAchievementsSection(crmAchievementCount(), {title:''}) || '<p class="small-note">Os emblemas aparecem após 10 aulas de teste.</p>'}
       </div>
       <div class="box"><h3>Status de estudo — teste</h3><div id="grammar-status-box">Carregando...</div></div>
     `;
@@ -930,6 +930,8 @@ function renderPerfilTab(){
         <button class="btn-dark-sm" style="flex:0 0 auto;" onclick="saveStudentName()">Salvar nome</button>
       </div>
     </div>
+
+    <div id="admin-academic-learning" class="box" aria-live="polite">Carregando perfil de aprendizagem...</div>
 
     <div class="box">
       <h3>Link fixo da aula</h3>
@@ -974,6 +976,7 @@ function renderPerfilTab(){
   `;
 
   document.getElementById('student-avatar-file').addEventListener('change', uploadStudentAvatar);
+  void renderAdminAcademicLearning(s);
 
 }
 
@@ -1541,6 +1544,42 @@ function renderAulasCadastradasTab(lessonsHtml){
   `;
 }
 
+
+async function renderAdminAcademicLearning(student){
+ const root=document.getElementById('admin-academic-learning');
+ if(!root||student.is_test_profile)return;
+ const read=async table=>{
+  const {data,error}=await sb.from(table).select('*').eq('student_id',student.id).maybeSingle();
+  if(error)throw error;return data||{};
+ };
+ const [academic,learning]=await Promise.allSettled([read('student_academic_profiles'),read('student_learning_profiles')]);
+ if(!root.isConnected||currentStudent?.id!==student.id)return;
+ const a=academic.status==='fulfilled'?academic.value:{},l=learning.status==='fulfilled'?learning.value:{};
+ const levels=['A1','A2','B1','B2','C1','C2'];
+ root.innerHTML=`<h3>Identificação acadêmica</h3>
+ <p class="small-note">Dados exibidos no perfil do aluno. A data de ingresso é o início real das aulas, não a data de criação da conta.</p>
+ ${academic.status==='fulfilled'?`<form id="admin-academic-form">
+ <label for="academic-level">Nível atual</label><select id="academic-level"><option value="">Ainda não definido</option>${levels.map(level=>`<option value="${level}" ${a.proficiency_level===level?'selected':''}>${level}</option>`).join('')}</select>
+ <label for="academic-since">Aluno desde</label><input type="date" id="academic-since" min="1900-01-01" max="${adminToday().date}" value="${escapeAttr(a.student_since||'')}">
+ <button class="btn-dark-sm" type="submit" style="margin-top:12px;">Salvar identificação acadêmica</button><p id="academic-feedback" role="status" class="small-note"></p></form>`:'<p>Não foi possível carregar a identificação acadêmica.</p>'}
+ <div style="border-top:1px solid var(--line);margin:20px 0 16px;"></div><h3>Learning Profile</h3><p class="small-note">Preferências informadas pelo aluno.</p>
+ ${learning.status==='fulfilled'?['main_goal','interests','priorities'].map((key,i)=>`<div style="margin-top:12px;"><strong>${['Objetivo principal','Áreas de interesse','Prioridades de aprendizagem'][i]}</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(l[key]||'Ainda não informado')}</p></div>`).join(''):'<p>Não foi possível carregar o perfil de aprendizagem.</p>'}`;
+ const form=root.querySelector('#admin-academic-form');
+ if(!form)return;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!root.isConnected||currentStudent?.id!==student.id||student.is_test_profile)return;
+  const feedback=root.querySelector('#academic-feedback'),button=form.querySelector('button');
+  const values={student_id:student.id,proficiency_level:root.querySelector('#academic-level').value||null,student_since:root.querySelector('#academic-since').value||null};
+  button.disabled=true;
+  try{
+   const {data,error}=await sb.from('student_academic_profiles').upsert(values,{onConflict:'student_id'}).select('student_id').single();
+   if(error||!data)throw error||Error('not saved');
+   feedback.textContent='Identificação acadêmica salva.';
+  }catch(_){feedback.textContent='Não foi possível salvar. Tente novamente.';}finally{button.disabled=false;}
+ });
+}
+
 async function uploadStudentAvatar(e){
   if (currentStudent && currentStudent.is_test_profile) return;
   const file = e.target.files[0];
@@ -1868,9 +1907,47 @@ function renderMaterialExternalLink(raw){
   return '<div class="resource-row"><div class="resource-icon ic-pdf">Link</div><div class="resource-info" style="min-width:0"><div class="name">Link enviado pelo aluno</div><div class="desc" style="overflow-wrap:anywhere">'+escapeHtml(String(raw))+'</div></div>'+(url?'<a class="resource-action" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Abrir link</a>':'<span class="small-note">Endereço inválido. Solicite o link completo ao aluno.</span>')+'</div>';
 }
 
+
+async function mountAdminSignatureAchievements(student){
+ const holder=document.getElementById('admin-signature-achievements');
+ if(!holder||!student)return;
+ const test=!!student.is_test_profile;
+ const data=await PortalAchievements.load(sb,student.id,{test,classes:crmAchievementCount()});
+ if(!holder.isConnected||currentStudent?.id!==student.id)return;
+ holder.innerHTML=PortalAchievements.render(data,'pt',{title:false});
+ if(test)holder.insertAdjacentHTML('beforeend','<p class="small-note">Perfil de teste: as concessões e conclusões são simuladas nesta aba, sem gravação no banco.</p>');
+ const awarded=new Set(data.awards.map(a=>a.badge_id));
+ const options=PortalAchievements.catalog.filter(b=>b.metric==='teacher_award'&&!awarded.has(b.id));
+ const controls=document.createElement('div');controls.className='signature-achievement-admin';
+ controls.innerHTML=`<h4>Conceder conquista especial</h4><p class="small-note">Concessão manual, após avaliar o critério. O aluno recebe a conquista na Home.</p>
+ <form id="special-badge-form"><label for="special-badge-id">Conquista</label><select id="special-badge-id" required><option value="">Selecione</option>${options.map(b=>'<option value="'+escapeAttr(b.id)+'">'+escapeHtml(b.name+' — '+b.pt)+'</option>').join('')}</select><button type="submit" class="btn-dark-sm" ${options.length?'':'disabled'}>Conceder conquista</button></form>
+ <h4>Registrar exercício interativo concluído</h4><p class="small-note">Registre uma referência única de um exercício efetivamente concluído. A contagem das duas conquistas é automática; não conte downloads nem tentativas incompletas.</p>
+ <form id="verified-exercise-form"><label for="verified-exercise-key">Identificador único</label><input id="verified-exercise-key" maxlength="200" required placeholder="Ex.: unidade-1-exercicio-3"><label for="verified-exercise-title">Título</label><input id="verified-exercise-title" maxlength="200" required><button type="submit" class="btn-dark-sm">Registrar conclusão</button></form>
+ <p role="status" id="signature-admin-feedback"></p>`;
+ holder.append(controls);
+ const feedback=controls.querySelector('#signature-admin-feedback');
+ const active=()=>holder.isConnected&&currentStudent?.id===student.id&&!!currentStudent.is_test_profile===test;
+ const bind=(id,action,confirmText)=>{
+  const form=controls.querySelector(id);
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();if(!active())return;
+   const button=form.querySelector('button');button.disabled=true;
+   try{
+    if(!await portalConfirm(confirmText)||!active())return;
+    await action();
+    if(active()){await mountAdminSignatureAchievements(student);const f=document.getElementById('signature-admin-feedback');if(f)f.textContent=test?'Simulação concluída. Nenhum dado real alterado.':'Registro salvo.';}
+   }catch(error){if(active())feedback.textContent='Não foi possível salvar. Verifique se o registro já existe e tente novamente.';console.warn(error);}
+   finally{button.disabled=false;}
+  });
+ };
+ bind('#special-badge-form',()=>PortalAchievements.grant(sb,student.id,controls.querySelector('#special-badge-id').value,{test}),'Conceder esta conquista especial ao aluno?');
+ bind('#verified-exercise-form',()=>PortalAchievements.verifyExercise(sb,student.id,controls.querySelector('#verified-exercise-key').value,controls.querySelector('#verified-exercise-title').value,{test}),'Confirmar que o aluno concluiu este exercício interativo?');
+}
+
 function crmStudyTab(){
  const s=currentStudent;
- document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (buildAchievementsSection(crmAchievementCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
+ document.getElementById('tab-content').innerHTML='<section class="box"><h3>Mural de conquistas</h3>'+ (window.PortalAchievements?.modern()?'<div id="admin-signature-achievements" aria-live="polite">Carregando conquistas...</div>':buildAchievementsSection(crmAchievementCount(),{title:''})||'<p class="small-note">Ainda sem conquistas.</p>')+'</section><section class="box"><h3>Status de estudo — Guias de Gramática</h3><div id="grammar-status-box">Carregando...</div></section>'+(typeof crmRetrospectivePanel==='function'?crmRetrospectivePanel(s):'');
+ if(window.PortalAchievements?.modern())void mountAdminSignatureAchievements(s);
  renderGrammarStatusBox(s.id);
 }
 async function crmStudentInboxTab(tab){

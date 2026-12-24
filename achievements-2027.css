@@ -1,0 +1,57 @@
+
+.signature-achievements{min-width:0;overflow:hidden;}
+.signature-achievement-total{color:var(--text-soft);font-size:13px;margin:8px 0 12px;}
+.signature-badge-category{border-top:1px solid var(--line);padding:8px 0;}
+.signature-badge-category>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;font-weight:650;padding:8px 0;list-style:none;}
+.signature-badge-category>summary:before{content:'+';font-size:16px;color:var(--text-soft);}
+.signature-badge-category[open]>summary:before{content:'−';}
+.signature-badge-category>summary span:first-of-type{flex:1;}
+.signature-badge-category>summary span:last-of-type{font-size:12px;color:var(--text-soft);}
+.signature-badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:12px;padding:9px 0;}
+.signature-badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:10px 7px;border:1px solid var(--line);border-radius:10px;min-width:0;overflow-wrap:anywhere;}
+.signature-badge-image{width:min(104px,100%);aspect-ratio:1;display:grid;place-items:center;position:relative;}
+.signature-badge-art{display:block;width:100%;height:100%;object-fit:contain;}
+.signature-badge-art[hidden]{display:none!important;}
+.signature-badge-fallback{display:none;}
+.signature-badge-missing .signature-badge-fallback{display:grid;place-items:center;width:72%;height:72%;border:2px solid var(--amber);border-radius:50%;font-size:20px;font-weight:700;color:var(--text);}
+.signature-badge.is-locked .signature-badge-image{filter:grayscale(1);opacity:.48;}
+.signature-badge strong{font-size:12px;line-height:1.3;}
+.signature-badge small,.signature-badge-state{font-size:11px;line-height:1.4;color:var(--text-soft);}
+.signature-badge.is-earned .signature-badge-state{font-weight:700;color:var(--sage);}
+.signature-badge progress{height:5px;width:100%;accent-color:var(--sage);}
+.signature-achievement-admin{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;}
+.signature-achievement-admin form{display:flex;flex-direction:column;gap:8px;margin:10px 0 20px;max-width:560px;}
+.signature-achievement-admin h4{margin-top:12px;}
+#texto-revision-context:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;}
+#badge-celebration-image[hidden]{display:none!important;}
+@media(max-width:440px){.signature-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.signature-badge{padding:8px 5px}.signature-badge-image{width:min(90px,100%);}}
+
+.signature-featured-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin:12px 0 18px;}
+.signature-featured-badge{display:flex;flex-direction:column;align-items:center;text-align:center;width:min(112px,46%);gap:4px;}
+.signature-featured-badge strong{font-size:12px;line-height:1.25;}
+.signature-featured-badge small{font-size:10px;color:var(--text-soft);}
+.signature-featured-badge.is-locked .signature-badge-image{filter:grayscale(1);opacity:.48;}
+.signature-featured-badge progress{width:80%;height:5px;accent-color:var(--sage);}
+
+/* Compact category cards with a single outline per category. */
+.signature-badge-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch;}
+.signature-badge-column{min-width:0;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px 7px;box-sizing:border-box;display:flex;flex-direction:column;}
+.signature-badge-column .signature-badge-preview{flex:1;align-content:start;}
+.signature-badge-column h3{font-size:13px;line-height:1.35;min-height:2.7em;margin:0;display:grid;place-items:center;font-weight:650;}
+.signature-category-count{font-size:11px;color:var(--text-soft);}
+.signature-badge-column .signature-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0;}
+.signature-badge-column .signature-badge{border:0;padding:4px 0;gap:4px;}
+.signature-badge-preview .signature-badge small,.signature-badge-preview .signature-badge-state{display:block;}
+.signature-badge-preview .signature-badge small{font-size:11px;line-height:1.35;}
+.signature-badge-preview .signature-badge strong{font-size:11px;}
+.signature-badge-column .signature-badge-category{border:0;padding:0;}
+.signature-badge-column .signature-badge-category>summary{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:32px;padding:0;gap:0;text-align:center;list-style:none;}
+.signature-badge-column .signature-badge-category>summary::-webkit-details-marker{display:none;}
+.signature-badge-column .signature-badge-category>summary span{display:none;}
+.signature-badge-column .signature-badge-category>summary:before{font-size:22px;line-height:1;display:block;flex:0 0 auto;margin:0;}
+.signature-badge-column .signature-badge-category>summary:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:6px;}
+@media(max-width:900px){.signature-badge-columns{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:600px){.signature-badge-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
+@media(max-width:340px){.signature-badge-columns{grid-template-columns:1fr;}}
+
+.signature-badge-column .signature-badge-category>summary::marker{content:'';}

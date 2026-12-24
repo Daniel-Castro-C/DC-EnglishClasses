@@ -3,10 +3,10 @@
  'use strict';
  const visitor=window.__dcGuestDemo===true&&location.pathname.includes('/visit/');
  if(location.pathname.includes('/visit/')&&!visitor)return;
- let active=visitor?'2027':'2026',preview=null,loaded=false,request,previewUserId=null;
+ let active='2027',preview=null,loaded=false,request,previewUserId=null;
  let authRevision=0,observedAuthUserId;
  const key='dc-portal-brand-preview',baseKey=key+'-base';
- const savedStyles=new WeakMap();
+ const savedStyles=window.PortalBrandBootstrap?.savedStyles||new WeakMap();
  let observer=null;
  function recolorInline(target,modern){
   if(!target?.matches)return;
@@ -73,6 +73,7 @@
   if(!hasPreviewContext(previewUserId))clearPreview();
   const identity=preview||active,modern=identity==='2027';
   document.body.dataset.portalIdentity=identity;
+  window.PortalBrandBootstrap?.stop();
   if(observer){observer.disconnect();observer=null;}
   recolorInline(document.documentElement,modern);
   if(modern&&typeof MutationObserver!=='undefined'){
@@ -94,7 +95,7 @@
   // Installation metadata follows the published identity, never a local preview.
   const publishedModern=active==='2027';
   const manifest=document.querySelector('link[rel="manifest"]');
-  if(manifest){const href=publishedModern?'manifest-2027.json':'manifest.json';if(manifest.getAttribute('href')!==href)manifest.setAttribute('href',href);}
+  if(manifest){const href=publishedModern?'manifest.json':'manifest-2026.json';if(manifest.getAttribute('href')!==href)manifest.setAttribute('href',href);}
   const touchIcon=document.querySelector('link[rel="apple-touch-icon"]');
   if(touchIcon){const href=publishedModern?'icon-192-2027.png':'icon-192.png';if(touchIcon.getAttribute('href')!==href)touchIcon.setAttribute('href',href);}
   renderShortcut();
@@ -110,7 +111,7 @@
     previewUserId=permission;
     if(setting.error)console.warn('Identidade visual indisponível',setting.error);
     else{
-     const next=setting.data?.value==='2027'?'2027':'2026';
+     const next=['2026','2027'].includes(setting.data?.value)?setting.data.value:active;
      if(loaded&&next!==active)clearPreview();
      active=next;loaded=true;
     }
