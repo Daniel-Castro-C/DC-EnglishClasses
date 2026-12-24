@@ -390,13 +390,17 @@ function render(data,lang='pt',{title=true}={}){
  const group=category=>{
   const items=catalog.filter(b=>b.category===category),n=items.filter(b=>awards.has(b.id)).length;
   const ordered=[...items.filter(b=>awards.has(b.id)).reverse(),...items.filter(b=>!awards.has(b.id))];
+  const types=[...new Set(items.map(b=>b.metric==='teacher_award'?b.id:b.metric))];
+  const typeOf=b=>b.metric==='teacher_award'?b.id:b.metric;
+  const preview=types.length>1?types.slice(0,2).map(type=>ordered.find(b=>typeOf(b)===type)):ordered.slice(0,2);
+  const remaining=ordered.filter(b=>!preview.includes(b));
   const label=esc(en?category:items[0].categoryPt);
   const badge=b=>{
    const earned=awards.has(b.id),value=data?.metrics?.[b.metric],progress=!earned&&b.threshold&&value!=null?Math.min(100,Math.max(0,Math.floor(Number(value)*100/b.threshold))):null;
    const desc=en?b.en:b.pt;
    return '<div class="signature-badge '+(earned?'is-earned':'is-locked')+'" data-badge-id="'+esc(b.id)+'">'+img(b)+'<strong>'+esc(b.name)+'</strong><small>'+esc(desc)+'</small><span class="signature-badge-state">'+(earned?(en?'Earned':'Conquistada'):b.threshold===null?(en?'Teacher recognition':'Reconhecimento do professor'):(en?'Locked':'Bloqueada'))+'</span>'+(progress===null?'':'<progress max="100" value="'+progress+'" aria-label="'+esc(desc)+'"></progress><small>'+Math.min(Number(value),b.threshold)+' / '+b.threshold+'</small>')+'</div>';
   };
-  return '<div class="signature-badge-column"><h3>'+label+'</h3><small class="signature-category-count">'+n+' / '+items.length+'</small><div class="signature-badge-grid signature-badge-preview">'+ordered.slice(0,2).map(badge).join('')+'</div><details class="signature-badge-category"><summary aria-label="'+esc((en?'Expand or collapse ':'Expandir ou recolher ')+(en?category:items[0].categoryPt))+'"><span aria-hidden="true"></span></summary><div class="signature-badge-grid">'+ordered.slice(2).map(badge).join('')+'</div></details></div>';
+  return '<div class="signature-badge-column"><h3>'+label+'</h3><small class="signature-category-count">'+n+' / '+items.length+'</small><div class="signature-badge-grid signature-badge-preview">'+preview.map(badge).join('')+'</div><details class="signature-badge-category"><summary aria-label="'+esc((en?'Expand or collapse ':'Expandir ou recolher ')+(en?category:items[0].categoryPt))+'"><span aria-hidden="true"></span></summary><div class="signature-badge-grid">'+remaining.map(badge).join('')+'</div></details></div>';
  };
  return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+'<div class="signature-badge-columns">'+groups.map(group).join('')+'</div>'+'</section>';
 }
