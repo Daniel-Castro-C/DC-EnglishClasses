@@ -389,16 +389,16 @@ function render(data,lang='pt',{title=true}={}){
  const img=b=>'<div class="signature-badge-image"><img class="signature-badge-art" loading="lazy" width="144" height="144" src="'+esc(b.file)+'" alt="'+esc(b.name)+'" onerror="this.hidden=true;this.parentElement.classList.add(\'signature-badge-missing\')"><span class="signature-badge-fallback" aria-hidden="true">'+(b.threshold??'✦')+'</span></div>';
  const group=category=>{
   const items=catalog.filter(b=>b.category===category),n=items.filter(b=>awards.has(b.id)).length;
-  return '<details class="signature-badge-category"><summary><span>'+esc(en?category:items[0].categoryPt)+'</span><span>'+n+' / '+items.length+'</span></summary><div class="signature-badge-grid">'+items.map(b=>{
+  const ordered=[...items.filter(b=>awards.has(b.id)).reverse(),...items.filter(b=>!awards.has(b.id))];
+  const label=esc(en?category:items[0].categoryPt);
+  const badge=b=>{
    const earned=awards.has(b.id),value=data?.metrics?.[b.metric],progress=!earned&&b.threshold&&value!=null?Math.min(100,Math.max(0,Math.floor(Number(value)*100/b.threshold))):null;
    const desc=en?b.en:b.pt;
    return '<div class="signature-badge '+(earned?'is-earned':'is-locked')+'" data-badge-id="'+esc(b.id)+'">'+img(b)+'<strong>'+esc(b.name)+'</strong><small>'+esc(desc)+'</small><span class="signature-badge-state">'+(earned?(en?'Earned':'Conquistada'):b.threshold===null?(en?'Teacher recognition':'Reconhecimento do professor'):(en?'Locked':'Bloqueada'))+'</span>'+(progress===null?'':'<progress max="100" value="'+progress+'" aria-label="'+esc(desc)+'"></progress><small>'+Math.min(Number(value),b.threshold)+' / '+b.threshold+'</small>')+'</div>';
-  }).join('')+'</div></details>';
+  };
+  return '<div class="signature-badge-column"><h3>'+label+'</h3><small class="signature-category-count">'+n+' / '+items.length+'</small><div class="signature-badge-grid signature-badge-preview">'+ordered.slice(0,2).map(badge).join('')+'</div><details class="signature-badge-category"><summary aria-label="'+esc((en?'Expand or collapse ':'Expandir ou recolher ')+(en?category:items[0].categoryPt))+'"><span aria-hidden="true"></span></summary><div class="signature-badge-grid">'+ordered.slice(2).map(badge).join('')+'</div></details></div>';
  };
- const recent=(data?.awards||[]).filter(a=>byId.has(a.badge_id)).slice().sort((a,b)=>String(a.awarded_at).localeCompare(String(b.awarded_at))||catalog.indexOf(byId.get(a.badge_id))-catalog.indexOf(byId.get(b.badge_id))).slice(-3).reverse().map(a=>byId.get(a.badge_id));
- const next=catalog.find(b=>b.metric==='completed_classes'&&!awards.has(b.id));
- const featured=[...recent,...(next?[next]:[])].map(b=>'<div class="signature-featured-badge '+(awards.has(b.id)?'is-earned':'is-locked')+'">'+img(b)+'<strong>'+esc(b.name)+'</strong>'+(awards.has(b.id)?'<small>'+(en?'Earned':'Conquistada')+'</small>':'<small>'+(en?'Next class milestone':'Próximo marco de aulas')+'</small>'+(data?.metrics?.completed_classes==null?'':'<progress max="'+b.threshold+'" value="'+Math.min(b.threshold,Math.max(0,Number(data.metrics.completed_classes)))+'"></progress>'))+'</div>').join('');
- return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+('<div class="signature-featured-row">'+featured+'</div>')+groups.map(group).join('')+'</section>';
+ return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+'<div class="signature-badge-columns">'+groups.map(group).join('')+'</div>'+'</section>';
 }
 const key=id=>'dc_signature_badges_seen_v1_'+id;
 function seen(studentId){
