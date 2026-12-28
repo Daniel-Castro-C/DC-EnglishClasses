@@ -21,8 +21,10 @@ Object.assign(I18N.pt, {
   texto_warning_title: 'Importante: não use corretores nem inteligência artificial antes de enviar',
   texto_warning: 'Não use corretores automáticos nem ferramentas de inteligência artificial (ChatGPT, Gemini, Copilot, Grammarly, o corretor do Word etc.) para corrigir o texto antes de enviar. Assim a correção mostra os seus erros de verdade e eu consigo te ajudar no que realmente precisa de atenção. Errar faz parte do aprendizado!',
   texto_form_title: 'Seu texto',
+  texto_guide: 'Tema livre: escreva sobre o seu dia, um plano, uma opinião… Entre 30 e 2.000 caracteres (cerca de 5 a 300 palavras), sem prazo — envie quando estiver pronto.',
   texto_placeholder: 'Write your text here...',
-  texto_counter: '{chars} / {max} caracteres · {words} palavra(s)',
+  texto_counter: '{chars} / {max} caracteres · {words} palavras',
+  texto_counter_one: '{chars} / {max} caracteres · 1 palavra',
   texto_send_btn: 'Enviar para correção',
   texto_too_short: 'Escreva um pouco mais antes de enviar (mínimo de {min} caracteres).',
   texto_too_long: 'O texto passou do limite de {max} caracteres. Divida em partes e envie separadamente.',
@@ -31,12 +33,13 @@ Object.assign(I18N.pt, {
   texto_email_error: 'Texto salvo, mas não foi possível enviar o e-mail de aviso ao professor.',
   texto_sent_success: 'Texto enviado! O professor foi avisado por e-mail.',
   texto_my_title: 'Meus textos enviados',
-  texto_empty: 'Você ainda não enviou nenhum texto.',
+  texto_empty: 'Você ainda não enviou nenhum texto. Escreva o primeiro no campo acima — por exemplo, conte como foi o seu fim de semana ou fale de um plano para o futuro. Depois do envio, a correção do professor aparece aqui.',
   texto_load_error: 'Não foi possível carregar seus textos.',
   texto_status_pending: 'Aguardando correção',
   texto_status_done: 'Correção pronta',
   texto_sent_on: 'Enviado em {date}',
-  texto_words: '{n} palavra(s)',
+  texto_words: '{n} palavras',
+  texto_words_one: '1 palavra',
   texto_correction_label: 'Sua correção',
 });
 Object.assign(I18N.en, {
@@ -50,8 +53,10 @@ Object.assign(I18N.en, {
   texto_warning_title: 'Important: don\'t use correctors or artificial intelligence before sending',
   texto_warning: 'Please don\'t use automatic correctors or artificial intelligence tools (ChatGPT, Gemini, Copilot, Grammarly, Word\'s spell checker, etc.) to fix your text before sending it. That way the correction shows your real mistakes and I can help you with what really needs attention. Making mistakes is part of learning!',
   texto_form_title: 'Your text',
+  texto_guide: 'Free topic: write about your day, a plan, an opinion… Between 30 and 2,000 characters (about 5 to 300 words), with no deadline — send it whenever you are ready.',
   texto_placeholder: 'Write your text here...',
-  texto_counter: '{chars} / {max} characters · {words} word(s)',
+  texto_counter: '{chars} / {max} characters · {words} words',
+  texto_counter_one: '{chars} / {max} characters · 1 word',
   texto_send_btn: 'Send for correction',
   texto_too_short: 'Write a little more before sending (minimum of {min} characters).',
   texto_too_long: 'Your text is over the {max}-character limit. Split it into parts and send them separately.',
@@ -60,12 +65,13 @@ Object.assign(I18N.en, {
   texto_email_error: 'Text saved, but the notification email to your teacher couldn\'t be sent.',
   texto_sent_success: 'Text sent! Your teacher has been notified by email.',
   texto_my_title: 'My submitted texts',
-  texto_empty: 'You haven\'t sent any texts yet.',
+  texto_empty: 'You haven\'t sent any texts yet. Write your first one in the box above — for example, describe your weekend or talk about a plan for the future. After you send it, your teacher\'s correction will appear here.',
   texto_load_error: 'Couldn\'t load your texts.',
   texto_status_pending: 'Waiting for correction',
   texto_status_done: 'Correction ready',
   texto_sent_on: 'Sent on {date}',
-  texto_words: '{n} word(s)',
+  texto_words: '{n} words',
+  texto_words_one: '1 word',
   texto_correction_label: 'Your correction',
 });
 
@@ -152,7 +158,7 @@ async function showVocab(){
         <p>${t('recursos_vocab_sub')}</p>
       </header>
       ${vocab.length ? `
-        <div class="student-resource-count"><span>${t('recursos_count',{n:vocab.length})}</span></div>
+        <div class="student-resource-count"><span>${t(vocab.length===1?'recursos_count_one':'recursos_count',{n:vocab.length})}</span></div>
         <div class="student-vocab-grid">${cards}</div>
       ` : `<div class="student-empty-card">${t('recursos_empty')}</div>`}
     </div>
@@ -161,6 +167,7 @@ async function showVocab(){
 
 // Aluno passou a usar a palavra: ela sai da lista
 async function markAsUsed(dayIndex){
+  if (window.__dcGuestDemo) { portalAlert(guestDemoNotice()); return; }
   const { error } = await sb.from('word_of_day_answers')
     .update({ answer: 'uso', updated_at: new Date().toISOString() })
     .eq('student_id', myProfile.id)
@@ -197,6 +204,7 @@ async function showTexto(){
               <h2>${t('texto_form_title')}</h2>
               <span class="student-soft-tag">English</span>
             </div>
+            <p class="student-muted">${t('texto_guide')}</p>
             <textarea id="texto-input" placeholder="${t('texto_placeholder')}"
               spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
               data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
@@ -247,7 +255,8 @@ function updateTextoCounter(){
   const counter = document.getElementById('texto-counter');
   if (!input || !counter) return;
   const chars = input.value.trim().length;
-  counter.textContent = t('texto_counter', { chars: chars, max: TEXT_MAX, words: countWords(input.value) });
+  const words = countWords(input.value);
+  counter.textContent = t(words===1?'texto_counter_one':'texto_counter', { chars: chars, max: TEXT_MAX, words: words });
   counter.classList.toggle('over', chars > TEXT_MAX);
 }
 
@@ -270,6 +279,7 @@ function buildTextEmailHtml(content){
 }
 
 async function submitText(){
+  if (window.__dcGuestDemo) { showTextoFeedback(guestDemoNotice(), false); return; }
   const input = document.getElementById('texto-input');
   const content = input.value.trim();
 
@@ -310,7 +320,7 @@ async function submitText(){
   if (isTestStudentProfile(myProfile)) {
     btn.disabled = false;
     btn.textContent = t('texto_send_btn');
-    logActivity(myProfile.id, 'text_submission', t('texto_words', {n: words}));
+    logActivity(myProfile.id, 'text_submission', t(words===1?'texto_words_one':'texto_words', {n: words}));
     showTextoFeedback(t('texto_sent_success'), true);
     return;
   }
@@ -326,7 +336,7 @@ async function submitText(){
   btn.disabled = false;
   btn.textContent = t('texto_send_btn');
 
-  logActivity(myProfile.id, 'text_submission', t('texto_words', { n: words }));
+  logActivity(myProfile.id, 'text_submission', t(words===1?'texto_words_one':'texto_words', { n: words }));
 
   if (adminError || !adminProfile) {
     console.error('Erro ao buscar perfil do professor:', adminError);
@@ -410,7 +420,7 @@ function submissionItemHtml(s){
     <details class="lesson-card" style="padding:14px 18px;margin-bottom:10px;">
       <summary class="sub-summary">
         <span class="sub-title">${escapeHtml(short)}
-          <span class="sub-date">${t('texto_sent_on', { date: formatDateLocalized(s.created_at) })} · ${t('texto_words', { n: s.word_count || countWords(s.content) })}</span>
+          <span class="sub-date">${t('texto_sent_on', { date: formatDateLocalized(s.created_at) })} · ${t((s.word_count || countWords(s.content))===1?'texto_words_one':'texto_words', { n: s.word_count || countWords(s.content) })}</span>
         </span>
         ${pill}
       </summary>

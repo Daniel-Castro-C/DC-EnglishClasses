@@ -56,6 +56,7 @@ async function loadMyStatusMap(){
 }
 
 async function setStudyStatus(materialId, status){
+  if (window.__dcGuestDemo) { portalAlert(guestDemoNotice()); return; }
   // clique no botão já marcado: desmarca (volta pro estado "sem marcador")
   if (myStatusMap[materialId] === status) {
     await sb.from('grammar_material_status').delete().eq('student_id', myProfile.id).eq('material_id', materialId);

@@ -1,3 +1,9 @@
+// Aviso padrão das ações de escrita no modo visitante/demonstrativo.
+function guestDemoNotice(){
+  const en = typeof getLang==='function' && getLang()==='en';
+  return en ? 'This is a demonstration: nothing is sent or saved here. This action is available to enrolled students.'
+            : 'Esta é uma demonstração: nada é enviado ou salvo por aqui. Esta ação está disponível para alunos matriculados.';
+}
 function escapeHtml(str){
   return String(str ?? '').replace(/[&<>"']/g, m => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'
@@ -279,7 +285,7 @@ const I18N = {
     // perguntaAoDaniel.js
     my_questions_label: 'Minhas perguntas',
     new_question_nav: '+ Nova pergunta',
-    ask_daniel_intro: 'Você não precisa esperar a próxima aula para tirar uma dúvida sobre inglês! Pergunte aqui sobre qualquer coisa — algo que você viu e não entendeu, um branco que você teve, ou algo que veio à cabeça agora mesmo. Esse é seu canal direto comigo. Suas perguntas e respostas ficam arquivadas aqui, pra você consultar sempre que quiser.',
+    ask_daniel_intro: 'Você não precisa esperar a próxima aula para tirar uma dúvida de inglês. Pergunte aqui sobre qualquer coisa — algo que você viu e não entendeu, uma palavra que escapou ou uma curiosidade do momento. Este é o seu canal direto com o professor, e suas perguntas e respostas ficam guardadas aqui para você consultar sempre que quiser.',
     new_question_title: 'Nova pergunta',
     subject_label: 'Assunto',
     subject_placeholder: 'Ex: Uso do Present Perfect',
@@ -758,14 +764,18 @@ async function getTodayWordOfDay(){
 // mesmo com o portal em português) — só o título do card segue o idioma escolhido.
 function buildWordOfDayCard(entry){
   if (!entry) return '';
+  // Abre recolhido: o aluno expande para ver definição e exemplo.
   return `
-    <div class="word-of-day-card">
+    <details class="word-of-day-card">
       <div class="word-of-day-circle"></div>
-      <div class="word-of-day-label">${t('word_of_day_title')}</div>
-      <div class="word-of-day-term">${escapeHtml(entry.term)}</div>
+      <summary class="word-of-day-summary">
+        <span class="word-of-day-label">${t('word_of_day_title')}</span>
+        <span class="word-of-day-term">${escapeHtml(entry.term)}</span>
+        <span class="word-of-day-chevron" aria-hidden="true">⌄</span>
+      </summary>
       <div class="word-of-day-definition">${escapeHtml(entry.definition)}</div>
       <div class="word-of-day-example">&ldquo;${escapeHtml(entry.example)}&rdquo;</div>
-    </div>
+    </details>
   `;
 }
 
@@ -926,7 +936,7 @@ function studentNotificationCenter(counts){
     ['writing',en?'Corrected text':'Texto corrigido','recursos.html?s=texto']
   ];
   const total=types.reduce((n,[key])=>n+(Number(counts[key])||0),0);
-  return '<details class="student-notification-center"><summary>'+NOTIF_BELL_SVG+'<span>'+(en?'Notifications':'Notificações')+'</span>'+(total?'<b class="student-notification-count">'+total+'</b>':'')+'</summary><div class="student-notification-list">'+(total?types.filter(([key])=>counts[key]).map(([key,label,url])=>'<a href="'+url+'">'+escapeHtml(label)+' <b>'+Number(counts[key])+'</b></a>').join(''):'<p>'+(en?'No new notifications.':'Nenhuma nova notificação.')+'</p>')+'</div></details>';
+  return '<details class="student-notification-center"><summary>'+NOTIF_BELL_SVG+'<span>'+(en?'Notifications':'Notificações')+'</span>'+(total?'<b class="student-notification-count">'+total+'</b>':'')+'</summary><div class="student-notification-list">'+(total?types.filter(([key])=>counts[key]).map(([key,label,url])=>'<a href="'+url+'">'+escapeHtml(label)+' <b>'+Number(counts[key])+'</b></a>').join(''):'<p>'+(en?'No new notifications. Notices about answered questions, corrected texts and new materials will appear here.':'Nenhuma nova notificação. Avisos de perguntas respondidas, textos corrigidos e novos materiais aparecem aqui.')+'</p>')+'</div></details>';
 }
 // Retorna um objeto tipo {aulas: 2, daniel: 1, recursos: 1} com a quantidade de notificações
 // não lidas por módulo (chaves batem com as usadas em buildStudentTopNav)
@@ -998,6 +1008,7 @@ Object.assign(I18N.pt, {
   dashboard_profile_short:I18N.pt.nav_perfil,
   dashboard_send_short:I18N.pt.nav_enviar,
   dashboard_lessons_summary:'aulas disponíveis',
+  dashboard_lessons_summary_one:'aula disponível',
   dashboard_grammar_title:I18N.pt.nav_gramatica,
   dashboard_ask_title:I18N.pt.nav_daniel
 });
@@ -1016,6 +1027,7 @@ Object.assign(I18N.en, {
   dashboard_profile_short:I18N.en.nav_perfil,
   dashboard_send_short:I18N.en.nav_enviar,
   dashboard_lessons_summary:'available lessons',
+  dashboard_lessons_summary_one:'available lesson',
   dashboard_grammar_title:I18N.en.nav_gramatica,
   dashboard_ask_title:I18N.en.nav_daniel
 });
@@ -1028,7 +1040,8 @@ Object.assign(I18N.pt, {
   recursos_vocab:'Expandindo seu vocabulário',
   recursos_vocab_sub:'Palavras que você ainda não costuma usar — transforme vocabulário em prática.',
   recursos_count:'{n} palavras',
-  recursos_empty:'Nenhuma palavra pendente de revisão por enquanto.',
+  recursos_count_one:'1 palavra',
+  recursos_empty:'Nenhuma palavra para revisar por enquanto. As palavras chegam aqui a partir do Termo do dia: quando você marcar “Ainda não uso esta palavra”, ela aparece nesta lista para você praticar.',
   recursos_load_error:'Não foi possível carregar suas palavras.',
   word_use:'Já uso esta palavra',
   word_not_use:'Ainda não uso esta palavra',
@@ -1037,7 +1050,9 @@ Object.assign(I18N.pt, {
   lessons_overview_title:'Minhas aulas',
   lessons_overview_sub:'Revisite suas aulas, encontre materiais e continue aprendendo no seu ritmo.',
   lessons_counter:'aulas registradas',
+  lessons_counter_one:'aula registrada',
   lessons_materials_counter:'materiais',
+  lessons_materials_counter_one:'material',
   lessons_no_materials:'Nenhum material nesta aula ainda.',
   lessons_open_material:'Abrir opções de {type}: {name}',
   lessons_preview:'Visualizar',
@@ -1052,7 +1067,7 @@ Object.assign(I18N.pt, {
   questions_intro_title:'Um espaço para aprender sem medo de perguntar',
   questions_intro_desc:'Envie suas dúvidas sobre inglês e consulte as respostas sempre que quiser.',
   questions_history_title:'Histórico de perguntas',
-  questions_history_empty:'Você ainda não enviou perguntas.',
+  questions_history_empty:'Você ainda não enviou perguntas. Que tal começar agora? Por exemplo: “Qual é a diferença entre much e many?” Envie sua dúvida no formulário ao lado — a resposta do professor aparece aqui, neste histórico.',
   questions_answered_status:'Respondida',
   questions_pending_status:'Aguardando resposta',
   send_kicker:'PARTICIPE DA SUA PRÓXIMA AULA',
@@ -1072,7 +1087,8 @@ Object.assign(I18N.en, {
   recursos_vocab:'Expanding your vocabulary',
   recursos_vocab_sub:'Words you do not use yet — turn new vocabulary into practice.',
   recursos_count:'{n} words',
-  recursos_empty:'No words to review right now.',
+  recursos_count_one:'1 word',
+  recursos_empty:'No words to review right now. Words arrive here from the Term of the Day: when you mark “I don\'t use this word yet”, it appears in this list for you to practice.',
   recursos_load_error:'Could not load your vocabulary.',
   word_use:'I already use this word',
   word_not_use:"I don't use this word yet",
@@ -1081,7 +1097,9 @@ Object.assign(I18N.en, {
   lessons_overview_title:'My lessons',
   lessons_overview_sub:'Revisit lessons, find materials, and keep learning at your pace.',
   lessons_counter:'recorded lessons',
+  lessons_counter_one:'recorded lesson',
   lessons_materials_counter:'materials',
+  lessons_materials_counter_one:'material',
   lessons_no_materials:'No materials have been added to this lesson.',
   lessons_open_material:'Open options for {type}: {name}',
   lessons_preview:'Preview',
@@ -1096,7 +1114,7 @@ Object.assign(I18N.en, {
   questions_intro_title:'A space to learn without being afraid to ask',
   questions_intro_desc:'Ask English questions and revisit the answers whenever you want.',
   questions_history_title:'Question history',
-  questions_history_empty:'You have not sent any questions yet.',
+  questions_history_empty:'You have not sent any questions yet. How about starting now? For example: “What is the difference between much and many?” Send your question using the form — your teacher\'s answer will appear here, in this history.',
   questions_answered_status:'Answered',
   questions_pending_status:'Waiting for answer',
   send_kicker:'HELP SHAPE YOUR NEXT LESSON',

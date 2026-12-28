@@ -142,7 +142,7 @@ const catalog=[
     "order": 2,
     "metric": "completed_grammar_guides",
     "threshold": 10,
-    "pt": "Concluir 10 Grammar Guides.",
+    "pt": "Concluir 10 Guias de Gramática.",
     "en": "Complete 10 Grammar Guides.",
     "file": "badges/signature-2027/independent-learning-grammar-explorer.png"
   },
@@ -178,7 +178,7 @@ const catalog=[
     "order": 5,
     "metric": "completed_grammar_guides",
     "threshold": 50,
-    "pt": "Concluir 50 Grammar Guides.",
+    "pt": "Concluir 50 Guias de Gramática.",
     "en": "Complete 50 Grammar Guides.",
     "file": "badges/signature-2027/independent-learning-grammar-master.png"
   },

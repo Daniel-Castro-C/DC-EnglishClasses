@@ -60,9 +60,9 @@
       case 'grammar_materials':{
         const map=await demoAssets();
         data=[
-          {id:'demo-grammar-basic',level:'basico',sublevel:'A1',title:'Grammar Guide — Basic · Sample',file_path:map.grammar_basic_pt?'demo/Grammar-Basic-PT.pdf':'demo/Grammar-Basic-EN.pdf',file_path_en:map.grammar_basic_pt&&map.grammar_basic_en?'demo/Grammar-Basic-EN.pdf':null,video_visible:false},
-          {id:'demo-grammar-intermediate',level:'intermediario',sublevel:'B1',title:'Grammar Guide — Intermediate · Sample',file_path:'demo/Grammar-Intermediate-EN.pdf',video_visible:false},
-          {id:'demo-grammar-advanced',level:'avancado',sublevel:'C1',title:'Grammar Guide — Advanced · Sample',file_path:'demo/Grammar-Advanced-EN.pdf',video_visible:false}
+          {id:'demo-grammar-basic',level:'basico',sublevel:'A1',title:'Grammar Guide — Basic',file_path:map.grammar_basic_pt?'demo/Grammar-Basic-PT.pdf':'demo/Grammar-Basic-EN.pdf',file_path_en:map.grammar_basic_pt&&map.grammar_basic_en?'demo/Grammar-Basic-EN.pdf':null,video_visible:false},
+          {id:'demo-grammar-intermediate',level:'intermediario',sublevel:'B1',title:'Grammar Guide — Intermediate',file_path:'demo/Grammar-Intermediate-EN.pdf',video_visible:false},
+          {id:'demo-grammar-advanced',level:'avancado',sublevel:'C1',title:'Grammar Guide — Advanced',file_path:'demo/Grammar-Advanced-EN.pdf',video_visible:false}
         ].filter(row=>map[demoAssetKeys[row.file_path]]);
         break;
       }

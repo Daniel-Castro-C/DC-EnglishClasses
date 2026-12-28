@@ -46,7 +46,12 @@
     overflow:hidden;
   }
   .word-of-day-circle{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border:1px solid rgba(127,168,217,0.25);border-radius:50%;pointer-events:none;}
-  .word-of-day-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8FA0BF;margin-bottom:12px;font-weight:600;position:relative;}
+  .word-of-day-summary{cursor:pointer;list-style:none;position:relative;display:flex;flex-direction:column;gap:12px;}
+  .word-of-day-summary::-webkit-details-marker{display:none;}
+  .word-of-day-chevron{position:absolute;right:0;top:0;color:#8FA0BF;font-size:20px;line-height:1;transition:transform .2s;}
+  .word-of-day-card[open] .word-of-day-chevron{transform:rotate(180deg);}
+  .word-of-day-card[open] .word-of-day-summary{margin-bottom:8px;}
+  .word-of-day-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8FA0BF;font-weight:600;position:relative;}
   .word-of-day-term{font-family:'Baskerville Old Face','Libre Baskerville',Georgia,serif;font-size:26px;font-weight:700;color:#F1F0EA;margin-bottom:8px;text-transform:capitalize;position:relative;}
   .word-of-day-definition{font-size:14px;color:#AEBBD2;margin-bottom:10px;line-height:1.55;position:relative;max-width:520px;}
   .word-of-day-example{font-size:14px;font-style:italic;color:#7FA8D9;line-height:1.55;position:relative;max-width:520px;}
@@ -375,7 +380,7 @@ function previewBadgeCelebration(){
 
       <div class="dashboard-section-heading">
         <h2>${t('dashboard_quick_title')}</h2>
-        <span>${lessonCount || 0} ${t('dashboard_lessons_summary')}</span>
+        <span>${lessonCount || 0} ${t((lessonCount||0)===1?'dashboard_lessons_summary_one':'dashboard_lessons_summary')}</span>
       </div>
 
       <div class="home-cards">

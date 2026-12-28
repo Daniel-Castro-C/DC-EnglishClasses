@@ -126,6 +126,7 @@ function showFeedback(msg, ok){
 }
 
 async function submitQuestion(){
+  if (window.__dcGuestDemo) { showFeedback(guestDemoNotice(), false); return; }
   const subject = document.getElementById('q-subject').value.trim();
   const question = document.getElementById('q-question').value.trim();
 
