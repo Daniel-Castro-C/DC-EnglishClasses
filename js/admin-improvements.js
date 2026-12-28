@@ -199,15 +199,22 @@
   }
 
   /* 7/9. Ações destrutivas: menor peso + confirmação; passos da correção */
+  var confirmedActions = new WeakSet();
   function tameDestructive() {
     Array.prototype.slice.call(document.querySelectorAll('button,a')).forEach(function (b) {
       if (!/^\s*(excluir|descartar|apagar|remover)/i.test(b.textContent) || b.dataset.dcImp) return;
       b.dataset.dcImp = '1';
       b.classList.add('dc-imp-danger');
       b.addEventListener('click', function (e) {
-        if (!window.confirm('Confirmar: ' + b.textContent.trim() + '? Esta ação pode não ter volta.')) {
-          e.preventDefault(); e.stopImmediatePropagation();
-        }
+        if (confirmedActions.has(b)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (b.dataset.dcConfirmPending) return;
+        b.dataset.dcConfirmPending = '1';
+        window.portalConfirm('Confirmar: ' + b.textContent.trim() + '? Esta ação pode não ter volta.').then(function (accepted) {
+          if (!accepted || !b.isConnected) return;
+          confirmedActions.add(b);
+          try { b.click(); } finally { confirmedActions.delete(b); }
+        }).finally(function () { delete b.dataset.dcConfirmPending; });
       }, true);
     });
     if (/Textos para Correção/i.test(heading())) {
