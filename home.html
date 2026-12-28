@@ -375,7 +375,7 @@ function previewBadgeCelebration(){
 
       <div class="dashboard-section-heading">
         <h2>${t('dashboard_quick_title')}</h2>
-        <span>${lessonCount || 0} ${t('dashboard_lessons_summary')}</span>
+        <span>${lessonCount || 0} ${t((lessonCount||0)===1?'dashboard_lessons_summary_one':'dashboard_lessons_summary')}</span>
       </div>
 
       <div class="home-cards">

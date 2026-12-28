@@ -101,8 +101,8 @@ function renderLessonsPage(){
         <p>${t('lessons_overview_sub')}</p>
       </header>
       <div class="student-lessons-statbar">
-        <div class="student-lessons-stat"><strong>${count}</strong><span>${t('lessons_counter')}</span></div>
-        <div class="student-lessons-stat"><strong>${currentResources.length}</strong><span>${t('lessons_materials_counter')}</span></div>
+        <div class="student-lessons-stat"><strong>${count}</strong><span>${t(count===1?'lessons_counter_one':'lessons_counter')}</span></div>
+        <div class="student-lessons-stat"><strong>${currentResources.length}</strong><span>${t(currentResources.length===1?'lessons_materials_counter_one':'lessons_materials_counter')}</span></div>
       </div>
       <div class="student-lessons-toolbar">
         <div>
