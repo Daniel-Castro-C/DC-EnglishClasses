@@ -86,7 +86,6 @@
   /* 3/8. Busca instantânea genérica por módulo */
   var FILTER_MODULES = [
     { match: /Guias de Gramática/i, placeholder: 'Buscar guia por título ou nível…', level: true },
-    { match: /Comunicados/i, placeholder: 'Buscar comunicado…' },
     { match: /Pergunte ao Daniel/i, placeholder: 'Buscar por aluno ou tema…' },
     { match: /Textos para Correção/i, placeholder: 'Buscar texto por aluno…' },
     { match: /Banco de Aulas/i, placeholder: 'Buscar aula, aluno ou tema…', instantExisting: true }
