@@ -144,7 +144,7 @@ function renderNav(){
   return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'"'+(active?' aria-current="page"':'')+'>'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+(key==='textos'?'<span data-crm-nav-texts>'+crmCountBadge(textPendingTotal,'Textos aguardando correção')+'</span>':'')+'</button>';
  };
  const nav=document.getElementById('nav-container');
- const wasOpen=nav.querySelector('.dc-imp-config')?.open;
+ const wasOpen=nav.querySelector?.('.dc-imp-config')?.open;
  nav.innerHTML=groups.map(([label,items])=>{
   const normal=items.filter(([key])=>!configKeys.has(key)&&key!=='student-registration');
   const config=items.filter(([key])=>configKeys.has(key));
