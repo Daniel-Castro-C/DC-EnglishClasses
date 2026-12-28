@@ -64,3 +64,10 @@
  body:not(.admin-crm) .signature-achievements[data-mobile-stage] .signature-mobile-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;}
  body:not(.admin-crm) .signature-achievements[data-mobile-stage="all"] .signature-mobile-more{display:none;}
 }
+
+/* Mobile categories retain their intrinsic height, even beside an expanded card. */
+@media(max-width:600px){
+ .signature-achievements:has(>.signature-mobile-toggle) .signature-badge-columns{align-items:start;}
+ .signature-achievements:has(>.signature-mobile-toggle) .signature-badge-column{align-self:start;}
+ .signature-achievements:has(>.signature-mobile-toggle) .signature-badge-column .signature-badge-preview{flex:none;}
+}
