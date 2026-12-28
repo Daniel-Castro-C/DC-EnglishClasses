@@ -1,4 +1,5 @@
 let myProfile = null;
+let reportUnit = null;
 let activeLevel = null; // null = tela de seleção de nível
 let grammarUnlocked = false;
 let notifCounts = {};
@@ -41,8 +42,23 @@ function levelLabel(level){
   }
 
   await loadMyStatusMap();
+  const target=new URLSearchParams(location.search).get('unit');
+  if(target&&/^[0-9a-f-]{36}$/i.test(target)){
+    const {data:material,error}=await sb.from('grammar_materials').select('*').eq('id',target).maybeSingle();
+    if(!error&&material){
+      reportUnit=material;
+      renderReportUnit();
+      return;
+    }
+  }
   renderLevelSelection();
 })();
+
+function renderReportUnit(){
+  if(!reportUnit||!grammarUnlocked)return;
+  currentMaterials=[reportUnit];
+  document.getElementById('main-content').innerHTML='<div class="topline"><h1>'+t('nav_gramatica')+'</h1><button class="btn-ghost" onclick="renderLevelSelection()">'+t('back_to_levels')+'</button></div><div class="lesson-card">'+materialItemHtml(reportUnit,true)+'</div>';
+}
 
 // Carrega, de uma vez, o status ("estudado"/"estudar_mais") que o próprio aluno já marcou
 async function loadMyStatusMap(){
@@ -69,7 +85,9 @@ async function setStudyStatus(materialId, status){
     myStatusMap[materialId] = status;
   }
   // re-renderiza só a tela atual, sem recarregar tudo de novo
-  if (searchTerm) {
+  if (reportUnit) {
+    renderReportUnit();
+  } else if (searchTerm) {
     renderSearchResults();
   } else if (activeLevel) {
     showLevel(activeLevel);
@@ -102,6 +120,7 @@ function studyFilterControlHtml(){
 }
 
 function renderLevelSelection(){
+  reportUnit=null;
   activeLevel = null;
   searchTerm = '';
   renderNav();
@@ -214,6 +233,7 @@ function materialItemHtml(m, showLevelTag){
 }
 
 async function showLevel(level){
+  reportUnit=null;
   activeLevel = level;
   searchTerm = '';
   renderNav();
