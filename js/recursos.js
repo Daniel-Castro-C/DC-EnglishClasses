@@ -141,7 +141,7 @@ async function showVocab(){
   }
   vocab = rows;
   let reportWords=[];
-  if(document.body.dataset.portalIdentity==='2027'){
+  if(!window.__dcGuestDemo && document.body?.dataset?.portalIdentity==='2027'){
     const {data,error}=await sb.from('report_saved_vocabulary').select('term,definition,example').eq('student_id',myProfile.id).order('created_at',{ascending:false});
     if(!error)reportWords=data||[];
   }
@@ -175,6 +175,7 @@ async function showVocab(){
 document.addEventListener('click',async e=>{
   const button=e.target.closest('[data-report-word]');
   if(!button)return;
+  if(window.__dcGuestDemo){portalAlert(guestDemoNotice());return;}
   button.disabled=true;
   const {error}=await sb.from('report_saved_vocabulary').delete().eq('student_id',myProfile.id).eq('term',button.dataset.reportWord);
   if(error){button.disabled=false;portalAlert(t('word_save_error'));return;}
