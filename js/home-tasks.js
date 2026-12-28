@@ -278,4 +278,4 @@
     }
   };
 })();
-
+/* Card Tarefa: homework nativo com fallback para PDF. */
