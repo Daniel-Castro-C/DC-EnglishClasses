@@ -55,3 +55,12 @@
 @media(max-width:340px){.signature-badge-columns{grid-template-columns:1fr;}}
 
 .signature-badge-column .signature-badge-category>summary::marker{content:'';}
+
+.signature-mobile-toggle,.signature-mobile-actions{display:none;}
+@media(max-width:600px){
+ body:not(.admin-crm) .signature-achievements:has(>.signature-mobile-toggle)>.achievements-wall-title{display:none;}
+ body:not(.admin-crm) .signature-mobile-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:4px 0;min-height:44px;}
+ body:not(.admin-crm) .signature-achievements:has(>.signature-mobile-toggle):not([data-mobile-stage])>.signature-mobile-content{display:none;}
+ body:not(.admin-crm) .signature-achievements[data-mobile-stage] .signature-mobile-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;}
+ body:not(.admin-crm) .signature-achievements[data-mobile-stage="all"] .signature-mobile-more{display:none;}
+}
