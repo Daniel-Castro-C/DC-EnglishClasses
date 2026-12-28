@@ -764,14 +764,18 @@ async function getTodayWordOfDay(){
 // mesmo com o portal em português) — só o título do card segue o idioma escolhido.
 function buildWordOfDayCard(entry){
   if (!entry) return '';
+  // Abre recolhido: o aluno expande para ver definição e exemplo.
   return `
-    <div class="word-of-day-card">
+    <details class="word-of-day-card">
       <div class="word-of-day-circle"></div>
-      <div class="word-of-day-label">${t('word_of_day_title')}</div>
-      <div class="word-of-day-term">${escapeHtml(entry.term)}</div>
+      <summary class="word-of-day-summary">
+        <span class="word-of-day-label">${t('word_of_day_title')}</span>
+        <span class="word-of-day-term">${escapeHtml(entry.term)}</span>
+        <span class="word-of-day-chevron" aria-hidden="true">⌄</span>
+      </summary>
       <div class="word-of-day-definition">${escapeHtml(entry.definition)}</div>
       <div class="word-of-day-example">&ldquo;${escapeHtml(entry.example)}&rdquo;</div>
-    </div>
+    </details>
   `;
 }
 
