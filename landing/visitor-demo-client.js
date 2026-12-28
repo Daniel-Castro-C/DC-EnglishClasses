@@ -57,6 +57,13 @@
       case 'lessons':data=[{...lesson,resources}];break;
       case 'resources':data=resources;break;
       case 'word_of_day':data=[word];break;
+      case 'performance_reports':data=[{lesson_id:lesson.id,published_at:'2026-01-01T12:03:00Z',content:{
+        manual_homework:'Escrever 5 frases sobre seus planos para o fim de semana usando going to.',
+        homework:[{unit:'1.1',material_id:'demo-grammar-basic',title:'Grammar Guide — Basic · Unit 1.1',sublevel:'A1',book:'1'}],
+        writing:null
+      }}];break;
+      case 'performance_report_progress':data=[];break;
+      case 'text_submissions':data=[];break;
       case 'app_settings':data=[{key:'grammar_guides_locked',value:'false'},{key:'portal_visual_identity',value:'2027'}];break;
       case 'grammar_materials':{
         const map=await demoAssets();
@@ -72,7 +79,9 @@
     for(const [name,value] of params){
       if(name==='student_id'&&table==='lessons')data=data.filter(x=>x.student_id===value);
       if(name==='lesson_id'&&table==='resources')data=data.filter(x=>x.lesson_id===value);
-      if(name==='in_lesson_id'&&table==='resources')data=data.filter(x=>value.includes(x.lesson_id));
+      if(name==='in_lesson_id'&&(table==='resources'||table==='performance_reports'))data=data.filter(x=>value.includes(x.lesson_id));
+      if(name==='lesson_id'&&table==='performance_report_progress')data=data.filter(x=>x.lesson_id===value);
+      if(name==='report_lesson_id'&&table==='text_submissions')data=data.filter(x=>x.report_lesson_id===value);
       if(name==='type'&&table==='resources')data=data.filter(x=>x.type===value);
       if(name==='id'&&table==='profiles')data=data.filter(x=>x.id===value);
       if(name==='role'&&table==='profiles')data=data.filter(x=>x.role===value);

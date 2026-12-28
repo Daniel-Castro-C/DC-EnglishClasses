@@ -1,12 +1,14 @@
 /* Card "Tarefa" do Início do aluno.
-   Fonte (sem migração): a lição de casa vive no PDF do relatório de desempenho
-   (resources.type='rep') da aula mais recente; não há campo estruturado de
-   homework no banco nem no admin. Segunda fonte real: palavras marcadas como
-   "ainda não uso" (word_of_day_answers.answer='nao_uso').
-   Prazo: véspera da próxima aula, derivada de student_next_lesson_days
-   (dias até a próxima aula, já calculado para o card de videochamada).
-   Conclusão da tarefa do relatório: local (localStorage por aluno), pois não
-   há campo de conclusão no banco — limitação conhecida, ver PR. */
+   Fonte principal: homework estruturado do Performance Report nativo
+   publicado mais recente (performance_reports.content: manual_homework,
+   homework[] de unidades e writing), com conclusão gravada em
+   performance_report_progress.homework_done (visível ao professor).
+   Fallback legado: sem relatório nativo com homework, a lição do PDF
+   (resources.type='rep') da aula mais recente, com conclusão local.
+   Precedência: a fonte da aula mais recente vence; em empate, a nativa —
+   nunca duplica a tarefa da mesma aula. Segunda fonte real: palavras
+   marcadas como "ainda não uso" (word_of_day_answers.answer='nao_uso').
+   Prazo: véspera da próxima aula, derivada de student_next_lesson_days. */
 (function () {
   'use strict';
 
@@ -57,6 +59,57 @@
       .limit(12);
     if (error) throw error;
     hasLessons = !!(lessons && lessons.length);
+    let nativeLessonDate = null;
+    const nativeTasks = [];
+    if (hasLessons) {
+      try {
+        const { data: nativeReports, error: nativeError } = await sb.from('performance_reports')
+          .select('lesson_id, content, published_at')
+          .in('lesson_id', lessons.map(l => l.id));
+        if (!nativeError && nativeReports && nativeReports.length) {
+          const byLesson = new Map(lessons.map(l => [l.id, l]));
+          const sorted = nativeReports
+            .filter(r => byLesson.has(r.lesson_id))
+            .sort((a, b) => {
+              const la = byLesson.get(a.lesson_id), lb = byLesson.get(b.lesson_id);
+              return String(lb.lesson_date || '').localeCompare(String(la.lesson_date || '')) ||
+                String(b.published_at || '').localeCompare(String(a.published_at || ''));
+            });
+          const report = sorted[0];
+          const content = (report && report.content) || {};
+          const units = Array.isArray(content.homework) ? content.homework : [];
+          const manual = typeof content.manual_homework === 'string' ? content.manual_homework.trim() : '';
+          const writing = content.writing && content.writing.prompt ? content.writing : null;
+          if (report && (units.length || manual || writing)) {
+            const lesson = byLesson.get(report.lesson_id);
+            nativeLessonDate = lesson.lesson_date || '';
+            const { data: progress } = await sb.from('performance_report_progress')
+              .select('reviewed, homework_done')
+              .eq('lesson_id', report.lesson_id)
+              .maybeSingle();
+            if ((units.length || manual) && !(progress && progress.homework_done)) {
+              nativeTasks.push({
+                id: 'native:' + report.lesson_id, kind: 'native', lesson,
+                units, manual, reviewed: !!(progress && progress.reviewed),
+                completable: true
+              });
+            }
+            if (writing) {
+              const { data: submission, error: subError } = await sb.from('text_submissions')
+                .select('id, status')
+                .eq('report_lesson_id', report.lesson_id)
+                .maybeSingle();
+              if (!subError && !submission) {
+                nativeTasks.push({
+                  id: 'writing:' + report.lesson_id, kind: 'writing', lesson,
+                  prompt: writing.prompt, completable: false
+                });
+              }
+            }
+          }
+        }
+      } catch (e) { /* nativo indisponível: cai para o fallback legado */ }
+    }
     if (hasLessons) {
       const { data: reports, error: repError } = await sb.from('resources')
         .select('id, lesson_id, created_at')
@@ -65,16 +118,24 @@
         .order('created_at', { ascending: false })
         .limit(12);
       if (repError) throw repError;
+      if (!reports || !reports.length) tasks.push(...nativeTasks);
       if (reports && reports.length) {
         // Só o relatório mais recente: os anteriores já foram superados.
+        // Se o nativo da mesma aula (ou de aula mais recente) já tinha
+        // homework concluído, não ressuscita a tarefa pelo PDF.
         const report = reports[0];
         const lesson = lessons.find(l => l.id === report.lesson_id);
+        if (nativeLessonDate && lesson && String(lesson.lesson_date || '') <= nativeLessonDate) {
+          // Precedência do nativo (mesma aula ou mais recente): sem duplicar pelo PDF.
+          tasks.push(...nativeTasks);
+        } else {
         tasks.push({
           id: 'rep:' + report.id,
           kind: 'report',
           lesson,
           completable: true
-        });
+          });
+        }
       }
     }
     try {
@@ -103,6 +164,36 @@
                  : (origin ? '<div class="home-task-meta">' + escapeHtml(origin) + '</div>' : '')) +
           due +
           '<a class="home-task-action" href="aluno.html">' + (en ? 'Open the report in My lessons' : 'Abrir o relatório em Minhas aulas') + '</a>' +
+        '</div></div>';
+    }
+    if (task.kind === 'native') {
+      const origin = lessonOrigin(task.lesson, en);
+      const unitsHtml = task.units.length
+        ? '<div class="home-task-meta">' + (en ? 'Review the assigned unit' + (task.units.length > 1 ? 's' : '') + ':' : 'Revise a' + (task.units.length > 1 ? 's unidades indicadas' : ' unidade indicada') + ':') + '</div>' +
+          task.units.map(u =>
+            '<a class="home-task-action" href="guias-gramatica.html?unit=' + encodeURIComponent(u.material_id || '') + '">' +
+              escapeHtml((u.book ? (en ? 'Book ' : 'Livro ') + u.book + ' · ' : '') + (u.title || u.unit || '')) + '</a>'
+          ).join(' ')
+        : '';
+      return '<div class="home-task" data-task-id="' + escapeHtml(task.id) + '">' +
+        '<label class="home-task-check"><input type="checkbox" data-home-task-native="' + escapeHtml(task.lesson.id) +
+          '" data-reviewed="' + (task.reviewed ? '1' : '0') + '" aria-label="' +
+          (en ? 'Mark homework as done' : 'Marcar lição de casa como feita') + '"></label>' +
+        '<div class="home-task-body">' +
+          '<strong>' + escapeHtml(task.manual || (en ? 'Homework from your performance report' : 'Lição de casa do seu relatório de desempenho')) + '</strong>' +
+          (origin ? '<div class="home-task-meta">' + escapeHtml(origin) + '</div>' : '') +
+          unitsHtml + due +
+        '</div></div>';
+    }
+    if (task.kind === 'writing') {
+      const origin = lessonOrigin(task.lesson, en);
+      return '<div class="home-task" data-task-id="' + escapeHtml(task.id) + '">' +
+        '<span class="home-task-check home-task-check-static" aria-hidden="true"></span>' +
+        '<div class="home-task-body">' +
+          '<strong>' + (en ? 'Writing Practice: ' : 'Prática de escrita: ') + escapeHtml(task.prompt) + '</strong>' +
+          (origin ? '<div class="home-task-meta">' + escapeHtml(origin) + '</div>' : '') +
+          due +
+          '<a class="home-task-action" href="aluno.html">' + (en ? 'Write in My lessons' : 'Escrever em Minhas aulas') + '</a>' +
         '</div></div>';
     }
     return '<div class="home-task" data-task-id="vocab">' +
@@ -144,6 +235,30 @@
             '</span></div>' +
           pending.map(t => taskHtml(t, lessonDays, en)).join('') +
         '</section>';
+      holder.querySelectorAll('[data-home-task-native]').forEach(box => {
+        box.addEventListener('change', async () => {
+          if (window.__dcGuestDemo) {
+            box.checked = false;
+            portalAlert(guestDemoNotice());
+            return;
+          }
+          box.disabled = true;
+          try {
+            const { error } = await sb.from('performance_report_progress').upsert({
+              lesson_id: box.dataset.homeTaskNative,
+              reviewed: box.dataset.reviewed === '1',
+              homework_done: true,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'lesson_id' });
+            if (error) throw error;
+            renderHomeTasks(profile, lessonDays);
+          } catch (e) {
+            box.checked = false;
+            box.disabled = false;
+            portalAlert(en ? 'Unable to save. Please try again.' : 'Não foi possível salvar. Tente novamente.');
+          }
+        });
+      });
       holder.querySelectorAll('[data-home-task-done]').forEach(box => {
         box.addEventListener('change', () => {
           if (window.__dcGuestDemo) {
