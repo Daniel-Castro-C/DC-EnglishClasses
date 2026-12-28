@@ -30,10 +30,10 @@
   /* 4. Menu: Adicionar aluno junto de Alunos; raridades em Configurações */
   function reorganizeMenu() {
     var nav = document.getElementById('nav-container');
-    if (!nav || nav.dataset.dcImp) return;
+    if (!nav) return;
     var items = Array.prototype.slice.call(nav.querySelectorAll('.nav-item'));
     if (!items.length) return;
-    nav.dataset.dcImp = '1';
+    if (nav.querySelector('.dc-imp-config')) { injectGlobalSearch(nav); return; }
     function byLabel(t) { return items.filter(function (b) { return b.textContent.indexOf(t) > -1; })[0]; }
     var alunos = byLabel('Alunos'), add = byLabel('Adicionar aluno');
     if (alunos && add) alunos.after(add);
