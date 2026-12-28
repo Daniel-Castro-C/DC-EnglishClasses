@@ -35,8 +35,8 @@
     if (!items.length) return;
     if (nav.querySelector('.dc-imp-config')) { injectGlobalSearch(nav); return; }
     function byLabel(t) { return items.filter(function (b) { return b.textContent.indexOf(t) > -1; })[0]; }
-    var alunos = byLabel('Alunos'), add = byLabel('Adicionar aluno');
-    if (alunos && add) alunos.after(add);
+    var add = byLabel('Adicionar aluno');
+    if (add) add.style.display = 'none';
     var configNames = ['Diagnóstico Técnico', 'Gerenciamento de Armazenamento', 'Encerramento do Ano Letivo', 'Identidade Visual'];
     var configItems = configNames.map(byLabel).filter(Boolean);
     if (configItems.length) {
@@ -264,10 +264,22 @@
   }
 
   var scheduled = false;
+  function injectAddStudent() {
+    if (!/^Alunos/i.test(heading())) return;
+    var m = main(); if (!m || m.querySelector('.dc-imp-add-student')) return;
+    var h = m.querySelector('h1,h2'); if (!h) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'dc-imp-add-student';
+    btn.textContent = '+ Adicionar aluno';
+    btn.style.cssText = 'margin:10px 0;padding:10px 18px;border:1px solid ' + GOLD + ';border-radius:10px;background:' + GREEN + ';color:#fff;font:inherit;font-weight:700;cursor:pointer';
+    btn.onclick = function () { if (typeof openStudentRegistration === 'function') openStudentRegistration(); };
+    h.after(btn);
+  }
+
   function run() {
     scheduled = false;
     try {
-      reorganizeMenu(); groupPendencies(); injectFilter();
+      reorganizeMenu(); groupPendencies(); injectFilter(); injectAddStudent();
       collapseHolidays(); formatDates(); tameDestructive(); enrichClassCards();
     } catch (e) { /* defensivo: nunca quebrar o painel */ }
   }
