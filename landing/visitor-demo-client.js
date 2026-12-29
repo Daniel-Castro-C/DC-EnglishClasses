@@ -6,7 +6,8 @@
   const visitorId='visitor-demo-local';
   const profile={id:visitorId,email:'visitante@demo.invalid',full_name:'Visitante',role:'student',avatar_url:null,preferred_language:null,preferred_theme:null,permanent_lesson_link:null,lesson_weekday:null,lesson_time:null,has_seen_onboarding:true,lesson_topics_seen_at:'2026-01-01T00:00:00Z'};
   // Exactly one fictional class, independent of actual student accounts.
-  const lesson={id:'demo-music',student_id:visitorId,title:'Class #1',topic:'Music and Concerts',lesson_date:null,created_at:'2026-01-01T12:00:00Z'};
+  const demoLessonDate=new Date(Date.now()-2*864e5).toISOString().slice(0,10); // aula fictícia de 2 dias atrás
+  const lesson={id:'demo-music',student_id:visitorId,title:'Class #1',topic:'Music and Concerts',lesson_date:demoLessonDate,created_at:'2026-01-01T12:00:00Z'};
   const resourceSlots=[
     {id:'demo-music-slides',lesson_id:lesson.id,name:'Music and Concerts — Modo Demonstração',type:'ppt',file_path:'demo/Music and Concerts - Modo Demonstração.pdf',created_at:'2026-01-01T12:01:00Z'},
     {id:'demo-music-report',lesson_id:lesson.id,name:'Relatório de desempenho — Music and Concerts',type:'rep',file_path:'demo/Music and Concerts - Relatório de desempenho - Modo Demonstração.pdf',created_at:'2026-01-01T12:02:00Z'}
@@ -56,6 +57,13 @@
       case 'lessons':data=[{...lesson,resources}];break;
       case 'resources':data=resources;break;
       case 'word_of_day':data=[word];break;
+      case 'performance_reports':data=[{lesson_id:lesson.id,published_at:'2026-01-01T12:03:00Z',content:{
+        manual_homework:'Escrever 5 frases sobre seus planos para o fim de semana usando going to.',
+        homework:[{unit:'1.1',material_id:'demo-grammar-basic',title:'Grammar Guide — Basic · Unit 1.1',sublevel:'A1',book:'1'}],
+        writing:null
+      }}];break;
+      case 'performance_report_progress':data=[];break;
+      case 'text_submissions':data=[];break;
       case 'app_settings':data=[{key:'grammar_guides_locked',value:'false'},{key:'portal_visual_identity',value:'2027'}];break;
       case 'grammar_materials':{
         const map=await demoAssets();
@@ -71,7 +79,10 @@
     for(const [name,value] of params){
       if(name==='student_id'&&table==='lessons')data=data.filter(x=>x.student_id===value);
       if(name==='lesson_id'&&table==='resources')data=data.filter(x=>x.lesson_id===value);
-      if(name==='in_lesson_id'&&table==='resources')data=data.filter(x=>value.includes(x.lesson_id));
+      if(name==='in_lesson_id'&&(table==='resources'||table==='performance_reports'))data=data.filter(x=>value.includes(x.lesson_id));
+      if(name==='lesson_id'&&table==='performance_report_progress')data=data.filter(x=>x.lesson_id===value);
+      if(name==='report_lesson_id'&&table==='text_submissions')data=data.filter(x=>x.report_lesson_id===value);
+      if(name==='type'&&table==='resources')data=data.filter(x=>x.type===value);
       if(name==='id'&&table==='profiles')data=data.filter(x=>x.id===value);
       if(name==='role'&&table==='profiles')data=data.filter(x=>x.role===value);
       if(name==='key'&&table==='app_settings')data=data.filter(x=>x.key===value);
@@ -103,7 +114,7 @@
       if(params.p_student&&params.p_student!==visitorId)return deny();
       if(name==='completed_lesson_count')return {data:1,error:null};
       if(name==='portal_history_progress')return {data:{completed:1,award_floor:1},error:null};
-      if(name==='student_next_lesson_days')return {data:null,error:null};
+      if(name==='student_next_lesson_days')return {data:3,error:null}; // próxima aula fictícia em 3 dias: tarefa vence na véspera
       return deny();
     },
     auth:{

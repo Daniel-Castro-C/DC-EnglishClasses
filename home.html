@@ -21,6 +21,23 @@
   .home-card .icon svg{width:22px;height:22px;display:block;}
   .home-card h3{margin:0 0 6px;font-size:17px;}
   .home-card p{margin:0;color:var(--text-soft);font-size:13.5px;line-height:1.5;}
+
+  /* Card Tarefa (topo do Início) */
+  .home-tasks{background:var(--paper-card);border:1px solid #B69A69;border-radius:14px;padding:18px 20px;margin-bottom:18px;}
+  .home-tasks-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .home-tasks-kicker{font-size:11px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:#9A7B45;}
+  .home-tasks-count{background:#F3EFE6;color:#1E3D2F;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;}
+  .home-task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(182,154,105,.4);}
+  .home-task:first-of-type{border-top:none;}
+  .home-task-check{flex:none;margin-top:2px;}
+  .home-task-check input{width:20px;height:20px;accent-color:#1E3D2F;cursor:pointer;}
+  .home-task-check-static{width:20px;height:20px;border:2px solid #B69A69;border-radius:6px;box-sizing:border-box;}
+  .home-task-body strong{color:var(--text);}
+  .home-task-meta{font-size:13.5px;color:var(--text-soft);margin-top:2px;}
+  .home-task-due{font-size:12.5px;font-weight:700;color:#9A7B45;margin-top:4px;}
+  .home-task-action{display:inline-block;margin-top:8px;border:1px solid #B69A69;border-radius:10px;padding:8px 14px;font-weight:600;font-size:13.5px;color:var(--text);text-decoration:none;}
+  .home-tasks-empty p{margin:6px 0 0;color:var(--text-soft);font-size:14px;}
+  .home-task-body .home-task-action{margin-right:8px;}
   .welcome-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--sky-soft);}
   .welcome-row{display:flex;align-items:center;gap:16px;margin-bottom:34px;}
 
@@ -166,6 +183,7 @@ html.welcome-tour-active,html.welcome-tour-active body{overflow:hidden!important
 <script src="js/common.js"></script>
 <script src="js/achievements-2027.js"></script>
 <script src="js/home-lesson-call.js"></script>
+<script src="js/home-tasks.js"></script>
 <script src="js/student-journey.js"></script>
 <script>
 
@@ -363,6 +381,7 @@ function previewBadgeCelebration(){
         </div>
       </header>
 
+      <div id="home-tasks-container" aria-live="polite"></div>
       <div id="home-lesson-call-container">${lessonCallHtml}</div>
       <div id="student-retrospective" aria-live="polite"></div>
       <div id="home-achievements">${achievementsHtml}</div>
@@ -467,6 +486,7 @@ function previewBadgeCelebration(){
     });
   }
   // Os materiais são buscados apenas entre aulas pertencentes ao aluno logado.
+  renderHomeTasks(profile, lessonDays);
   renderRecentDashboardMaterials(profile.id);
 
   const wordEntry = await getTodayWordOfDay();
