@@ -2101,3 +2101,5 @@ async function adminDownloadStudentMaterials(button){
  const entries=BulkMaterials.lessonEntries(currentLessons,{studentId:s.id,studentName:s.full_name});
  return BulkMaterials.download(button,entries,'Materiais - '+(s.full_name||s.email),{storage:sb.storage.from(STORAGE_BUCKET)});
 }
+
+/* Aguardando validação: pendência sempre visível. */
