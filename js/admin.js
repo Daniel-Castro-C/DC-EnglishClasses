@@ -198,10 +198,16 @@ async function loadReportPendencies(){
       const student=studentById.get(lesson.student_id);
       if(!student)continue;
       if(lesson.lesson_date&&(!lesson.calendar_status||lesson.calendar_status==='done'))registered.add(lesson.student_id+'|'+lesson.lesson_date);
-      // Apenas aulas realizadas geram pendência de relatório de desempenho.
-      if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
-      if(lesson.report_pending_dismissed||nativeReports.has(lesson.id)||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
-      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false,awaitingValidation:awaitingValidation.has(lesson.id)});
+      const awaiting=awaitingValidation.has(lesson.id);
+      if(nativeReports.has(lesson.id))continue;
+      // Rascunho aguardando validação é trabalho do professor: gera pendência
+      // mesmo se a aula foi dispensada/arquivada ou tem outro status.
+      if(!awaiting){
+        // Apenas aulas realizadas geram pendência comum de relatório.
+        if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
+        if(lesson.report_pending_dismissed||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
+      }
+      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false,awaitingValidation:awaiting});
     }
     if(batch.length<500)break;
   }
