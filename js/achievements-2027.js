@@ -402,7 +402,23 @@ function render(data,lang='pt',{title=true}={}){
   };
   return '<div class="signature-badge-column"><h3>'+label+'</h3><small class="signature-category-count">'+n+' / '+items.length+'</small><div class="signature-badge-grid signature-badge-preview">'+preview.map(badge).join('')+'</div><details class="signature-badge-category"><summary aria-label="'+esc((en?'Expand or collapse ':'Expandir ou recolher ')+(en?category:items[0].categoryPt))+'"><span aria-hidden="true"></span></summary><div class="signature-badge-grid">'+remaining.map(badge).join('')+'</div></details></div>';
  };
- return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+'<p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+'<div class="signature-badge-columns">'+groups.map(group).join('')+'</div>'+'</section>';
+ return '<section class="achievements-wall signature-achievements">'+(title?'<div class="achievements-wall-title">'+(en?'Achievements':'Mural de conquistas')+'</div>':'')+(title?'<button type="button" class="signature-mobile-toggle" aria-expanded="false" onclick="PortalAchievements.mobileToggle(this)">'+(en?'Achievements':'Mural de conquistas')+'<span aria-hidden="true">+</span></button>':'')+'<div class="signature-mobile-content"><p class="signature-achievement-total">'+awards.size+' / '+catalog.length+' '+(en?'achievements earned':'conquistas obtidas')+'</p>'+(data?.unavailable?'<p role="status">'+(en?'Progress is temporarily unavailable. Previously recorded awards are preserved.':'Progresso temporariamente indisponível. As conquistas registradas são preservadas.')+'</p>':'')+'<div class="signature-badge-columns">'+groups.map(group).join('')+'</div>'+(title?'<div class="signature-mobile-actions"><button type="button" class="btn-ghost signature-mobile-more" onclick="PortalAchievements.mobileAll(this)">'+(en?'Show all':'Ver todas')+'</button><button type="button" class="btn-ghost" onclick="PortalAchievements.mobileCollapse(this)">'+(en?'Collapse':'Recolher')+'</button></div>':'')+'</div></section>';
+}
+function mobileToggle(button){
+ const wall=button.closest('.signature-achievements');if(!wall)return;
+ if(wall.dataset.mobileStage==='preview'){mobileAll(button);return;}
+ if(wall.dataset.mobileStage==='all'){mobileCollapse(button);return;}
+ wall.dataset.mobileStage='preview';button.setAttribute('aria-expanded','true');button.querySelector('span').textContent='−';
+ wall.querySelectorAll('.signature-badge-category').forEach(d=>d.open=false);
+}
+function mobileAll(button){
+ const wall=button.closest('.signature-achievements');if(!wall)return;
+ wall.dataset.mobileStage='all';wall.querySelectorAll('.signature-badge-category').forEach(d=>d.open=true);
+}
+function mobileCollapse(button){
+ const wall=button.closest('.signature-achievements');if(!wall)return;
+ delete wall.dataset.mobileStage;wall.querySelectorAll('.signature-badge-category').forEach(d=>d.open=false);
+ const toggle=wall.querySelector('.signature-mobile-toggle');toggle.setAttribute('aria-expanded','false');toggle.querySelector('span').textContent='+';toggle.focus();
 }
 const key=id=>'dc_signature_badges_seen_v1_'+id;
 function seen(studentId){
@@ -437,5 +453,5 @@ async function verifyExercise(db,id,exerciseKey,title,{test=false}={}){
  const {error}=await db.from('student_exercise_completions').insert({student_id:id,exercise_key:exerciseKey,title});
  if(error)throw error;
 }
-root.PortalAchievements={catalog,simulation,load,render,modern,pending,acknowledge,grant,verifyExercise,byId:id=>byId.get(id)};
+root.PortalAchievements={mobileToggle,mobileAll,mobileCollapse,catalog,simulation,load,render,modern,pending,acknowledge,grant,verifyExercise,byId:id=>byId.get(id)};
 })(typeof window!=='undefined'?window:globalThis);

@@ -27,28 +27,10 @@
   function main() { return document.getElementById('main-content'); }
   function heading() { var h = main() && main().querySelector('h1,h2'); return h ? h.textContent.trim() : ''; }
 
-  /* 4. Menu: Adicionar aluno junto de Alunos; raridades em Configurações */
-  function reorganizeMenu() {
+  /* Menu grouping is owned by renderNav in admin.js. */
+  function setupGlobalSearch() {
     var nav = document.getElementById('nav-container');
-    if (!nav) return;
-    var items = Array.prototype.slice.call(nav.querySelectorAll('.nav-item'));
-    if (!items.length) return;
-    if (nav.querySelector('.dc-imp-config')) { injectGlobalSearch(nav); return; }
-    function byLabel(t) { return items.filter(function (b) { return b.textContent.indexOf(t) > -1; })[0]; }
-    var add = byLabel('Adicionar aluno');
-    if (add) add.style.display = 'none';
-    var configNames = ['Diagnóstico Técnico', 'Gerenciamento de Armazenamento', 'Encerramento do Ano Letivo', 'Identidade Visual'];
-    var configItems = configNames.map(byLabel).filter(Boolean);
-    if (configItems.length) {
-      var details = document.createElement('details');
-      details.className = 'dc-imp-config';
-      var summary = document.createElement('summary');
-      summary.textContent = 'Configurações';
-      details.appendChild(summary);
-      configItems[0].before(details);
-      configItems.forEach(function (b) { details.appendChild(b); });
-    }
-    injectGlobalSearch(nav);
+    if (nav) injectGlobalSearch(nav);
   }
 
   /* 2. Busca global + Ctrl+K */
@@ -217,15 +199,22 @@
   }
 
   /* 7/9. Ações destrutivas: menor peso + confirmação; passos da correção */
+  var confirmedActions = new WeakSet();
   function tameDestructive() {
     Array.prototype.slice.call(document.querySelectorAll('button,a')).forEach(function (b) {
       if (!/^\s*(excluir|descartar|apagar|remover)/i.test(b.textContent) || b.dataset.dcImp) return;
       b.dataset.dcImp = '1';
       b.classList.add('dc-imp-danger');
       b.addEventListener('click', function (e) {
-        if (!window.confirm('Confirmar: ' + b.textContent.trim() + '? Esta ação pode não ter volta.')) {
-          e.preventDefault(); e.stopImmediatePropagation();
-        }
+        if (confirmedActions.has(b)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (b.dataset.dcConfirmPending) return;
+        b.dataset.dcConfirmPending = '1';
+        window.portalConfirm('Confirmar: ' + b.textContent.trim() + '? Esta ação pode não ter volta.').then(function (accepted) {
+          if (!accepted || !b.isConnected) return;
+          confirmedActions.add(b);
+          try { b.click(); } finally { confirmedActions.delete(b); }
+        }).finally(function () { delete b.dataset.dcConfirmPending; });
       }, true);
     });
     if (/Textos para Correção/i.test(heading())) {
@@ -278,7 +267,7 @@
   function run() {
     scheduled = false;
     try {
-      reorganizeMenu(); groupPendencies(); injectFilter(); injectAddStudent();
+      setupGlobalSearch(); groupPendencies(); injectFilter(); injectAddStudent();
       collapseHolidays(); formatDates(); tameDestructive(); enrichClassCards();
     } catch (e) { /* defensivo: nunca quebrar o painel */ }
   }

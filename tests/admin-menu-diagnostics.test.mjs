@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source=readFileSync('js/admin.js','utf8');
 const html={innerHTML:''};
 function fixture(){
- const nav={innerHTML:''},badge={innerHTML:''};
+ const nav={innerHTML:'',querySelector:()=>null},badge={innerHTML:''};
  const c=vm.createContext({console,setTimeout,clearTimeout,escapeHtml:String,materialTypeLabel:s=>s,crmIcon:()=>'',requireSession:async()=>null,document:{getElementById:()=>nav,querySelector:()=>badge}});
  vm.runInContext(source,c);
  return {c,nav,badge,run:s=>vm.runInContext(s,c)};
@@ -13,7 +13,7 @@ function fixture(){
 test('teacher nav has exactly four groups in requested order and a single text correction entry',()=>{
  const {run,nav}=fixture();run('renderNav()');
  const labels=[...nav.innerHTML.matchAll(/class="nav-label">([^<]+)|class="nav-item-label">([^<]+)/g)].map(m=>m[1]||m[2]);
- assert.deepEqual(labels,['GESTÃO','Visão Geral','Alunos','Turmas','Agenda','Comunicados','PEDAGÓGICO','Guias de Gramática','Pergunte ao Daniel','Textos para Correção','Banco de Aulas e Materiais','FERRAMENTAS','Modo de Aluno de Teste','Perfil de Teste','Gerenciamento de Armazenamento','Atividades Recentes','Encerramento do Ano Letivo','Diagnóstico Técnico','Identidade Visual','Adicionar aluno','LANDING PAGE','Site','Administração']);
+ assert.deepEqual(labels,['GESTÃO','Visão Geral','Alunos','Turmas','Agenda','Comunicados','PEDAGÓGICO','Guias de Gramática','Pergunte ao Daniel','Textos para Correção','Banco de Aulas e Materiais','FERRAMENTAS','Modo de Aluno de Teste','Perfil de Teste','Atividades Recentes','Gerenciamento de Armazenamento','Encerramento do Ano Letivo','Diagnóstico Técnico','Identidade Visual','LANDING PAGE','Site','Administração']);
  assert.equal((nav.innerHTML.match(/onclick="openTextosModule\(\)"/g)||[]).length,1);
  assert.doesNotMatch(readFileSync('js/textos-module.js','utf8'),/MutationObserver|anchor\.after/);
 });
@@ -24,6 +24,16 @@ test('correction count survives rendering; test profile is highlighted separatel
  run('currentStudent={is_test_profile:true};currentView="student";renderNav()');
  assert.match(nav.innerHTML,/class="nav-item crm-nav active" onclick="openStudent\(teacherTestProfile.id\)"/);
  assert.doesNotMatch(nav.innerHTML,/class="nav-item crm-nav active" onclick="ccRoster/);
+});
+test('configuration grouping survives navigation and keeps tools outside the disclosure',()=>{
+ const {run,nav}=fixture();
+ for(const view of ['atividades','student','storage','home']){
+  run('currentView='+JSON.stringify(view)+';renderNav()');
+  const group=nav.innerHTML.match(/<details class="dc-imp-config"[^>]*>([\s\S]*?)<\/details>/);
+  assert.ok(group);assert.match(group[1],/Gerenciamento de Armazenamento/);
+  assert.doesNotMatch(group[1],/Perfil de Teste|Atividades Recentes/);
+  assert.equal((nav.innerHTML.match(/<details class="dc-imp-config"/g)||[]).length,1);
+ }
 });
 function mockClient({failStorage=false,slow=false}={}){
  const calls=[];

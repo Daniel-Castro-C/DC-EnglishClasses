@@ -124,7 +124,7 @@ function renderNav(){
   ]],
   ['FERRAMENTAS',[
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
-   ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
+   ['testprofile','Editar aluno teste','users','openStudent(teacherTestProfile.id)'],
    ['storage','Gerenciamento de Armazenamento','file','PortalYearEnd.storage()'],
    ['atividades','Atividades Recentes','activity','openRecentAdminActivity()'],
    ['history','Encerramento do Ano Letivo','calendar','PortalYearEnd.history()'],
@@ -137,11 +137,19 @@ function renderNav(){
    ['leads','Administração','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]
   ]]
  ];
- document.getElementById('nav-container').innerHTML=groups.map(([label,items])=>'<div class="nav-label">'+label+'</div>'+items.map(([key,name,icon,action])=>{
+ const configKeys=new Set(['storage','history','diagnostics','brand']);
+ const renderItem=([key,name,icon,action])=>{
   const isTest=currentView==='student'&&currentStudent?.is_test_profile;
   const active=currentView===key||(key==='alunos'&&currentView==='student'&&!isTest)||(key==='testprofile'&&isTest);
   return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'"'+(active?' aria-current="page"':'')+'>'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+(key==='textos'?'<span data-crm-nav-texts>'+crmCountBadge(textPendingTotal,'Textos aguardando correção')+'</span>':'')+'</button>';
- }).join('')).join('');
+ };
+ const nav=document.getElementById('nav-container');
+ const wasOpen=nav.querySelector?.('.dc-imp-config')?.open;
+ nav.innerHTML=groups.map(([label,items])=>{
+  const normal=items.filter(([key])=>!configKeys.has(key)&&key!=='student-registration');
+  const config=items.filter(([key])=>configKeys.has(key));
+  return '<div class="nav-label">'+label+'</div>'+normal.map(renderItem).join('')+(config.length?'<details class="dc-imp-config" '+(wasOpen||config.some(([key])=>key===currentView)?'open':'')+'><summary>Configurações</summary>'+config.map(renderItem).join('')+'</details>':'');
+ }).join('');
 }
 function filterAdminStudentNav(query){
   const value = (query || '').trim().toLocaleLowerCase('pt-BR');

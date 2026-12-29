@@ -72,3 +72,18 @@ test('five compact categories expose the entire collection, progress and localiz
  assert.match(read('js/recursos.js'),/revision_of:revisionOf/);
  assert.match(read('js/admin.js'),/PortalAchievements\.grant/);
 });
+
+test('mobile achievement wall cycles from collapsed to preview to all and back',()=>{
+ const {A}=setup(),details=Array.from({length:5},()=>({open:false})),mark={textContent:'+'};
+ const wall={dataset:{},querySelectorAll:()=>details,querySelector:()=>button};
+ const button={closest:()=>wall,setAttribute(k,v){this[k]=v},querySelector:()=>mark,focus(){this.focused=true}};
+ const html=A.render(A.simulation(10),'pt');
+ assert.match(html,/signature-mobile-toggle" aria-expanded="false"/);
+ assert.match(html,/Ver todas/);assert.match(html,/Recolher/);
+ assert.match(A.render(A.simulation(10),'en'),/Show all/);
+ assert.doesNotMatch(A.render(A.simulation(10),'pt',{title:false}),/signature-mobile-toggle/);
+ A.mobileToggle(button);assert.equal(wall.dataset.mobileStage,'preview');assert.ok(details.every(d=>!d.open));
+ A.mobileToggle(button);assert.equal(wall.dataset.mobileStage,'all');assert.ok(details.every(d=>d.open));
+ A.mobileCollapse(button);assert.equal(wall.dataset.mobileStage,undefined);assert.ok(details.every(d=>!d.open));assert.equal(button['aria-expanded'],'false');assert.equal(button.focused,true);
+ assert.match(read('achievements-2027.css'),/@media\(max-width:600px\)\{\s*body:not\(\.admin-crm\)/);
+});
