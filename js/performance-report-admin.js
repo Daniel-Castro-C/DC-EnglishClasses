@@ -22,10 +22,13 @@
     sb.from('grammar_materials').select('id,title,sublevel,file_path,file_path_en').order('title')
    ]).then(rows=>rows.map(fail));
    if(seq!==request)return;
-   if(lesson.archived_year!=null||(lesson.calendar_status&&lesson.calendar_status!=='done'))throw Error('Selecione uma aula realizada e não arquivada.');
+   const awaitingValidation=!!draft?.content?._meta?.awaiting_validation;
+   // Rascunho aguardando validação abre mesmo em aula arquivada/dispensada:
+   // validar é justamente o trabalho pendente. Criar relatório novo continua restrito.
+   if(!awaitingValidation&&(lesson.archived_year!=null||(lesson.calendar_status&&lesson.calendar_status!=='done')))throw Error('Selecione uma aula realizada e não arquivada.');
    const profile=(fail(await sb.from('profiles').select('full_name,email').eq('id',lesson.student_id).single())).full_name||'Aluno';
    if(seq!==request)return;
-   current={lesson,profile,materials:materials.map(m=>({...m,book:materialBook(m)})).filter(m=>P.unitCode(m.title)),draft:structuredClone(draft?.content||published?.content||P.blank()),published:!!published,dirty:false,preview:false};
+   current={lesson,profile,awaitingValidation,materials:materials.map(m=>({...m,book:materialBook(m)})).filter(m=>P.unitCode(m.title)),draft:structuredClone(draft?.content||published?.content||P.blank()),published:!!published,dirty:false,preview:false};
    draw();
   }catch(e){if(seq!==request)return;dialog.innerHTML='<h2>Relatório indisponível</h2><p>'+E(e.message||e)+'</p>'+button('Fechar','close');}
  }
@@ -60,8 +63,10 @@
     const r=P.normalize(d,current.materials,{manual:true});const l=current.lesson;
     if(action==='publish'&&!await portalConfirm('Publicar relatório individual para '+current.profile+'?'))return;
     busy=true;try{if(action==='publish'){const state=window.PortalBrand?.state();const {data:{user}}=await sb.auth.getUser();if(state?.active!=='2027'&&l.student_id!==user?.id)throw Error('Durante a prévia, publique apenas no Perfil de Teste.');}
-    fail(await sb.from('performance_report_drafts').upsert({lesson_id:l.id,content:r,updated_at:new Date().toISOString()},{onConflict:'lesson_id'}));current.draft=r;current.dirty=false;
-    if(action==='publish'){fail(await sb.from('performance_reports').upsert({lesson_id:l.id,content:r,published_at:new Date().toISOString()},{onConflict:'lesson_id'}));current.published=true}portalAlert(action==='publish'?'Relatório publicado com sucesso.':'Rascunho salvo com sucesso.');draw();return}finally{busy=false}
+    // Publicar antes de salvar o rascunho normalizado: a política do banco libera
+    // aula arquivada enquanto o rascunho ainda tem _meta.awaiting_validation.
+    if(action==='publish'){fail(await sb.from('performance_reports').upsert({lesson_id:l.id,content:r,published_at:new Date().toISOString()},{onConflict:'lesson_id'}));current.published=true;current.awaitingValidation=false}
+    fail(await sb.from('performance_report_drafts').upsert({lesson_id:l.id,content:r,updated_at:new Date().toISOString()},{onConflict:'lesson_id'}));current.draft=r;current.dirty=false;portalAlert(action==='publish'?'Relatório publicado com sucesso.':'Rascunho salvo com sucesso.');draw();return}finally{busy=false}
    }
    current.dirty=true;draw();
   }catch(e){err(e)}
