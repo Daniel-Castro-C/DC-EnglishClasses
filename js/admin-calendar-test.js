@@ -730,7 +730,7 @@ async function crmDismissAlert(id,key){
 }
 function crmDismissButton(id,key){return '<button class="resource-action" onclick="crmDismissAlert(&quot;'+ccEsc(id)+'&quot;,&quot;'+ccEsc(key)+'&quot;)">Descartar pendência</button>';}
 function crmPendingActions(primary,dismiss){
- return '<div class="crm-pending-actions">'+(primary||'<span aria-hidden="true"></span>')+dismiss+'</div>';
+ return '<div class="crm-pending-actions">'+(primary||'<span aria-hidden="true"></span>')+(dismiss||'')+'</div>';
 }
 function crmPendingMember(name,primary,dismiss){
  return '<div class="crm-pending-member"><span class="crm-pending-member-name">'+ccEsc(name)+'</span>'+crmPendingActions(primary,dismiss)+'</div>';
