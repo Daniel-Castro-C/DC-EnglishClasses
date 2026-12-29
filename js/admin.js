@@ -124,7 +124,7 @@ function renderNav(){
   ]],
   ['FERRAMENTAS',[
    ['test','Modo de Aluno de Teste','graduation','enterStudentTestMode()'],
-   ['testprofile','Perfil de Teste','users','openStudent(teacherTestProfile.id)'],
+   ['testprofile','Editar aluno teste','users','openStudent(teacherTestProfile.id)'],
    ['storage','Gerenciamento de Armazenamento','file','PortalYearEnd.storage()'],
    ['atividades','Atividades Recentes','activity','openRecentAdminActivity()'],
    ['history','Encerramento do Ano Letivo','calendar','PortalYearEnd.history()'],
