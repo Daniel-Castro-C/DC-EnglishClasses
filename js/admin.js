@@ -2103,3 +2103,4 @@ async function adminDownloadStudentMaterials(button){
 }
 
 /* Aguardando validação: pendência sempre visível. */
+/* Selo Aguardando validação: pendência sempre visível. */
