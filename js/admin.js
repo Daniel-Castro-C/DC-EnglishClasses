@@ -182,6 +182,13 @@ async function loadReportPendencies(){
     for(const r of data||[])nativeReports.add(r.lesson_id);
     if((data||[]).length<500)break;
   }
+  const awaitingValidation=new Set();
+  for(let offset=0;;offset+=500){
+    const {data,error}=await sb.from('performance_report_drafts').select('lesson_id,content').order('lesson_id').range(offset,offset+499);
+    if(error){console.warn('Draft pendencies unavailable',error);break;}
+    for(const r of data||[])if(r.content?._meta?.awaiting_validation)awaitingValidation.add(r.lesson_id);
+    if((data||[]).length<500)break;
+  }
   const studentById=new Map(students.filter(s=>!s.is_test_profile).map(s=>[s.id,s]));
   for(let offset=0;;offset+=500){
     const {data,error}=await sb.from('lessons').select('id,student_id,group_id,lesson_date,title,calendar_status,report_pending_dismissed,resources(type)').order('id',{ascending:true}).range(offset,offset+499);
@@ -194,7 +201,7 @@ async function loadReportPendencies(){
       // Apenas aulas realizadas geram pendência de relatório de desempenho.
       if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
       if(lesson.report_pending_dismissed||nativeReports.has(lesson.id)||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
-      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false});
+      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false,awaitingValidation:awaitingValidation.has(lesson.id)});
     }
     if(batch.length<500)break;
   }

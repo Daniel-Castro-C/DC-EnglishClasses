@@ -35,8 +35,10 @@ function crmGroupedLessons(pendencies){
  }
  return [...groups.values()].map(({g,rows})=>{
   const first=rows[0],l=first.lesson;
-  const detail=(first.missingLesson?'Cadastro da aula e relatório pendentes':'Relatório pendente')+' · '+(l.lesson_date?formatDate(l.lesson_date):l.title)+(g?' · '+rows.length+' de '+g.members.length+' alunos':'');
-  const buttons=({lesson,missingLesson})=>missingLesson?[
+  const detail=(first.missingLesson?'Cadastro da aula e relatório pendentes':first.awaitingValidation?'Relatório aguardando validação':'Relatório pendente')+' · '+(l.lesson_date?formatDate(l.lesson_date):l.title)+(g?' · '+rows.length+' de '+g.members.length+' alunos':'');
+  const buttons=({lesson,missingLesson,awaitingValidation})=>awaitingValidation?[
+   '<button class="btn-ghost" onclick="PortalReportAdmin.open(&quot;'+ccEsc(lesson.id)+'&quot;)">Validar relatório</button>'
+  ]:missingLesson?[
    '<button class="btn-ghost" onclick="'+ccEsc(g?"tgOpenMissing('"+g.id+"','"+lesson.lesson_date+"')":"openMissingLesson('"+lesson.student_id+"','"+lesson.lesson_date+"')")+'">Cadastrar aula</button>',
    crmDismissButton(lesson.student_id,'missing:'+lesson.lesson_date)
   ]:[
