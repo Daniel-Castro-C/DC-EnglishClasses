@@ -133,15 +133,19 @@ function renderNav(){
    ['student-registration','Adicionar aluno','plus','openStudentRegistration()']
   ]],
   ['LANDING PAGE',[
-   ['landing','Site','external',"window.open('https://dc-englishclasses.vercel.app/','_blank','noopener')"],
-   ['leads','Administração','settings',"window.open('https://dc-englishclasses.vercel.app/admin.html','_blank','noopener')"]
+   ['landing','Site','external','https://dc-englishclasses.vercel.app/'],
+   ['leads','Administração','settings','https://dc-englishclasses.vercel.app/admin.html']
   ]]
  ];
  const configKeys=new Set(['storage','history','diagnostics','brand']);
  const renderItem=([key,name,icon,action])=>{
   const isTest=currentView==='student'&&currentStudent?.is_test_profile;
   const active=currentView===key||(key==='alunos'&&currentView==='student'&&!isTest)||(key==='testprofile'&&isTest);
-  return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'"'+(active?' aria-current="page"':'')+'>'+crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+(key==='textos'?'<span data-crm-nav-texts>'+crmCountBadge(textPendingTotal,'Textos aguardando correção')+'</span>':'')+'</button>';
+  const inner=crmIcon(icon)+'<span class="nav-item-label">'+name+'</span>'+(key==='daniel'&&danielPendingTotal?'<span class="pill">'+danielPendingTotal+'</span>':'')+(key==='alunos'?'<span data-crm-nav-inbox>'+crmCountBadge(students.filter(s=>!s.is_test_profile).reduce((a,s)=>a+crmInboxCount(s.id),0),'Envios e dúvidas')+'</span>':'')+(key==='textos'?'<span data-crm-nav-texts>'+crmCountBadge(textPendingTotal,'Textos aguardando correção')+'</span>':'');
+  // Itens externos são links reais (button + window.open via innerHTML pode ser
+  // bloqueado como popup e não permite abrir com botão direito/toque longo).
+  if(/^https:\/\//.test(action))return '<a class="nav-item crm-nav" href="'+escapeHtml(action)+'" target="_blank" rel="noopener">'+inner+'</a>';
+  return '<button type="button" class="nav-item crm-nav'+(active?' active':'')+'" onclick="'+escapeHtml(action)+'"'+(active?' aria-current="page"':'')+'>'+inner+'</button>';
  };
  const nav=document.getElementById('nav-container');
  const wasOpen=nav.querySelector?.('.dc-imp-config')?.open;
