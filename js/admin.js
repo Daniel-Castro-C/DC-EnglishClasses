@@ -182,6 +182,13 @@ async function loadReportPendencies(){
     for(const r of data||[])nativeReports.add(r.lesson_id);
     if((data||[]).length<500)break;
   }
+  const awaitingValidation=new Set();
+  for(let offset=0;;offset+=500){
+    const {data,error}=await sb.from('performance_report_drafts').select('lesson_id,content').order('lesson_id').range(offset,offset+499);
+    if(error){console.warn('Draft pendencies unavailable',error);break;}
+    for(const r of data||[])if(r.content?._meta?.awaiting_validation)awaitingValidation.add(r.lesson_id);
+    if((data||[]).length<500)break;
+  }
   const studentById=new Map(students.filter(s=>!s.is_test_profile).map(s=>[s.id,s]));
   for(let offset=0;;offset+=500){
     const {data,error}=await sb.from('lessons').select('id,student_id,group_id,lesson_date,title,calendar_status,report_pending_dismissed,resources(type)').order('id',{ascending:true}).range(offset,offset+499);
@@ -191,10 +198,16 @@ async function loadReportPendencies(){
       const student=studentById.get(lesson.student_id);
       if(!student)continue;
       if(lesson.lesson_date&&(!lesson.calendar_status||lesson.calendar_status==='done'))registered.add(lesson.student_id+'|'+lesson.lesson_date);
-      // Apenas aulas realizadas geram pendência de relatório de desempenho.
-      if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
-      if(lesson.report_pending_dismissed||nativeReports.has(lesson.id)||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
-      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false});
+      const awaiting=awaitingValidation.has(lesson.id);
+      if(nativeReports.has(lesson.id))continue;
+      // Rascunho aguardando validação é trabalho do professor: gera pendência
+      // mesmo se a aula foi dispensada/arquivada ou tem outro status.
+      if(!awaiting){
+        // Apenas aulas realizadas geram pendência comum de relatório.
+        if(lesson.calendar_status&&lesson.calendar_status!=='done')continue;
+        if(lesson.report_pending_dismissed||(lesson.resources||[]).some(r=>r.type==='rep'))continue;
+      }
+      pending.push({lesson,studentName:student.full_name||student.email||'Aluno',missingLesson:false,awaitingValidation:awaiting});
     }
     if(batch.length<500)break;
   }
@@ -2088,3 +2101,6 @@ async function adminDownloadStudentMaterials(button){
  const entries=BulkMaterials.lessonEntries(currentLessons,{studentId:s.id,studentName:s.full_name});
  return BulkMaterials.download(button,entries,'Materiais - '+(s.full_name||s.email),{storage:sb.storage.from(STORAGE_BUCKET)});
 }
+
+/* Aguardando validação: pendência sempre visível. */
+/* Selo Aguardando validação: pendência sempre visível. */
